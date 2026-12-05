@@ -27,15 +27,13 @@ service cloud.firestore {
       let votePath = /databases/$(database)/documents/votes/$(request.auth.uid);
       let before = resource == null ? {} : resource.data;
       let after = request.resource.data;
-      let changed = after.diff(before).affectedKeys();
-      let opt = changed.toList()[0];
+      let opt = getAfter(votePath).data.c.get(scene, '');
       let hadVote = exists(votePath) && (scene in get(votePath).data.c);
-      let voteAfter = getAfter(votePath).data.c;
-      return changed.size() == 1
+      return opt is string
         && opt.matches('^[a-z]$')
         && !hadVote
-        && voteAfter.get(scene, '') == opt
-        && after[opt] == before.get(opt, 0) + 1;
+        && after.diff(before).affectedKeys().hasOnly([opt])
+        && after.get(opt, 0) == before.get(opt, 0) + 1;
     }
   }
 }
