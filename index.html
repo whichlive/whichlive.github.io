@@ -3,15 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ちえりは犬派？猫派？｜あなたはどっち？</title>
+<title>あなたはどっち？</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: 静かな夜の短編。語りかけるが、押しつけない。
-   IDEA: 紙芝居の舞台。一枚絵の下に語りの帯、その下に二つの札。
-   PICTURE: 場面ごとの夜景の一枚絵（分かれ道・屋台・流れ星）。
-   COLOUR and TYPE: 深い藍の夜、提灯の琥珀と川面の青緑が二つの選択肢。本文は明朝、操作はゴシック。
-   LAYOUT: 上に舞台、下に選択と集計。狭い画面では縦に積む。 */
+/* VOICE: 夜の教室で、ふたりが話しながら教えてくれる。押しつけない。
+   IDEA: 紙芝居の舞台。左右にふたり、真ん中に一枚絵、下にセリフの帯、最後に二つの札。
+   COLOUR and TYPE: 深い藍の夜、琥珀と青緑が二つの選択肢。セリフは明朝、操作はゴシック。
+   LAYOUT: 上に舞台、下に操作と集計。狭い画面では縦に積む。 */
 :root{color-scheme:dark;--bg:#12102e;--bg2:#1c1946;--ink:#f3ecdf;--mute:#b9b2d6;--a:#ffb347;--b:#5cc8c0;--line:#ffffff22}
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -21,18 +20,33 @@ header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;
 h1{font:700 clamp(26px,4vw,36px)/1.05 "Zen Old Mincho",serif;margin:0;text-wrap:balance}
 .prog{color:var(--mute);font-size:14px;white-space:nowrap}
 .stage{border-radius:14px;overflow:hidden;background:#0c0b24;border:1px solid var(--line);box-shadow:0 20px 50px #0008}
-.pic{position:relative;aspect-ratio:16/9}
+.pic{position:relative;aspect-ratio:16/9;overflow:hidden}
 .pic svg{position:absolute;inset:0;width:100%;height:100%}
-.who{position:absolute;left:1%;bottom:0;height:88%;width:auto;pointer-events:none;filter:drop-shadow(0 6px 14px #0009)}
-.tbox{padding:16px 20px;border-top:1px solid var(--line)}
+.who{position:absolute;bottom:0;height:66%;width:auto;pointer-events:none;filter:drop-shadow(0 6px 14px #0009);transition:filter .25s,transform .25s}
+.who.L{left:0}.who.R{right:0}
+.who.off{filter:brightness(.5) drop-shadow(0 6px 14px #0009);transform:translateY(3%)}
+.tbox{padding:14px 20px 16px;border-top:1px solid var(--line);min-height:120px;cursor:default}
+.tbox.talk{cursor:pointer}
+.tbox .name{display:inline-block;margin-bottom:4px;padding:1px 12px;border-radius:12px;background:var(--nc,#ffffff22);color:#12102e;font:700 14px/1.6 "Zen Kaku Gothic New",sans-serif}
 .tbox p{margin:0;font:500 clamp(16px,2.1vw,19px)/1.75 "Zen Old Mincho",serif}
 .tbox .q{display:block;margin-top:4px;color:var(--a);font-weight:700}
+.tbox .more{float:right;color:var(--mute);font-size:14px;animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.3}}
 .panel{margin-top:18px}
 .choices{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .choice{min-height:64px;padding:12px 16px;border-radius:12px;border:2px solid var(--c);background:color-mix(in srgb,var(--c) 14%,var(--bg2));color:var(--ink);font:700 18px/1.4 "Zen Kaku Gothic New",sans-serif;cursor:pointer;text-align:left;display:flex;gap:12px;align-items:center}
 .choice:hover{background:color-mix(in srgb,var(--c) 26%,var(--bg2))}
-.choice:focus-visible,.btn:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.choice:focus-visible,.btn:focus-visible,.topic:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .choice kbd{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--c);color:#12102e;font:700 14px/1 sans-serif}
+.menu{display:grid;gap:12px;max-width:420px;margin:0 auto}
+.menu .btn{width:100%;min-height:56px;font-size:18px}
+.topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.topic{padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);text-align:left;cursor:pointer;font:inherit}
+.topic:hover:not(:disabled){border-color:var(--ink)}
+.topic:disabled{opacity:.5;cursor:default}
+.topic b{display:block;font:700 18px/1.4 "Zen Old Mincho",serif}
+.topic small{color:var(--mute)}
+.topic .done{color:var(--b)}
 .res{display:grid;gap:12px}
 .row{padding:12px 14px;border-radius:12px;background:var(--bg2);border:1px solid var(--line)}
 .row.me{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
@@ -42,119 +56,119 @@ h1{font:700 clamp(26px,4vw,36px)/1.05 "Zen Old Mincho",serif;margin:0;text-wrap:
 .bar{height:12px;border-radius:6px;background:#ffffff14;margin-top:8px;overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:var(--c);border-radius:6px;transition:width .9s cubic-bezier(.2,.8,.2,1)}
 .foot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px}
+#nav{display:flex;gap:10px;flex-wrap:wrap}
 .status{font-size:14px;color:var(--mute)}
 .status.warn{color:#ffcf8a}
 .btn{min-height:44px;padding:10px 22px;border-radius:22px;border:0;background:var(--ink);color:#12102e;font:700 16px/1 "Zen Kaku Gothic New",sans-serif;cursor:pointer}
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
-.sum{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-.sum li{padding:12px 14px;border-radius:12px;background:var(--bg2);border:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.sum .s{color:var(--mute);font-size:14px}
 .note{margin-top:28px;font-size:13px;color:var(--mute);border-top:1px solid var(--line);padding-top:14px}
 .note p{margin:4px 0}
-@media(max-width:600px){.pic{aspect-ratio:4/3}.who{height:54%;left:0}.choices{grid-template-columns:1fr}.tbox{padding:10px 12px}}
-@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+@media(max-width:600px){.pic{aspect-ratio:4/3}.who{height:52%}.choices{grid-template-columns:1fr}.tbox{padding:10px 12px}}
+@media(prefers-reduced-motion:reduce){.bar i,.who{transition:none}.tbox .more{animation:none}}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header><h1>ちえりは犬派？猫派？</h1><span class="prog" id="prog"></span></header>
-  <div class="stage" id="stage"><div class="pic"><svg id="art" viewBox="0 0 800 450" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"></svg><img class="who" id="who" alt="" hidden></div><div class="tbox"><p id="text"></p></div></div>
+  <header><h1>あなたはどっち？</h1><span class="prog" id="prog"></span></header>
+  <div class="stage" id="stage">
+    <div class="pic"><svg id="art" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><img class="who L" id="whoL" alt=""><img class="who R" id="whoR" alt=""></div>
+    <div class="tbox" id="tbox"><p id="text"></p></div>
+  </div>
   <div class="panel" id="panel"></div>
   <div class="foot"><span class="status" id="status">集計につないでいます…</span><span id="nav"></span></div>
   <div class="note">
-    <p>テスト版です。ファンが作った非公式の企画で、ご本人・所属先とは関係ありません。犬猫の頭数はペットフード協会「全国犬猫飼育実態調査」（2025年）の推計です。</p>
-    <p>選択は名前やアカウントなしで匿名で集計されます（このブラウザにつき各場面1票、あとから変更はできません）。</p>
+    <p>テスト版です。ファンが作った非公式のパロディ企画で、ご本人・所属先とは関係ありません。セリフは仮のものです。</p>
+    <p>犬猫の頭数はペットフード協会「全国犬猫飼育実態調査」（2025年）の推計です。</p>
+    <p>選択は名前やアカウントなしで匿名で集計されます（このブラウザにつき各議題1票、あとから変更はできません）。</p>
   </div>
 </div>
 <script type="module">
 {
-// ---- 物語データ: next で分岐先を指定、null で終わり ----
-// 場面 ID は s10〜（旧サンプル s1〜s3 のテスト票と混ざらないように）。選択肢は a=犬、b=猫 で統一。
-// 数値の出典：ペットフード協会「全国犬猫飼育実態調査」2025年（犬 約682万頭・猫 約885万頭）
-const SC=[
- {id:'s10',art:'dogcat',who:'wave_niko',text:'今日の議題は「花京院ちえりは、犬と猫どっちが好きそう？」。答えを考える前に、日本の犬と猫のことを少しおさらいしよう。まずは、あなた自身のことから。',q:'あなたはどっち派？',
-  opts:[{id:'a',label:'犬派',next:'s11'},{id:'b',label:'猫派',next:'s11'}]},
- {id:'s11',art:'town',who:'think',text:'では第1問。いま日本の家庭で飼われている数が多いのは、犬と猫のどっちだろう。',q:'飼われている数が多いのは？',
-  opts:[{id:'a',label:'犬',next:'s12'},{id:'b',label:'猫',next:'s12'}]},
- {id:'s12',art:'chart',who:'point_doya',text:'正解は猫。2025年の調査では、猫は約885万頭、犬は約682万頭（ペットフード協会の推計）。2017年に猫が初めて犬を上回り、それ以来ずっと猫のほうが多い。犬はゆるやかに減り、猫はほぼ横ばいだ。続いて第2問。',q:'日本で人と暮らした記録が古いのは？',
-  opts:[{id:'a',label:'犬',next:'s13'},{id:'b',label:'猫',next:'s13'}]},
- {id:'s13',art:'history',who:'hands_surprise',text:'正解は犬。縄文時代の貝塚からは、ていねいに葬られた犬の骨が見つかっている。猫で有名なのは、889年に宇多天皇が日記に書いた黒猫の話で、ネズミ捕りの腕前まで褒めている。第3問。',q:'江戸時代、徳川綱吉の「生類憐みの令」で特に手厚く守られたのは？',
-  opts:[{id:'a',label:'犬',next:'s14'},{id:'b',label:'猫',next:'s14'}]},
- {id:'s14',art:'quiz',who:'think_wink',text:'正解は犬。江戸の中野には、何万匹もの犬を養う大きな囲いまで作られた。猫のほうは、江戸の町で招き猫として縁起物になった。古くからの相棒の犬と、いまいちばん多い家族の猫。さて、いよいよ本題。',q:'花京院ちえりは、犬と猫どっちが好きそう？',
-  opts:[{id:'a',label:'犬が好きそう',next:null},{id:'b',label:'猫が好きそう',next:null}]}
+// ==== 登場人物 ====
+// side: 舞台のどちら側か。画像は img/<dir>/<表情>.webp（tools/make_bust.py で書き出し）
+const CH={
+  C:{name:'ちえり',dir:'chieri',side:'L',color:'#f2a0a8',faces:['wave_niko','think','point_doya','hands_surprise','think_wink','wave_oowarai','niko','talk','trouble','surprise']},
+  S:{name:'すず',dir:'suzu',side:'R',color:'#7fe0c4',faces:['base','niko','talk','surprise','doya','trouble','oowarai']}
+};
+
+// ==== はじめから（イントロダクション）====
+// 1行 = [話す人, 表情, セリフ, 絵（省略なら前の絵のまま）]
+const INTRO=[
+ ['C','wave_niko','ようこそ！ ここは、ふたつの答えから好きなほうを選ぶ「あなたはどっち？」だよ。','title'],
+ ['S','niko','選んだら、ほかのみんながどっちを選んだのかも、すぐに見られるんだ。'],
+ ['C','talk','名前もアカウントもいらないよ。ひとつの議題につき1回だけ選べるから、よく考えてね。'],
+ ['S','doya','選ぶ前に、わたしたちがちょっと役に立つ話もするからね。'],
+ ['C','niko','それじゃあ、議題をえらぼう！']
 ];
-// 結末の画面
-const END={art:'quiz',who:'wave_oowarai',text:'答えは、ちえり本人のみぞ知る。みんなの予想は下のとおり。答え合わせをお楽しみに！'};
+
+// ==== 議題 ====
+// q.id は集計の場面 ID（^s[0-9]{1,3}$）。選択肢 ID は英小文字1字。使い回さないこと（古い票と混ざる）
+// ready:false の議題は「準備中」として選べない
+const TOPICS=[
+ {key:'dogcat',title:'犬と猫',sub:'ちえりはどっちが好きそう？',ready:true,
+  lines:[
+   ['C','wave_niko','今日の議題は「犬と猫」！ ねえすず、日本でたくさん飼われてるのは、どっちだと思う？','dogcat'],
+   ['S','talk','うーん、犬かな？ お散歩してる子、よく見かけるし。'],
+   ['C','point_doya','ぶぶー！ 正解は猫。2025年の調査だと、猫が約885万頭、犬が約682万頭なんだって。','chart'],
+   ['S','surprise','えっ、200万頭も差があるの!?'],
+   ['C','talk','2017年に猫が初めて犬を追い越して、それからずっと猫のほうが多いんだよ。'],
+   ['S','trouble','じゃあ、犬は減ってるの？'],
+   ['C','think','犬はゆるやかに減ってて、猫はほぼ横ばい。……ペットフード協会の推計だよ。'],
+   ['S','niko','じゃあ、昔から猫のほうが人気だったのかな？','history'],
+   ['C','hands_surprise','それがね、歴史は犬のほうがずっと古いの。縄文時代の貝塚から、ていねいに葬られた犬の骨が見つかってるんだよ。'],
+   ['S','surprise','縄文時代！ そんな昔から、人の相棒だったんだ。'],
+   ['C','talk','猫で有名なのは、889年に宇多天皇が日記に書いた黒猫。ネズミ捕りがうまいって、ほめてるんだって。'],
+   ['S','oowarai','天皇さまの、うちの子自慢日記だ！'],
+   ['S','talk','江戸時代はどうだったの？'],
+   ['C','think','将軍の徳川綱吉の「生類憐みの令」で、特に手厚く守られたのは犬。江戸の中野には、何万匹もの犬を養う大きな囲いまで作られたの。'],
+   ['S','doya','猫のほうは、招き猫になって、商売繁盛の縁起物になったんだよね。'],
+   ['C','think_wink','古くからの相棒の犬と、いまいちばん多い家族の猫。……さて、わたしはどっちが好きだと思う？','quiz'],
+   ['S','niko','みんな、当ててみてね！']
+  ],
+  q:{id:'s15',text:'ちえりは、犬と猫どっちが好きそう？',opts:[{id:'a',label:'犬が好きそう'},{id:'b',label:'猫が好きそう'}]},
+  after:['C','wave_oowarai','みんなの予想はこんな感じ！ 答えは……わたしだけのひみつ。']},
+ {key:'season',title:'夏と冬',sub:'準備中',ready:false,lines:[],q:{id:'s20',text:'',opts:[]}}
+];
+const QS=TOPICS.filter(t=>t.ready).map(t=>t.q);
 const COL={a:'var(--a)',b:'var(--b)'};
-const byId=Object.fromEntries(SC.map(s=>[s.id,s]));
 const $=s=>document.getElementById(s);
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-let cur=SC[0].id, path=[], showing='choice';
+let mode='title', topic=null, script=null, li=0, after=null, artNow='';
 let mine={}, uncounted={}, counts={};
 let fb=null, uid=null, state='loading', busy=false;
 
-// ---- 一枚絵 ----
+// ==== 一枚絵（SVG 800x450）====
 function rnd(seed){let s=seed;return()=>(s=(s*16807)%2147483647)/2147483647}
 function sky(seed){
   const r=rnd(seed);let st='';
   for(let i=0;i<70;i++){st+=`<circle cx="${(r()*800).toFixed(1)}" cy="${(r()*230).toFixed(1)}" r="${(r()*1.4+.3).toFixed(2)}" fill="#fff" opacity="${(r()*.6+.3).toFixed(2)}"/>`}
-  return `<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a0926"/><stop offset=".7" stop-color="#2a2468"/><stop offset="1" stop-color="#4a3a7a"/></linearGradient>
-  <radialGradient id="glow"><stop offset="0" stop-color="#ffcf7a" stop-opacity=".9"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>
-  <linearGradient id="riv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f5f8a"/><stop offset="1" stop-color="#16294a"/></linearGradient>
-  <linearGradient id="tail" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient></defs>
-  <rect width="800" height="450" fill="url(#sk)"/>${st}<circle cx="680" cy="70" r="26" fill="#fff4d6"/><circle cx="668" cy="62" r="26" fill="#2a2468" opacity=".55"/>`;
+  return `<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a0926"/><stop offset=".7" stop-color="#2a2468"/><stop offset="1" stop-color="#4a3a7a"/></linearGradient></defs>
+  <rect width="800" height="450" fill="url(#sk)"/>${st}<circle cx="400" cy="52" r="22" fill="#fff4d6"/><circle cx="390" cy="45" r="22" fill="#2a2468" opacity=".55"/>`;
 }
-function lanterns(xs,y){return xs.map(x=>`<circle cx="${x}" cy="${y}" r="26" fill="url(#glow)"/><rect x="${x-7}" y="${y-10}" width="14" height="20" rx="6" fill="#ff8a3d"/>`).join('')}
-const ART={
- fork:()=>sky(7)+`
-  <path d="M0 260 L800 260 L800 450 L0 450Z" fill="#1a1838"/>
-  <g fill="#231f4d">${[0,60,115,175,230].map((x,i)=>`<rect x="${x}" y="${170-i%2*25}" width="58" height="${95+i%2*25}"/>`).join('')}</g>
-  <g fill="#ffcf7a" opacity=".85">${[12,72,128,188,242].map((x,i)=>`<rect x="${x}" y="${190-i%2*25}" width="14" height="12"/><rect x="${x+24}" y="${215-i%2*25}" width="14" height="12"/>`).join('')}</g>
-  ${lanterns([40,130,220],175)}
-  <path d="M520 260 Q640 300 800 290 L800 450 L560 450 Q600 340 520 260Z" fill="url(#riv)"/>
-  <path d="M600 330 h60 M640 360 h80 M610 395 h70" stroke="#9fd8ff" stroke-width="2" opacity=".35"/>
-  <path d="M390 450 L250 450 Q330 340 380 262 L410 262Z" fill="#3a335e"/>
-  <path d="M410 450 L560 450 Q470 340 420 262 L410 262Z" fill="#33395e"/>
-  <rect x="396" y="300" width="8" height="110" fill="#2b2240"/>
-  <path d="M400 310 l-58 0 l-12 12 l12 12 l58 0Z" fill="#ffb347"/><path d="M400 340 l58 0 l12 12 l-12 12 l-58 0Z" fill="#5cc8c0"/>`,
- stall:()=>sky(21)+`
-  <path d="M0 300 L800 300 L800 450 L0 450Z" fill="#1a1838"/>
-  <ellipse cx="400" cy="420" rx="260" ry="22" fill="#000" opacity=".35"/>
-  <rect x="210" y="230" width="380" height="180" rx="6" fill="#5a3a2a"/><rect x="210" y="230" width="380" height="18" fill="#7a5038"/>
-  <rect x="200" y="300" width="400" height="16" fill="#8a5e40"/>
-  <path d="M180 150 L620 150 L590 110 L210 110Z" fill="#3b2a22"/><rect x="190" y="150" width="420" height="10" fill="#2a1e18"/>
-  <g>${[0,1,2,3,4,5,6].map(i=>`<rect x="${215+i*54}" y="160" width="48" height="62" fill="${i%2?'#e9e1cf':'#d8cdb4'}"/>`).join('')}</g>
-  ${lanterns([170,630],190)}
-  <g fill="none" stroke="#fff" stroke-width="3" opacity=".35"><path d="M330 290 q-10 -20 0 -40 q10 -20 0 -40"/><path d="M360 290 q-10 -22 0 -44 q10 -22 0 -44"/></g>
-  <circle cx="470" cy="262" r="20" fill="#2b2240"/><path d="M440 300 q30 -36 60 0Z" fill="#2b2240"/>`,
- star:()=>sky(42)+`
-  <path d="M120 70 L520 210" stroke="url(#tail)" stroke-width="4" stroke-linecap="round"/><circle cx="520" cy="210" r="6" fill="#fff"/><circle cx="520" cy="210" r="22" fill="#fff" opacity=".15"/>
-  <path d="M0 290 Q400 270 800 300 L800 450 L0 450Z" fill="url(#riv)"/>
-  <path d="M120 330 L470 400" stroke="#fff" stroke-width="3" opacity=".25"/><circle cx="470" cy="400" r="4" fill="#fff" opacity=".5"/>
-  <path d="M0 360 Q200 340 340 380 L340 450 L0 450Z" fill="#1a1838"/>
-  <circle cx="230" cy="300" r="14" fill="#14122e"/><path d="M206 360 q24 -60 48 0Z" fill="#14122e"/>`,
- dogcat:()=>sky(3)+ground(330)+R(`<ellipse cx="400" cy="345" rx="220" ry="14" fill="#000" opacity=".3"/>`+dog(300,340,2.2,'#ffb347')+cat(500,340,2.2,'#5cc8c0')),
- town:()=>sky(11)+ground(330)+R(`<g>${[[60,210,150],[230,180,170],[420,200,150],[590,170,170]].map(([x,y,w])=>`<rect x="${x}" y="${y}" width="${w}" height="${330-y}" fill="#231f4d"/><path d="M${x-12} ${y} L${x+w/2} ${y-50} L${x+w+12} ${y}Z" fill="#2c2760"/>`).join('')}</g>
-  <g fill="#ffcf7a" opacity=".85">${[[85,240],[160,240],[255,215],[340,215],[445,235],[520,235],[615,205],[700,205]].map(([x,y])=>`<rect x="${x}" y="${y}" width="40" height="34" rx="3"/>`).join('')}</g>
-  ${dog(275,247,.45,'#14122e')}${cat(635,237,.42,'#14122e')}`),
- chart:()=>sky(5)+ground(380)+R(`<g font-family="Zen Kaku Gothic New,sans-serif" font-weight="700" text-anchor="middle">
-  <rect x="440" y="${380-682*.26}" width="110" height="${682*.26}" rx="8" fill="#ffb347"/><rect x="250" y="${380-885*.26}" width="110" height="${885*.26}" rx="8" fill="#5cc8c0"/>
-  <text x="495" y="${370-682*.26}" font-size="26" fill="#ffb347">約682万</text><text x="305" y="${370-885*.26}" font-size="26" fill="#5cc8c0">約885万</text>
-  <text x="495" y="420" font-size="24" fill="#f3ecdf">犬</text><text x="305" y="420" font-size="24" fill="#f3ecdf">猫</text></g>`),
- history:()=>sky(29)+ground(340)+R(`<path d="M200 190 L600 190 L660 240 L140 240Z" fill="#3b2a22"/><rect x="190" y="240" width="420" height="100" fill="#5a3a2a"/>
-  <g fill="#e9e1cf" opacity=".8">${[0,1,2,3,4,5].map(i=>`<rect x="${215+i*65}" y="255" width="50" height="60"/>`).join('')}</g>
-  ${cat(470,192,.9,'#14122e')}`)+dog(730,340,1.1,'#14122e'),
- quiz:()=>sky(17)+ground(340)+`<text x="400" y="290" font-family="Zen Old Mincho,serif" font-weight="700" font-size="210" text-anchor="middle" fill="#f3ecdf" opacity=".9">?</text>`.replace('x="400"','x="600"')+dog(470,340,1.6,'#ffb347')+cat(725,340,1.6,'#5cc8c0')
-};
-// 犬・猫のシルエット（座った姿。x,y は足元、s は倍率）
+// 真ん中の絵：左右のふたりの間に収まるよう、800x450 の絵を縮めて置く
+function C(g){return `<g transform="translate(200 95) scale(.5)">${g}</g>`}
+function ground(y){return `<path d="M0 ${y} L800 ${y} L800 450 L0 450Z" fill="#1a1838"/>`}
+const GY=y=>95+y*.5;
 function dog(x,y,s,c){return `<g transform="translate(${x} ${y}) scale(${s})" fill="${c}"><ellipse cx="0" cy="-24" rx="22" ry="26"/><circle cx="-6" cy="-58" r="15"/><ellipse cx="-22" cy="-54" rx="11" ry="7"/><path d="M0 -70 Q16 -68 12 -44 Q4 -48 0 -70Z"/><path d="M18 -8 Q40 -14 34 -36" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round"/></g>`}
 function cat(x,y,s,c){return `<g transform="translate(${x} ${y}) scale(${s})" fill="${c}"><ellipse cx="0" cy="-22" rx="19" ry="24"/><circle cx="4" cy="-54" r="14"/><path d="M-9 -60 L-6 -78 L3 -67Z M7 -67 L16 -78 L17 -59Z"/><path d="M-16 -6 Q-44 -4 -36 -32" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round"/></g>`}
-function R(g){return `<g transform="translate(150 0)">${g}</g>`}
-function ground(y){return `<path d="M0 ${y} L800 ${y} L800 450 L0 450Z" fill="#1a1838"/>`}
+const ART={
+ title:()=>sky(9)+ground(380)+`<g font-family="Zen Old Mincho,serif" font-weight="700" text-anchor="middle">
+  <text x="400" y="190" font-size="62" fill="#f3ecdf">あなたは</text><text x="400" y="262" font-size="62" fill="#f3ecdf">どっち？</text>
+  <text x="400" y="300" font-size="18" fill="#b9b2d6" letter-spacing="6">WHICH LIVE</text></g>
+  <path d="M330 330 l-34 0 l-8 8 l8 8 l34 0Z" fill="#ffb347"/><path d="M470 330 l34 0 l8 8 l-8 8 l-34 0Z" fill="#5cc8c0"/>`,
+ dogcat:()=>sky(3)+ground(GY(340))+C(`<ellipse cx="400" cy="345" rx="220" ry="14" fill="#000" opacity=".3"/>`+dog(300,340,2.2,'#ffb347')+cat(500,340,2.2,'#5cc8c0')),
+ chart:()=>sky(5)+ground(GY(380))+C(`<g font-family="Zen Kaku Gothic New,sans-serif" font-weight="700" text-anchor="middle">
+  <rect x="240" y="${380-885*.3}" width="130" height="${885*.3}" rx="10" fill="#5cc8c0"/><rect x="430" y="${380-682*.3}" width="130" height="${682*.3}" rx="10" fill="#ffb347"/>
+  <text x="305" y="${366-885*.3}" font-size="38" fill="#5cc8c0">約885万</text><text x="495" y="${366-682*.3}" font-size="38" fill="#ffb347">約682万</text>
+  <text x="305" y="430" font-size="36" fill="#f3ecdf">猫</text><text x="495" y="430" font-size="36" fill="#f3ecdf">犬</text></g>`),
+ history:()=>sky(29)+ground(GY(340))+C(`<path d="M200 190 L600 190 L660 240 L140 240Z" fill="#3b2a22"/><rect x="190" y="240" width="420" height="100" fill="#5a3a2a"/>
+  <g fill="#e9e1cf" opacity=".8">${[0,1,2,3,4,5].map(i=>`<rect x="${215+i*65}" y="255" width="50" height="60"/>`).join('')}</g>
+  ${cat(470,192,.9,'#14122e')}${dog(680,340,1.1,'#14122e')}`),
+ quiz:()=>sky(17)+ground(GY(340))+C(`<text x="400" y="300" font-family="Zen Old Mincho,serif" font-weight="700" font-size="240" text-anchor="middle" fill="#f3ecdf" opacity=".9">?</text>`+dog(220,340,2,'#ffb347')+cat(590,340,2,'#5cc8c0'))
+};
 
-
-// ---- 集計（Firebase）----
+// ==== 集計（Firebase）====
 const FB_CFG={
   apiKey:"AIzaSyB34FM64jkMZFZIwtzlqZ-t_e6hn4JLt0A",
   authDomain:"whichlive-42c8c.firebaseapp.com",
@@ -165,10 +179,10 @@ const FB_CFG={
 };
 const V='11.10.0',G=`https://www.gstatic.com/firebasejs/${V}/`;
 function hasData(){return state==='live'}
-function voters(){const c=counts[SC[0].id]||{};return Object.values(c).reduce((a,b)=>a+b,0)}
+function voters(){return Math.max(0,...QS.map(q=>Object.values(counts[q.id]||{}).reduce((a,b)=>a+b,0)))}
 function tally(snap){
   counts={};
-  for(const s of SC){counts[s.id]={};for(const o of s.opts)counts[s.id][o.id]=0}
+  for(const q of QS){counts[q.id]={};for(const o of q.opts)counts[q.id][o.id]=0}
   snap.forEach(d=>{
     if(!counts[d.id])return;const v=d.data()||{};
     for(const k in counts[d.id]){const n=v[k];if(typeof n==='number'&&n>=0)counts[d.id][k]=Math.floor(n)}
@@ -182,7 +196,7 @@ async function save(sid,oid){
   try{await b.commit()}catch(e){uncounted[sid]=true;console.warn(e);refresh()}
 }
 
-// ---- 表示 ----
+// ==== 表示 ====
 function status(){
   const el=$('status');let t='',warn=false;
   if(state==='loading')t='集計につないでいます…';
@@ -191,79 +205,109 @@ function status(){
   else t=`これまでに ${voters()}人が参加`;
   el.textContent=t;el.className='status'+(warn?' warn':'');
 }
-// 語り手（ちえり）の画像。img/chieri/<名前>.webp
-function setWho(w){const el=$('who');if(w){el.src=`img/chieri/${w}.webp`;el.hidden=false}else el.hidden=true}
 function nav(html){$('nav').innerHTML=html}
-function show(id){
-  const s=byId[id];cur=id;
-  $('art').innerHTML=ART[s.art]();setWho(s.who);
-  $('text').innerHTML=esc(s.text)+`<span class="q">${esc(s.q)}</span>`;
-  $('prog').textContent=`第${path.length+1}場面`;
-  if(mine[id]){showing='result';renderResult()}else{showing='choice';renderChoice()}
+function panel(html){$('panel').innerHTML=html}
+function art(name){if(name&&name!==artNow){artNow=name;$('art').innerHTML=ART[name]()}}
+// 立ち絵：話す人を明るく、もう一人を暗く。face を省いた人は前の表情のまま
+function cast(speaker,face){
+  for(const k in CH){
+    const c=CH[k],el=$('who'+c.side);
+    if(k===speaker&&face){el.src=`img/${c.dir}/${face}.webp`;el.dataset.set=1}
+    else if(!el.dataset.set){el.src=`img/${c.dir}/${c.faces.includes('niko')?'niko':c.faces[0]}.webp`;el.dataset.set=1}
+    el.classList.toggle('off',!!speaker&&k!==speaker);
+  }
 }
-function renderChoice(){
-  const s=byId[cur];
-  $('panel').innerHTML=`<div class="choices">${s.opts.map((o,i)=>`<button class="choice" data-o="${o.id}" style="--c:${COL[o.id]||'var(--a)'}"><kbd>${i+1}</kbd><span>${esc(o.label)}</span></button>`).join('')}</div>`;
+function say(who,text,extra=''){
+  const c=CH[who];
+  $('text').innerHTML=(c?`<span class="name" style="--nc:${c.color}">${esc(c.name)}</span><br>`:'')+esc(text)+extra;
+}
+
+function showTitle(){
+  mode='title';topic=null;art('title');cast(null);
+  for(const k in CH){const c=CH[k];$('who'+c.side).src=`img/${c.dir}/${k==='C'?'wave_niko':'niko'}.webp`}
+  $('tbox').classList.remove('talk');$('prog').textContent='';
+  say(null,'ふたつの答えから、好きなほうを選ぶ。みんなの答えも、すぐにわかる。');
+  panel(`<div class="menu"><button class="btn" id="b-new">はじめから</button><button class="btn ghost" id="b-cont">つづきから（議題をえらぶ）</button></div>`);
   nav('');
 }
-function renderResult(){
-  const s=byId[cur],my=mine[cur],c=counts[cur]||{};
-  const tot=s.opts.reduce((n,o)=>n+(c[o.id]||0),0);
+function showTopics(){
+  mode='topics';topic=null;art('title');cast('C','niko');
+  $('tbox').classList.remove('talk');$('prog').textContent='議題をえらぶ';
+  say('C','どの議題にする？');
+  panel(`<div class="topics">${TOPICS.map((t,i)=>`<button class="topic" data-t="${i}"${t.ready?'':' disabled'}><b>${esc(t.title)}</b><small>${esc(t.sub)}${t.ready&&mine[t.q.id]?' ・ <span class="done">回答ずみ</span>':''}</small></button>`).join('')}</div>`);
+  nav(`<button class="btn ghost" id="b-title">タイトルへ</button>`);
+}
+function talk(lines,done){
+  mode='talk';script=lines;li=0;after=done;
+  $('tbox').classList.add('talk');panel('');nav(`<button class="btn ghost" id="b-skip">とばす</button>`);
+  line();
+}
+function line(){
+  const [who,face,text,a]=script[li];
+  art(a);cast(who,face);
+  say(who,text,`<span class="more">▼ タップでつぎへ</span>`);
+  panel(`<div class="menu"><button class="btn" id="b-next">つぎへ</button></div>`);
+}
+function advance(){if(mode!=='talk')return;li++;if(li<script.length)line();else{$('tbox').classList.remove('talk');after()}}
+function skip(){if(mode!=='talk')return;for(const l of script)if(l[3])art(l[3]);li=script.length-1;line();advance()}
+function openTopic(t){
+  topic=t;$('prog').textContent=t.title;
+  talk(t.lines,()=>mine[t.q.id]?showResult():showChoice());
+}
+function showChoice(){
+  mode='choice';const q=topic.q;cast(null);
+  say(null,'',`<span class="q">${esc(q.text)}</span>`);
+  panel(`<div class="choices">${q.opts.map((o,i)=>`<button class="choice" data-o="${o.id}" style="--c:${COL[o.id]||'var(--a)'}"><kbd>${i+1}</kbd><span>${esc(o.label)}</span></button>`).join('')}</div>`);
+  nav('');
+}
+function showResult(){
+  mode='result';const q=topic.q,my=mine[q.id],c=counts[q.id]||{};
+  const [w,f,tx]=topic.after;cast(w,f);say(w,tx);
+  const tot=q.opts.reduce((n,o)=>n+(c[o.id]||0),0);
   let body;
   if(!hasData()){
-    const o=s.opts.find(o=>o.id===my);
+    const o=q.opts.find(o=>o.id===my);
     body=`<div class="row me" style="--c:${COL[my]}"><div class="rh"><b>${esc(o?o.label:'')}</b><span class="tag">あなたの選択</span></div></div>`;
   }else{
-    body=s.opts.map(o=>{
+    body=q.opts.map(o=>{
       const n=c[o.id]||0,p=tot?Math.round(n/tot*100):0;
       return `<div class="row${o.id===my?' me':''}" style="--c:${COL[o.id]}"><div class="rh"><span><b>${esc(o.label)}</b>${o.id===my?'<span class="tag">あなたの選択</span>':''}</span><span class="pct">${p}%<small>${n}人</small></span></div><div class="bar"><i data-w="${p}"></i></div></div>`;
     }).join('');
     if(!tot)body+=`<p class="status">まだ集計された票がありません。</p>`;
-    if(uncounted[cur])body+=`<p class="status warn">あなたの選択はこの集計に入っていません（通信エラー）。</p>`;
+    if(uncounted[q.id])body+=`<p class="status warn">あなたの選択はこの集計に入っていません（通信エラー）。</p>`;
   }
-  $('panel').innerHTML=`<div class="res">${body}</div>`;
+  panel(`<p class="status" style="margin:0 0 8px">${esc(q.text)}</p><div class="res">${body}</div>`);
   requestAnimationFrame(()=>requestAnimationFrame(()=>{for(const i of document.querySelectorAll('.bar i'))i.style.width=i.dataset.w+'%'}));
-  const nx=s.opts.find(o=>o.id===my)?.next;
-  nav(nx?`<button class="btn" id="next">つぎへ</button>`:`<button class="btn" id="end">結末へ</button>`);
-}
-function renderEnd(){
-  $('art').innerHTML=ART[END.art]();setWho(END.who);
-  $('text').innerHTML=esc(END.text);
-  $('prog').textContent='おしまい';showing='end';
-  const items=path.map(id=>{
-    const s=byId[id],o=s.opts.find(o=>o.id===mine[id]);if(!o)return'';
-    const c=counts[id]||{},tot=s.opts.reduce((n,x)=>n+(c[x.id]||0),0),p=tot?Math.round((c[o.id]||0)/tot*100):null;
-    return `<li><span><span class="s">${esc(s.q)}</span><br><b>${esc(o.label)}</b></span><span class="pct">${hasData()&&p!==null?`${p}%<small>が同じ選択</small>`:'<small>集計なし</small>'}</span></li>`;
-  }).join('');
-  $('panel').innerHTML=`<ul class="sum">${items}</ul>`;
-  nav(`<button class="btn ghost" id="again">最初から読む</button>`);
+  nav(`<button class="btn" id="b-topics">議題をえらぶ</button><button class="btn ghost" id="b-title">タイトルへ</button>`);
 }
 function choose(oid){
-  const s=byId[cur];if(busy||mine[cur]||!s.opts.some(o=>o.id===oid))return;
-  mine[cur]=oid;showing='result';renderResult();
-  busy=true;save(cur,oid).finally(()=>{busy=false});
+  const q=topic&&topic.q;if(mode!=='choice'||busy||!q||mine[q.id]||!q.opts.some(o=>o.id===oid))return;
+  mine[q.id]=oid;showResult();
+  busy=true;save(q.id,oid).finally(()=>{busy=false});
 }
-function next(){
-  const s=byId[cur],o=s.opts.find(o=>o.id===mine[cur]);
-  path.push(cur);
-  if(o&&o.next&&byId[o.next])show(o.next);else renderEnd();
-}
-function refresh(){status();if(showing==='result')renderResult();else if(showing==='end')renderEnd()}
+function refresh(){status();if(mode==='result')showResult();else if(mode==='topics')showTopics()}
 
 document.addEventListener('click',e=>{
-  const b=e.target.closest('button');if(!b)return;
+  const b=e.target.closest('button');
+  if(!b){if(mode==='talk'&&e.target.closest('#tbox,.pic'))advance();return}
   if(b.dataset.o)choose(b.dataset.o);
-  else if(b.id==='next'||b.id==='end')next();
-  else if(b.id==='again'){path=[];show(SC[0].id)}
+  else if(b.dataset.t)openTopic(TOPICS[+b.dataset.t]);
+  else if(b.id==='b-new'){topic=null;$('prog').textContent='はじめに';talk(INTRO,showTopics)}
+  else if(b.id==='b-cont'||b.id==='b-topics')showTopics();
+  else if(b.id==='b-title')showTitle();
+  else if(b.id==='b-next')advance();
+  else if(b.id==='b-skip')skip();
 });
 document.addEventListener('keydown',e=>{
-  if(showing==='choice'&&(e.key==='1'||e.key==='2')){const o=byId[cur].opts[+e.key-1];if(o)choose(o.id)}
-  else if(e.key==='Enter'&&showing==='result'&&!(e.target instanceof HTMLButtonElement))next();
+  if(mode==='choice'&&(e.key==='1'||e.key==='2')){const o=topic.q.opts[+e.key-1];if(o)choose(o.id)}
+  else if(mode==='talk'&&(e.key==='Enter'||e.key===' ')&&!(e.target instanceof HTMLButtonElement)){e.preventDefault();advance()}
 });
 
-show(cur);status();
+// 立ち絵の先読み
+for(const k in CH)for(const f of CH[k].faces){const i=new Image();i.src=`img/${CH[k].dir}/${f}.webp`}
+showTitle();status();
 
-// ---- Firebase 接続 ----
+// ==== Firebase 接続 ====
 (async()=>{
   const timer=setTimeout(()=>{if(state==='loading'){state='slow';status()}},10000);
   try{
@@ -272,11 +316,11 @@ show(cur);status();
     fb={db,f};
     const cred=await A.signInAnonymously(auth);uid=cred.user.uid;
     try{const me=await f.getDoc(f.doc(db,'votes',uid));const c=me.exists()?me.data().c:null;
-      if(c&&typeof c==='object')for(const s of SC){const v=c[s.id];if(typeof v==='string'&&s.opts.some(o=>o.id===v)&&!mine[s.id])mine[s.id]=v}
+      if(c&&typeof c==='object')for(const q of QS){const v=c[q.id];if(typeof v==='string'&&q.opts.some(o=>o.id===v)&&!mine[q.id])mine[q.id]=v}
     }catch(e){}
     f.onSnapshot(f.collection(db,'tally'),snap=>{
       tally(snap);clearTimeout(timer);state='live';
-      if(showing==='choice'&&mine[cur])showing='result';
+      if(mode==='choice'&&topic&&mine[topic.q.id])mode='result';
       refresh();
     },e=>{clearTimeout(timer);state='err';console.warn(e);refresh()});
   }catch(e){clearTimeout(timer);state='err';console.warn(e);refresh()}
