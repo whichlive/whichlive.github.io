@@ -63,7 +63,15 @@ h1{font:700 clamp(26px,4vw,36px)/1.05 "Zen Old Mincho",serif;margin:0;text-wrap:
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .note{margin-top:28px;font-size:13px;color:var(--mute);border-top:1px solid var(--line);padding-top:14px}
 .note p{margin:4px 0}
-.stage.tt .pic{aspect-ratio:16/9;background:#fff8f1}.stage.tt .who{display:none}
+.stage.tt .pic{aspect-ratio:16/9;background:#1b1640}.stage.tt .who{display:none}
+.tmenu{display:none;position:absolute;left:3.5%;bottom:7%;flex-direction:column;align-items:flex-start;gap:clamp(6px,1.2vw,12px)}
+.stage.tt .tmenu{display:flex}
+.tag{position:relative;padding:clamp(6px,1vw,10px) clamp(18px,2.6vw,30px) clamp(6px,1vw,10px) clamp(22px,3vw,34px);border:0;border-radius:4px;background:#fffdf8;color:#2a2152;font:400 clamp(15px,2.2vw,22px)/1.2 "Mochiy Pop One","Zen Kaku Gothic New",sans-serif;cursor:pointer;transform:rotate(-4deg);box-shadow:5px 5px 0 #2a2152;transition:transform .15s,box-shadow .15s}
+.tag::before{content:"";position:absolute;left:0;top:0;bottom:0;width:clamp(8px,1vw,12px);background:var(--c);border-radius:4px 0 0 4px}
+.tag:nth-child(2){margin-left:clamp(10px,1.6vw,18px)}
+.tag:hover,.tag:focus-visible{transform:rotate(-4deg) translate(4px,-2px);box-shadow:8px 8px 0 var(--c);outline:none}
+.menu.mob{display:none}
+@media(max-width:600px){.stage.tt .tmenu{display:none}.menu.mob{display:grid}}
 .menu #b-new{background:var(--chieri);color:#fff}.menu #b-cont{border-color:var(--suzu);color:#bff3e2}
 h1{background:linear-gradient(90deg,var(--chieri),var(--pino),var(--iori),var(--suzu));-webkit-background-clip:text;background-clip:text;color:transparent;font-family:"Mochiy Pop One","Zen Kaku Gothic New",sans-serif;font-weight:400}
 @media(max-width:600px){.pic{aspect-ratio:4/3}.who{height:52%}.choices{grid-template-columns:1fr}.tbox{padding:10px 12px}}
@@ -74,7 +82,7 @@ h1{background:linear-gradient(90deg,var(--chieri),var(--pino),var(--iori),var(--
 <div class="wrap">
   <header><h1>どっちライブ！</h1><span class="prog" id="prog"></span></header>
   <div class="stage" id="stage">
-    <div class="pic"><svg id="art" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><img class="who L" id="whoL" alt=""><img class="who R" id="whoR" alt=""></div>
+    <div class="pic"><svg id="art" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><img class="who L" id="whoL" alt=""><img class="who R" id="whoR" alt=""><nav class="tmenu" aria-label="タイトルメニュー"><button class="tag" id="t-new" style="--c:var(--chieri)">はじめから</button><button class="tag" id="t-cont" style="--c:var(--suzu)">つづきから</button></nav></div>
     <div class="tbox" id="tbox"><p id="text"></p></div>
   </div>
   <div class="panel" id="panel"></div>
@@ -157,33 +165,20 @@ function dog(x,y,s,c){return `<g transform="translate(${x} ${y}) scale(${s})" fi
 function cat(x,y,s,c){return `<g transform="translate(${x} ${y}) scale(${s})" fill="${c}"><ellipse cx="0" cy="-22" rx="19" ry="24"/><circle cx="4" cy="-54" r="14"/><path d="M-9 -60 L-6 -78 L3 -67Z M7 -67 L16 -78 L17 -59Z"/><path d="M-16 -6 Q-44 -4 -36 -32" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round"/></g>`}
 // ---- タイトル画面（フラットデザイン。色はキャラのイメージカラー）----
 const MC={chieri:'#f25c8a',suzu:'#1fc08e',pino:'#c3a6f5',meme:'#e53945',iori:'#89cff0'};
-// ロゴ「どっちライブ！」：1文字ずつ色を変え、白と紺のふちどり。cx,cy は中心、s は倍率
-function LOGO(cx,cy,s){
-  const ch=[['ど',MC.chieri],['っ',MC.suzu],['ち',MC.pino],['ラ',MC.meme],['イ',MC.iori],['ブ',MC.chieri],['！',MC.suzu]];
-  const xs=[-222,-152,-86,4,74,144,208],ys=[0,10,0,-6,4,-6,2],rs=[-6,4,-3,5,-4,4,10],fs=[92,70,92,92,92,92,92];
-  const one=(st,fill,sw)=>ch.map(([t,c],i)=>`<text x="${xs[i]}" y="${ys[i]}" font-size="${fs[i]}" transform="rotate(${rs[i]} ${xs[i]} ${ys[i]-30})" fill="${fill||c}" stroke="${st}" stroke-width="${sw}" stroke-linejoin="round" paint-order="stroke">${t}</text>`).join('');
-  return `<g transform="translate(${cx} ${cy}) scale(${s})" font-family="Mochiy Pop One,Zen Kaku Gothic New,sans-serif" text-anchor="middle">
-   <g transform="translate(6 7)">${one('#2a2152','#2a2152',22)}</g>${one('#2a2152',null,22)}${one('#fff',null,9)}
-   <g transform="translate(0 44)"><rect x="-96" y="0" width="192" height="30" rx="15" fill="#2a2152"/><text y="22" font-size="17" fill="#fff" font-family="Zen Kaku Gothic New,sans-serif" font-weight="700" letter-spacing="5">WHICH LIVE</text></g>
-   <g fill="${MC.meme}"><path d="M262 -88 l7 16 16 7 -16 7 -7 16 -7 -16 -16 -7 16 -7Z"/></g><g fill="${MC.iori}"><path d="M-268 -96 l5 11 11 5 -11 5 -5 11 -5 -11 -11 -5 11 -5Z"/></g>
-  </g>`;
-}
+// ロゴ（Codex で作った画像。900x583）。cx,cy は中心、w は幅
+function LOGO(cx,cy,w){const h=w*583/900;return `<image href="img/title/logo.webp" x="${cx-w/2}" y="${cy-h/2}" width="${w}" height="${h}"/>`}
 function TITLE(){
-  const P=(pts,c,o=1)=>`<polygon points="${pts}" fill="${c}" opacity="${o}"/>`;
-  const B=(src,x,h,w)=>`<image href="img/${src}.webp" x="${x}" y="${450-h}" height="${h}" width="${w}"/>`;
-  return `<rect width="800" height="450" fill="#fff8f1"/>
-   ${P('0,0 120,0 0,250',MC.suzu,.9)}${P('0,90 60,450 0,450',MC.chieri,.85)}${P('0,0 40,0 0,330',MC.pino,.8)}
-   ${P('600,0 800,0 800,230',MC.chieri,.85)}${P('700,0 800,0 800,450 770,450',MC.pino,.8)}${P('745,0 800,0 800,110',MC.iori,.95)}
-   ${P('560,450 800,170 800,450',MC.iori,.75)}${P('680,450 800,310 800,450',MC.meme,.9)}
-   ${P('300,0 380,0 330,60 250,60',MC.iori,.35)}${P('430,0 470,0 440,34 400,34',MC.meme,.35)}
-   <g opacity=".95">${P('70,450 150,250 290,250 210,450',MC.chieri)}${P('225,450 305,270 430,270 350,450',MC.suzu)}${P('365,450 445,270 560,270 480,450',MC.pino)}${P('495,450 575,260 720,260 640,450',MC.iori)}</g>
-   ${P('640,450 720,260 760,260 680,450',MC.meme,.95)}
-   ${B('chieri/wave_niko',60,235,215)}${B('suzu/niko',240,212,167)}${B('pino/niko',370,205,169)}${B('iori/niko',490,215,256)}
-   ${LOGO(400,128,.95)}`;
+  const B=(src,x,h,w,y=450)=>`<image href="img/${src}.webp" x="${x}" y="${y-h}" height="${h}" width="${w}"/>`;
+  return `<image href="img/title/bg.webp" width="800" height="450" preserveAspectRatio="xMidYMid slice"/>
+   <rect width="800" height="450" fill="#1b1640" opacity=".12"/>
+   ${B('iori/niko',598,212,253)}${B('suzu/niko',522,214,169)}
+   ${B('pino/niko',415,206,170)}${B('chieri/wave_niko',268,228,208)}
+   ${LOGO(178,118,330)}
+   <g font-family="Mochiy Pop One,Zen Kaku Gothic New,sans-serif" font-size="15" fill="#fff" stroke="#2a2152" stroke-width="5" paint-order="stroke" stroke-linejoin="round"><text x="34" y="246" transform="rotate(-4 34 246)">ふたつにひとつ。みんなは、どっち？</text></g>`;
 }
 const ART={
  title:()=>TITLE(),
- lobby:()=>sky(9)+ground(380)+LOGO(400,215,.62)+`
+ lobby:()=>sky(9)+ground(380)+LOGO(400,200,300)+`
   <path d="M330 330 l-34 0 l-8 8 l8 8 l34 0Z" fill="#ffb347"/><path d="M470 330 l34 0 l8 8 l-8 8 l-34 0Z" fill="#5cc8c0"/>`,
  dogcat:()=>sky(3)+ground(GY(340))+C(`<ellipse cx="400" cy="345" rx="220" ry="14" fill="#000" opacity=".3"/>`+dog(300,340,2.2,'#ffb347')+cat(500,340,2.2,'#5cc8c0')),
  chart:()=>sky(5)+ground(GY(380))+C(`<g font-family="Zen Kaku Gothic New,sans-serif" font-weight="700" text-anchor="middle">
@@ -254,7 +249,7 @@ function showTitle(){
   mode='title';topic=null;art('title');cast(null);
   $('tbox').classList.remove('talk');$('prog').textContent='';
   say(null,'ふたつの答えから、好きなほうを選ぶ。みんなの答えも、すぐにわかる。');
-  panel(`<div class="menu"><button class="btn" id="b-new">はじめから</button><button class="btn ghost" id="b-cont">つづきから（議題をえらぶ）</button></div>`);
+  panel(`<div class="menu mob"><button class="btn" id="b-new">はじめから</button><button class="btn ghost" id="b-cont">つづきから（議題をえらぶ）</button></div>`);
   nav('');
 }
 function showTopics(){
@@ -319,8 +314,8 @@ document.addEventListener('click',e=>{
   if(!b){if(mode==='talk'&&e.target.closest('#tbox,.pic'))advance();return}
   if(b.dataset.o)choose(b.dataset.o);
   else if(b.dataset.t)openTopic(TOPICS[+b.dataset.t]);
-  else if(b.id==='b-new'){topic=null;$('prog').textContent='はじめに';talk(INTRO,showTopics)}
-  else if(b.id==='b-cont'||b.id==='b-topics')showTopics();
+  else if(b.id==='b-new'||b.id==='t-new'){topic=null;$('prog').textContent='はじめに';talk(INTRO,showTopics)}
+  else if(b.id==='b-cont'||b.id==='t-cont'||b.id==='b-topics')showTopics();
   else if(b.id==='b-title')showTitle();
   else if(b.id==='b-next')advance();
   else if(b.id==='b-skip')skip();
