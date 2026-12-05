@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>あなたはどっち？</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 静かな夜の短編。語りかけるが、押しつけない。
+   IDEA: 紙芝居の舞台。一枚絵の下に語りの帯、その下に二つの札。
+   PICTURE: 場面ごとの夜景の一枚絵（分かれ道・屋台・流れ星）。
+   COLOUR and TYPE: 深い藍の夜、提灯の琥珀と川面の青緑が二つの選択肢。本文は明朝、操作はゴシック。
+   LAYOUT: 上に舞台、下に選択と集計。狭い画面では縦に積む。 */
+:root{color-scheme:dark;--bg:#12102e;--bg2:#1c1946;--ink:#f3ecdf;--mute:#b9b2d6;--a:#ffb347;--b:#5cc8c0;--line:#ffffff22}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:980px;margin:0 auto;padding:clamp(16px,3vw,32px) max(4vw,14px) 40px}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+h1{font:700 clamp(26px,4vw,36px)/1.05 "Zen Old Mincho",serif;margin:0;text-wrap:balance}
+.prog{color:var(--mute);font-size:14px;white-space:nowrap}
+.stage{border-radius:14px;overflow:hidden;background:#0c0b24;border:1px solid var(--line);box-shadow:0 20px 50px #0008}
+.pic{position:relative;aspect-ratio:16/9}
+.pic svg{position:absolute;inset:0;width:100%;height:100%}
+.tbox{padding:16px 20px;border-top:1px solid var(--line)}
+.tbox p{margin:0;font:500 clamp(16px,2.1vw,19px)/1.75 "Zen Old Mincho",serif}
+.tbox .q{display:block;margin-top:4px;color:var(--a);font-weight:700}
+.panel{margin-top:18px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.choice{min-height:64px;padding:12px 16px;border-radius:12px;border:2px solid var(--c);background:color-mix(in srgb,var(--c) 14%,var(--bg2));color:var(--ink);font:700 18px/1.4 "Zen Kaku Gothic New",sans-serif;cursor:pointer;text-align:left;display:flex;gap:12px;align-items:center}
+.choice:hover{background:color-mix(in srgb,var(--c) 26%,var(--bg2))}
+.choice:focus-visible,.btn:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.choice kbd{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--c);color:#12102e;font:700 14px/1 sans-serif}
+.res{display:grid;gap:12px}
+.row{padding:12px 14px;border-radius:12px;background:var(--bg2);border:1px solid var(--line)}
+.row.me{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
+.rh{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.rh b{font-size:17px}.rh .tag{font-size:13px;color:var(--c);margin-left:8px;white-space:nowrap}
+.pct{font:700 22px/1 "Zen Kaku Gothic New",sans-serif;white-space:nowrap}.pct small{font-size:13px;color:var(--mute);font-weight:400;margin-left:6px}
+.bar{height:12px;border-radius:6px;background:#ffffff14;margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--c);border-radius:6px;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px}
+.status{font-size:14px;color:var(--mute)}
+.status.warn{color:#ffcf8a}
+.btn{min-height:44px;padding:10px 22px;border-radius:22px;border:0;background:var(--ink);color:#12102e;font:700 16px/1 "Zen Kaku Gothic New",sans-serif;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.sum{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.sum li{padding:12px 14px;border-radius:12px;background:var(--bg2);border:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.sum .s{color:var(--mute);font-size:14px}
+.note{margin-top:28px;font-size:13px;color:var(--mute);border-top:1px solid var(--line);padding-top:14px}
+.note p{margin:4px 0}
+@media(max-width:600px){.pic{aspect-ratio:4/3}.choices{grid-template-columns:1fr}.tbox{padding:10px 12px}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>あなたはどっち？</h1><span class="prog" id="prog"></span></header>
+  <div class="stage" id="stage"><div class="pic"><svg id="art" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg></div><div class="tbox"><p id="text"></p></div></div>
+  <div class="panel" id="panel"></div>
+  <div class="foot"><span class="status" id="status">集計につないでいます…</span><span id="nav"></span></div>
+  <div class="note">
+    <p>物語の文章はサンプルです。場面・選択肢はページ内のデータ（SC）を書き換えて差し替えます。</p>
+    <p>選択は名前やアカウントなしで匿名で集計されます（このブラウザにつき各場面1票、あとから変更はできません）。</p>
+  </div>
+</div>
+<script type="module">
+{
+// ---- 物語データ（サンプル）: next で分岐先を指定、null で終わり ----
+const SC=[
+ {id:'s1',art:'fork',text:'夜の帰り道、道が二つに分かれている。左は灯りのともる商店街、右は静かな川沿いの道。',q:'どちらを歩く？',
+  opts:[{id:'a',label:'にぎやかな商店街へ',next:'s2'},{id:'b',label:'静かな川沿いへ',next:'s2'}]},
+ {id:'s2',art:'stall',text:'古い屋台の主人が顔を上げた。「今夜は冷えるね。ひとつ、おまけしようか」',q:'どうする？',
+  opts:[{id:'a',label:'ありがたく受け取る',next:'s3'},{id:'b',label:'笑って遠慮する',next:'s3'}]},
+ {id:'s3',art:'star',text:'川面に映った空を、流れ星がひとすじ横切った。願いごとはひとつだけ。',q:'何を願う？',
+  opts:[{id:'a',label:'明日がいい天気でありますように',next:null},{id:'b',label:'遠くにいる誰かが元気でありますように',next:null}]}
+];
+const COL={a:'var(--a)',b:'var(--b)'};
+const byId=Object.fromEntries(SC.map(s=>[s.id,s]));
+const $=s=>document.getElementById(s);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let cur=SC[0].id, path=[], showing='choice';
+let mine={}, uncounted={}, counts={};
+let fb=null, uid=null, state='loading', busy=false;
+
+// ---- 一枚絵 ----
+function rnd(seed){let s=seed;return()=>(s=(s*16807)%2147483647)/2147483647}
+function sky(seed){
+  const r=rnd(seed);let st='';
+  for(let i=0;i<70;i++){st+=`<circle cx="${(r()*800).toFixed(1)}" cy="${(r()*230).toFixed(1)}" r="${(r()*1.4+.3).toFixed(2)}" fill="#fff" opacity="${(r()*.6+.3).toFixed(2)}"/>`}
+  return `<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a0926"/><stop offset=".7" stop-color="#2a2468"/><stop offset="1" stop-color="#4a3a7a"/></linearGradient>
+  <radialGradient id="glow"><stop offset="0" stop-color="#ffcf7a" stop-opacity=".9"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>
+  <linearGradient id="riv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f5f8a"/><stop offset="1" stop-color="#16294a"/></linearGradient>
+  <linearGradient id="tail" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient></defs>
+  <rect width="800" height="450" fill="url(#sk)"/>${st}<circle cx="680" cy="70" r="26" fill="#fff4d6"/><circle cx="668" cy="62" r="26" fill="#2a2468" opacity=".55"/>`;
+}
+function lanterns(xs,y){return xs.map(x=>`<circle cx="${x}" cy="${y}" r="26" fill="url(#glow)"/><rect x="${x-7}" y="${y-10}" width="14" height="20" rx="6" fill="#ff8a3d"/>`).join('')}
+const ART={
+ fork:()=>sky(7)+`
+  <path d="M0 260 L800 260 L800 450 L0 450Z" fill="#1a1838"/>
+  <g fill="#231f4d">${[0,60,115,175,230].map((x,i)=>`<rect x="${x}" y="${170-i%2*25}" width="58" height="${95+i%2*25}"/>`).join('')}</g>
+  <g fill="#ffcf7a" opacity=".85">${[12,72,128,188,242].map((x,i)=>`<rect x="${x}" y="${190-i%2*25}" width="14" height="12"/><rect x="${x+24}" y="${215-i%2*25}" width="14" height="12"/>`).join('')}</g>
+  ${lanterns([40,130,220],175)}
+  <path d="M520 260 Q640 300 800 290 L800 450 L560 450 Q600 340 520 260Z" fill="url(#riv)"/>
+  <path d="M600 330 h60 M640 360 h80 M610 395 h70" stroke="#9fd8ff" stroke-width="2" opacity=".35"/>
+  <path d="M390 450 L250 450 Q330 340 380 262 L410 262Z" fill="#3a335e"/>
+  <path d="M410 450 L560 450 Q470 340 420 262 L410 262Z" fill="#33395e"/>
+  <rect x="396" y="300" width="8" height="110" fill="#2b2240"/>
+  <path d="M400 310 l-58 0 l-12 12 l12 12 l58 0Z" fill="#ffb347"/><path d="M400 340 l58 0 l12 12 l-12 12 l-58 0Z" fill="#5cc8c0"/>`,
+ stall:()=>sky(21)+`
+  <path d="M0 300 L800 300 L800 450 L0 450Z" fill="#1a1838"/>
+  <ellipse cx="400" cy="420" rx="260" ry="22" fill="#000" opacity=".35"/>
+  <rect x="210" y="230" width="380" height="180" rx="6" fill="#5a3a2a"/><rect x="210" y="230" width="380" height="18" fill="#7a5038"/>
+  <rect x="200" y="300" width="400" height="16" fill="#8a5e40"/>
+  <path d="M180 150 L620 150 L590 110 L210 110Z" fill="#3b2a22"/><rect x="190" y="150" width="420" height="10" fill="#2a1e18"/>
+  <g>${[0,1,2,3,4,5,6].map(i=>`<rect x="${215+i*54}" y="160" width="48" height="62" fill="${i%2?'#e9e1cf':'#d8cdb4'}"/>`).join('')}</g>
+  ${lanterns([170,630],190)}
+  <g fill="none" stroke="#fff" stroke-width="3" opacity=".35"><path d="M330 290 q-10 -20 0 -40 q10 -20 0 -40"/><path d="M360 290 q-10 -22 0 -44 q10 -22 0 -44"/></g>
+  <circle cx="470" cy="262" r="20" fill="#2b2240"/><path d="M440 300 q30 -36 60 0Z" fill="#2b2240"/>`,
+ star:()=>sky(42)+`
+  <path d="M120 70 L520 210" stroke="url(#tail)" stroke-width="4" stroke-linecap="round"/><circle cx="520" cy="210" r="6" fill="#fff"/><circle cx="520" cy="210" r="22" fill="#fff" opacity=".15"/>
+  <path d="M0 290 Q400 270 800 300 L800 450 L0 450Z" fill="url(#riv)"/>
+  <path d="M120 330 L470 400" stroke="#fff" stroke-width="3" opacity=".25"/><circle cx="470" cy="400" r="4" fill="#fff" opacity=".5"/>
+  <path d="M0 360 Q200 340 340 380 L340 450 L0 450Z" fill="#1a1838"/>
+  <circle cx="230" cy="300" r="14" fill="#14122e"/><path d="M206 360 q24 -60 48 0Z" fill="#14122e"/>`
+};
+
+
+// ---- 集計（Firebase）----
+const FB_CFG={
+  apiKey:"AIzaSyB34FM64jkMZFZIwtzlqZ-t_e6hn4JLt0A",
+  authDomain:"whichlive-42c8c.firebaseapp.com",
+  projectId:"whichlive-42c8c",
+  storageBucket:"whichlive-42c8c.firebasestorage.app",
+  messagingSenderId:"253328695226",
+  appId:"1:253328695226:web:9418837f79e68bdffc0783"
+};
+const V='11.10.0',G=`https://www.gstatic.com/firebasejs/${V}/`;
+function hasData(){return state==='live'}
+function voters(){const c=counts[SC[0].id]||{};return Object.values(c).reduce((a,b)=>a+b,0)}
+function tally(snap){
+  counts={};
+  for(const s of SC){counts[s.id]={};for(const o of s.opts)counts[s.id][o.id]=0}
+  snap.forEach(d=>{
+    if(!counts[d.id])return;const v=d.data()||{};
+    for(const k in counts[d.id]){const n=v[k];if(typeof n==='number'&&n>=0)counts[d.id][k]=Math.floor(n)}
+  });
+}
+async function save(sid,oid){
+  if(!fb||!uid){uncounted[sid]=true;return}
+  const {db,f}=fb,b=f.writeBatch(db);
+  b.set(f.doc(db,'votes',uid),{c:{[sid]:oid},t:f.serverTimestamp()},{merge:true});
+  b.set(f.doc(db,'tally',sid),{[oid]:f.increment(1)},{merge:true});
+  try{await b.commit()}catch(e){uncounted[sid]=true;console.warn(e);refresh()}
+}
+
+// ---- 表示 ----
+function status(){
+  const el=$('status');let t='',warn=false;
+  if(state==='loading')t='集計につないでいます…';
+  else if(state==='slow'){t='集計にまだつながりません。届きしだい結果を表示します';warn=true}
+  else if(state==='err'){t='集計につながりませんでした。時間をおいて開き直してください';warn=true}
+  else t=`これまでに ${voters()}人が参加`;
+  el.textContent=t;el.className='status'+(warn?' warn':'');
+}
+function nav(html){$('nav').innerHTML=html}
+function show(id){
+  const s=byId[id];cur=id;
+  $('art').innerHTML=ART[s.art]();
+  $('text').innerHTML=esc(s.text)+`<span class="q">${esc(s.q)}</span>`;
+  $('prog').textContent=`第${path.length+1}場面`;
+  if(mine[id]){showing='result';renderResult()}else{showing='choice';renderChoice()}
+}
+function renderChoice(){
+  const s=byId[cur];
+  $('panel').innerHTML=`<div class="choices">${s.opts.map((o,i)=>`<button class="choice" data-o="${o.id}" style="--c:${COL[o.id]||'var(--a)'}"><kbd>${i+1}</kbd><span>${esc(o.label)}</span></button>`).join('')}</div>`;
+  nav('');
+}
+function renderResult(){
+  const s=byId[cur],my=mine[cur],c=counts[cur]||{};
+  const tot=s.opts.reduce((n,o)=>n+(c[o.id]||0),0);
+  let body;
+  if(!hasData()){
+    const o=s.opts.find(o=>o.id===my);
+    body=`<div class="row me" style="--c:${COL[my]}"><div class="rh"><b>${esc(o?o.label:'')}</b><span class="tag">あなたの選択</span></div></div>`;
+  }else{
+    body=s.opts.map(o=>{
+      const n=c[o.id]||0,p=tot?Math.round(n/tot*100):0;
+      return `<div class="row${o.id===my?' me':''}" style="--c:${COL[o.id]}"><div class="rh"><span><b>${esc(o.label)}</b>${o.id===my?'<span class="tag">あなたの選択</span>':''}</span><span class="pct">${p}%<small>${n}人</small></span></div><div class="bar"><i data-w="${p}"></i></div></div>`;
+    }).join('');
+    if(!tot)body+=`<p class="status">まだ集計された票がありません。</p>`;
+    if(uncounted[cur])body+=`<p class="status warn">あなたの選択はこの集計に入っていません（通信エラー）。</p>`;
+  }
+  $('panel').innerHTML=`<div class="res">${body}</div>`;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{for(const i of document.querySelectorAll('.bar i'))i.style.width=i.dataset.w+'%'}));
+  const nx=s.opts.find(o=>o.id===my)?.next;
+  nav(nx?`<button class="btn" id="next">つぎへ</button>`:`<button class="btn" id="end">結末へ</button>`);
+}
+function renderEnd(){
+  $('art').innerHTML=ART.star();
+  $('text').innerHTML='物語はここでおしまい。あなたの選んだ道を振り返ります。';
+  $('prog').textContent='おしまい';showing='end';
+  const items=path.map(id=>{
+    const s=byId[id],o=s.opts.find(o=>o.id===mine[id]);if(!o)return'';
+    const c=counts[id]||{},tot=s.opts.reduce((n,x)=>n+(c[x.id]||0),0),p=tot?Math.round((c[o.id]||0)/tot*100):null;
+    return `<li><span><span class="s">${esc(s.q)}</span><br><b>${esc(o.label)}</b></span><span class="pct">${hasData()&&p!==null?`${p}%<small>が同じ選択</small>`:'<small>集計なし</small>'}</span></li>`;
+  }).join('');
+  $('panel').innerHTML=`<ul class="sum">${items}</ul>`;
+  nav(`<button class="btn ghost" id="again">最初から読む</button>`);
+}
+function choose(oid){
+  const s=byId[cur];if(busy||mine[cur]||!s.opts.some(o=>o.id===oid))return;
+  mine[cur]=oid;showing='result';renderResult();
+  busy=true;save(cur,oid).finally(()=>{busy=false});
+}
+function next(){
+  const s=byId[cur],o=s.opts.find(o=>o.id===mine[cur]);
+  path.push(cur);
+  if(o&&o.next&&byId[o.next])show(o.next);else renderEnd();
+}
+function refresh(){status();if(showing==='result')renderResult();else if(showing==='end')renderEnd()}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.o)choose(b.dataset.o);
+  else if(b.id==='next'||b.id==='end')next();
+  else if(b.id==='again'){path=[];show(SC[0].id)}
+});
+document.addEventListener('keydown',e=>{
+  if(showing==='choice'&&(e.key==='1'||e.key==='2')){const o=byId[cur].opts[+e.key-1];if(o)choose(o.id)}
+  else if(e.key==='Enter'&&showing==='result'&&!(e.target instanceof HTMLButtonElement))next();
+});
+
+show(cur);status();
+
+// ---- Firebase 接続 ----
+(async()=>{
+  const timer=setTimeout(()=>{if(state==='loading'){state='slow';status()}},10000);
+  try{
+    const [{initializeApp},A,f]=await Promise.all([import(G+'firebase-app.js'),import(G+'firebase-auth.js'),import(G+'firebase-firestore.js')]);
+    const app=initializeApp(FB_CFG),auth=A.getAuth(app),db=f.getFirestore(app);
+    fb={db,f};
+    const cred=await A.signInAnonymously(auth);uid=cred.user.uid;
+    try{const me=await f.getDoc(f.doc(db,'votes',uid));const c=me.exists()?me.data().c:null;
+      if(c&&typeof c==='object')for(const s of SC){const v=c[s.id];if(typeof v==='string'&&s.opts.some(o=>o.id===v)&&!mine[s.id])mine[s.id]=v}
+    }catch(e){}
+    f.onSnapshot(f.collection(db,'tally'),snap=>{
+      tally(snap);clearTimeout(timer);state='live';
+      if(showing==='choice'&&mine[cur])showing='result';
+      refresh();
+    },e=>{clearTimeout(timer);state='err';console.warn(e);refresh()});
+  }catch(e){clearTimeout(timer);state='err';console.warn(e);refresh()}
+})();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 各ブラウザ（匿名ユーザー）の投票記録：本人だけが読める。場面を1つずつ追加するだけで、変更・削除は不可
+    match /votes/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['c', 't'])
+        && request.resource.data.c is map
+        && request.resource.data.c.size() == 1;
+      allow update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['c', 't'])
+        && request.resource.data.c.diff(resource.data.c).affectedKeys().size() == 1
+        && request.resource.data.c.diff(resource.data.c).addedKeys().size() == 1;
+      allow delete: if false;
+    }
+
+    // 場面ごとの集計：誰でも読める。書き込みは「同じ一括処理でその場面に初めて投票した本人」が、選んだ選択肢を +1 するときだけ
+    match /tally/{scene} {
+      allow read: if true;
+      allow create, update: if request.auth != null && scene.matches('^s[0-9]{1,3}$') && validTally(scene);
+      allow delete: if false;
+    }
+
+    function validTally(scene) {
+      let votePath = /databases/$(database)/documents/votes/$(request.auth.uid);
+      let before = resource == null ? {} : resource.data;
+      let after = request.resource.data;
+      let changed = after.diff(before).affectedKeys();
+      let opt = changed.toList()[0];
+      let hadVote = exists(votePath) && (scene in get(votePath).data.c);
+      let voteAfter = getAfter(votePath).data.c;
+      return changed.size() == 1
+        && opt.matches('^[a-z]$')
+        && !hadVote
+        && voteAfter.get(scene, '') == opt
+        && after[opt] == before.get(opt, 0) + 1;
+    }
+  }
+}
