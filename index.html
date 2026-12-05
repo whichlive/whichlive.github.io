@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>あなたはどっち？</title>
+<title>どっちライブ！</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=Zen+Old+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: 夜の教室で、ふたりが話しながら教えてくれる。押しつけない。
    IDEA: 紙芝居の舞台。左右にふたり、真ん中に一枚絵、下にセリフの帯、最後に二つの札。
    COLOUR and TYPE: 深い藍の夜、琥珀と青緑が二つの選択肢。セリフは明朝、操作はゴシック。
    LAYOUT: 上に舞台、下に操作と集計。狭い画面では縦に積む。 */
-:root{color-scheme:dark;--bg:#12102e;--bg2:#1c1946;--ink:#f3ecdf;--mute:#b9b2d6;--a:#ffb347;--b:#5cc8c0;--line:#ffffff22}
+:root{color-scheme:dark;--chieri:#f25c8a;--suzu:#1fc08e;--pino:#c3a6f5;--meme:#e53945;--iori:#89cff0;--bg:#12102e;--bg2:#1c1946;--ink:#f3ecdf;--mute:#b9b2d6;--a:#ffb347;--b:#5cc8c0;--line:#ffffff22}
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
@@ -63,13 +63,16 @@ h1{font:700 clamp(26px,4vw,36px)/1.05 "Zen Old Mincho",serif;margin:0;text-wrap:
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .note{margin-top:28px;font-size:13px;color:var(--mute);border-top:1px solid var(--line);padding-top:14px}
 .note p{margin:4px 0}
+.stage.tt .pic{aspect-ratio:16/9;background:#fff8f1}.stage.tt .who{display:none}
+.menu #b-new{background:var(--chieri);color:#fff}.menu #b-cont{border-color:var(--suzu);color:#bff3e2}
+h1{background:linear-gradient(90deg,var(--chieri),var(--pino),var(--iori),var(--suzu));-webkit-background-clip:text;background-clip:text;color:transparent;font-family:"Mochiy Pop One","Zen Kaku Gothic New",sans-serif;font-weight:400}
 @media(max-width:600px){.pic{aspect-ratio:4/3}.who{height:52%}.choices{grid-template-columns:1fr}.tbox{padding:10px 12px}}
 @media(prefers-reduced-motion:reduce){.bar i,.who{transition:none}.tbox .more{animation:none}}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header><h1>あなたはどっち？</h1><span class="prog" id="prog"></span></header>
+  <header><h1>どっちライブ！</h1><span class="prog" id="prog"></span></header>
   <div class="stage" id="stage">
     <div class="pic"><svg id="art" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><img class="who L" id="whoL" alt=""><img class="who R" id="whoR" alt=""></div>
     <div class="tbox" id="tbox"><p id="text"></p></div>
@@ -87,14 +90,14 @@ h1{font:700 clamp(26px,4vw,36px)/1.05 "Zen Old Mincho",serif;margin:0;text-wrap:
 // ==== 登場人物 ====
 // side: 舞台のどちら側か。画像は img/<dir>/<表情>.webp（tools/make_bust.py で書き出し）
 const CH={
-  C:{name:'ちえり',dir:'chieri',side:'L',color:'#f2a0a8',faces:['wave_niko','think','point_doya','hands_surprise','think_wink','wave_oowarai','niko','talk','trouble','surprise']},
-  S:{name:'すず',dir:'suzu',side:'R',color:'#7fe0c4',faces:['base','niko','talk','surprise','doya','trouble','oowarai']}
+  C:{name:'ちえり',dir:'chieri',side:'L',color:'#f25c8a',faces:['wave_niko','think','point_doya','hands_surprise','think_wink','wave_oowarai','niko','talk','trouble','surprise']},
+  S:{name:'すず',dir:'suzu',side:'R',color:'#1fc08e',faces:['base','niko','talk','surprise','doya','trouble','oowarai']}
 };
 
 // ==== はじめから（イントロダクション）====
 // 1行 = [話す人, 表情, セリフ, 絵（省略なら前の絵のまま）]
 const INTRO=[
- ['C','wave_niko','ようこそ！ ここは、ふたつの答えから好きなほうを選ぶ「あなたはどっち？」だよ。','title'],
+ ['C','wave_niko','ようこそ！ ここは、ふたつの答えから好きなほうを選ぶ「どっちライブ！」だよ。','lobby'],
  ['S','niko','選んだら、ほかのみんながどっちを選んだのかも、すぐに見られるんだ。'],
  ['C','talk','名前もアカウントもいらないよ。ひとつの議題につき1回だけ選べるから、よく考えてね。'],
  ['S','doya','選ぶ前に、わたしたちがちょっと役に立つ話もするからね。'],
@@ -152,10 +155,35 @@ function ground(y){return `<path d="M0 ${y} L800 ${y} L800 450 L0 450Z" fill="#1
 const GY=y=>95+y*.5;
 function dog(x,y,s,c){return `<g transform="translate(${x} ${y}) scale(${s})" fill="${c}"><ellipse cx="0" cy="-24" rx="22" ry="26"/><circle cx="-6" cy="-58" r="15"/><ellipse cx="-22" cy="-54" rx="11" ry="7"/><path d="M0 -70 Q16 -68 12 -44 Q4 -48 0 -70Z"/><path d="M18 -8 Q40 -14 34 -36" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round"/></g>`}
 function cat(x,y,s,c){return `<g transform="translate(${x} ${y}) scale(${s})" fill="${c}"><ellipse cx="0" cy="-22" rx="19" ry="24"/><circle cx="4" cy="-54" r="14"/><path d="M-9 -60 L-6 -78 L3 -67Z M7 -67 L16 -78 L17 -59Z"/><path d="M-16 -6 Q-44 -4 -36 -32" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round"/></g>`}
+// ---- タイトル画面（フラットデザイン。色はキャラのイメージカラー）----
+const MC={chieri:'#f25c8a',suzu:'#1fc08e',pino:'#c3a6f5',meme:'#e53945',iori:'#89cff0'};
+// ロゴ「どっちライブ！」：1文字ずつ色を変え、白と紺のふちどり。cx,cy は中心、s は倍率
+function LOGO(cx,cy,s){
+  const ch=[['ど',MC.chieri],['っ',MC.suzu],['ち',MC.pino],['ラ',MC.meme],['イ',MC.iori],['ブ',MC.chieri],['！',MC.suzu]];
+  const xs=[-222,-152,-86,4,74,144,208],ys=[0,10,0,-6,4,-6,2],rs=[-6,4,-3,5,-4,4,10],fs=[92,70,92,92,92,92,92];
+  const one=(st,fill,sw)=>ch.map(([t,c],i)=>`<text x="${xs[i]}" y="${ys[i]}" font-size="${fs[i]}" transform="rotate(${rs[i]} ${xs[i]} ${ys[i]-30})" fill="${fill||c}" stroke="${st}" stroke-width="${sw}" stroke-linejoin="round" paint-order="stroke">${t}</text>`).join('');
+  return `<g transform="translate(${cx} ${cy}) scale(${s})" font-family="Mochiy Pop One,Zen Kaku Gothic New,sans-serif" text-anchor="middle">
+   <g transform="translate(6 7)">${one('#2a2152','#2a2152',22)}</g>${one('#2a2152',null,22)}${one('#fff',null,9)}
+   <g transform="translate(0 44)"><rect x="-96" y="0" width="192" height="30" rx="15" fill="#2a2152"/><text y="22" font-size="17" fill="#fff" font-family="Zen Kaku Gothic New,sans-serif" font-weight="700" letter-spacing="5">WHICH LIVE</text></g>
+   <g fill="${MC.meme}"><path d="M262 -88 l7 16 16 7 -16 7 -7 16 -7 -16 -16 -7 16 -7Z"/></g><g fill="${MC.iori}"><path d="M-268 -96 l5 11 11 5 -11 5 -5 11 -5 -11 -11 -5 11 -5Z"/></g>
+  </g>`;
+}
+function TITLE(){
+  const P=(pts,c,o=1)=>`<polygon points="${pts}" fill="${c}" opacity="${o}"/>`;
+  const B=(src,x,h,w)=>`<image href="img/${src}.webp" x="${x}" y="${450-h}" height="${h}" width="${w}"/>`;
+  return `<rect width="800" height="450" fill="#fff8f1"/>
+   ${P('0,0 120,0 0,250',MC.suzu,.9)}${P('0,90 60,450 0,450',MC.chieri,.85)}${P('0,0 40,0 0,330',MC.pino,.8)}
+   ${P('600,0 800,0 800,230',MC.chieri,.85)}${P('700,0 800,0 800,450 770,450',MC.pino,.8)}${P('745,0 800,0 800,110',MC.iori,.95)}
+   ${P('560,450 800,170 800,450',MC.iori,.75)}${P('680,450 800,310 800,450',MC.meme,.9)}
+   ${P('300,0 380,0 330,60 250,60',MC.iori,.35)}${P('430,0 470,0 440,34 400,34',MC.meme,.35)}
+   <g opacity=".95">${P('70,450 150,250 290,250 210,450',MC.chieri)}${P('225,450 305,270 430,270 350,450',MC.suzu)}${P('365,450 445,270 560,270 480,450',MC.pino)}${P('495,450 575,260 720,260 640,450',MC.iori)}</g>
+   ${P('640,450 720,260 760,260 680,450',MC.meme,.95)}
+   ${B('chieri/wave_niko',60,235,215)}${B('suzu/niko',240,212,167)}${B('pino/niko',370,205,169)}${B('iori/niko',490,215,256)}
+   ${LOGO(400,128,.95)}`;
+}
 const ART={
- title:()=>sky(9)+ground(380)+`<g font-family="Zen Old Mincho,serif" font-weight="700" text-anchor="middle">
-  <text x="400" y="190" font-size="62" fill="#f3ecdf">あなたは</text><text x="400" y="262" font-size="62" fill="#f3ecdf">どっち？</text>
-  <text x="400" y="300" font-size="18" fill="#b9b2d6" letter-spacing="6">WHICH LIVE</text></g>
+ title:()=>TITLE(),
+ lobby:()=>sky(9)+ground(380)+LOGO(400,215,.62)+`
   <path d="M330 330 l-34 0 l-8 8 l8 8 l34 0Z" fill="#ffb347"/><path d="M470 330 l34 0 l8 8 l-8 8 l-34 0Z" fill="#5cc8c0"/>`,
  dogcat:()=>sky(3)+ground(GY(340))+C(`<ellipse cx="400" cy="345" rx="220" ry="14" fill="#000" opacity=".3"/>`+dog(300,340,2.2,'#ffb347')+cat(500,340,2.2,'#5cc8c0')),
  chart:()=>sky(5)+ground(GY(380))+C(`<g font-family="Zen Kaku Gothic New,sans-serif" font-weight="700" text-anchor="middle">
@@ -207,7 +235,7 @@ function status(){
 }
 function nav(html){$('nav').innerHTML=html}
 function panel(html){$('panel').innerHTML=html}
-function art(name){if(name&&name!==artNow){artNow=name;$('art').innerHTML=ART[name]()}}
+function art(name){if(name&&name!==artNow){artNow=name;$('art').innerHTML=ART[name]();$('stage').classList.toggle('tt',name==='title')}}
 // 立ち絵：話す人を明るく、もう一人を暗く。face を省いた人は前の表情のまま
 function cast(speaker,face){
   for(const k in CH){
@@ -224,14 +252,13 @@ function say(who,text,extra=''){
 
 function showTitle(){
   mode='title';topic=null;art('title');cast(null);
-  for(const k in CH){const c=CH[k];$('who'+c.side).src=`img/${c.dir}/${k==='C'?'wave_niko':'niko'}.webp`}
   $('tbox').classList.remove('talk');$('prog').textContent='';
   say(null,'ふたつの答えから、好きなほうを選ぶ。みんなの答えも、すぐにわかる。');
   panel(`<div class="menu"><button class="btn" id="b-new">はじめから</button><button class="btn ghost" id="b-cont">つづきから（議題をえらぶ）</button></div>`);
   nav('');
 }
 function showTopics(){
-  mode='topics';topic=null;art('title');cast('C','niko');
+  mode='topics';topic=null;art('lobby');cast('C','niko');
   $('tbox').classList.remove('talk');$('prog').textContent='議題をえらぶ';
   say('C','どの議題にする？');
   panel(`<div class="topics">${TOPICS.map((t,i)=>`<button class="topic" data-t="${i}"${t.ready?'':' disabled'}><b>${esc(t.title)}</b><small>${esc(t.sub)}${t.ready&&mine[t.q.id]?' ・ <span class="done">回答ずみ</span>':''}</small></button>`).join('')}</div>`);
