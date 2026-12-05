@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>あなたはどっち？</title>
+<title>ちえりは犬派？猫派？｜あなたはどっち？</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -56,26 +56,34 @@ h1{font:700 clamp(26px,4vw,36px)/1.05 "Zen Old Mincho",serif;margin:0;text-wrap:
 </head>
 <body>
 <div class="wrap">
-  <header><h1>あなたはどっち？</h1><span class="prog" id="prog"></span></header>
+  <header><h1>ちえりは犬派？猫派？</h1><span class="prog" id="prog"></span></header>
   <div class="stage" id="stage"><div class="pic"><svg id="art" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg></div><div class="tbox"><p id="text"></p></div></div>
   <div class="panel" id="panel"></div>
   <div class="foot"><span class="status" id="status">集計につないでいます…</span><span id="nav"></span></div>
   <div class="note">
-    <p>物語の文章はサンプルです。場面・選択肢はページ内のデータ（SC）を書き換えて差し替えます。</p>
+    <p>テスト版です。ファンが作った非公式の企画で、ご本人・所属先とは関係ありません。犬猫の頭数はペットフード協会「全国犬猫飼育実態調査」（2025年）の推計です。</p>
     <p>選択は名前やアカウントなしで匿名で集計されます（このブラウザにつき各場面1票、あとから変更はできません）。</p>
   </div>
 </div>
 <script type="module">
 {
-// ---- 物語データ（サンプル）: next で分岐先を指定、null で終わり ----
+// ---- 物語データ: next で分岐先を指定、null で終わり ----
+// 場面 ID は s10〜（旧サンプル s1〜s3 のテスト票と混ざらないように）。選択肢は a=犬、b=猫 で統一。
+// 数値の出典：ペットフード協会「全国犬猫飼育実態調査」2025年（犬 約682万頭・猫 約885万頭）
 const SC=[
- {id:'s1',art:'fork',text:'夜の帰り道、道が二つに分かれている。左は灯りのともる商店街、右は静かな川沿いの道。',q:'どちらを歩く？',
-  opts:[{id:'a',label:'にぎやかな商店街へ',next:'s2'},{id:'b',label:'静かな川沿いへ',next:'s2'}]},
- {id:'s2',art:'stall',text:'古い屋台の主人が顔を上げた。「今夜は冷えるね。ひとつ、おまけしようか」',q:'どうする？',
-  opts:[{id:'a',label:'ありがたく受け取る',next:'s3'},{id:'b',label:'笑って遠慮する',next:'s3'}]},
- {id:'s3',art:'star',text:'川面に映った空を、流れ星がひとすじ横切った。願いごとはひとつだけ。',q:'何を願う？',
-  opts:[{id:'a',label:'明日がいい天気でありますように',next:null},{id:'b',label:'遠くにいる誰かが元気でありますように',next:null}]}
+ {id:'s10',art:'dogcat',text:'今日の議題は「花京院ちえりは、犬と猫どっちが好きそう？」。答えを考える前に、日本の犬と猫のことを少しおさらいしよう。まずは、あなた自身のことから。',q:'あなたはどっち派？',
+  opts:[{id:'a',label:'犬派',next:'s11'},{id:'b',label:'猫派',next:'s11'}]},
+ {id:'s11',art:'town',text:'では第1問。いま日本の家庭で飼われている数が多いのは、犬と猫のどっちだろう。',q:'飼われている数が多いのは？',
+  opts:[{id:'a',label:'犬',next:'s12'},{id:'b',label:'猫',next:'s12'}]},
+ {id:'s12',art:'chart',text:'正解は猫。2025年の調査では、猫は約885万頭、犬は約682万頭（ペットフード協会の推計）。2017年に猫が初めて犬を上回り、それ以来ずっと猫のほうが多い。犬はゆるやかに減り、猫はほぼ横ばいだ。続いて第2問。',q:'日本で人と暮らした記録が古いのは？',
+  opts:[{id:'a',label:'犬',next:'s13'},{id:'b',label:'猫',next:'s13'}]},
+ {id:'s13',art:'history',text:'正解は犬。縄文時代の貝塚からは、ていねいに葬られた犬の骨が見つかっている。猫で有名なのは、889年に宇多天皇が日記に書いた黒猫の話で、ネズミ捕りの腕前まで褒めている。第3問。',q:'江戸時代、徳川綱吉の「生類憐みの令」で特に手厚く守られたのは？',
+  opts:[{id:'a',label:'犬',next:'s14'},{id:'b',label:'猫',next:'s14'}]},
+ {id:'s14',art:'quiz',text:'正解は犬。江戸の中野には、何万匹もの犬を養う大きな囲いまで作られた。猫のほうは、江戸の町で招き猫として縁起物になった。古くからの相棒の犬と、いまいちばん多い家族の猫。さて、いよいよ本題。',q:'花京院ちえりは、犬と猫どっちが好きそう？',
+  opts:[{id:'a',label:'犬が好きそう',next:null},{id:'b',label:'猫が好きそう',next:null}]}
 ];
+// 結末の画面
+const END={art:'quiz',text:'答えは、ちえり本人のみぞ知る。みんなの予想は下のとおり。答え合わせをお楽しみに！'};
 const COL={a:'var(--a)',b:'var(--b)'};
 const byId=Object.fromEntries(SC.map(s=>[s.id,s]));
 const $=s=>document.getElementById(s);
@@ -124,8 +132,24 @@ const ART={
   <path d="M0 290 Q400 270 800 300 L800 450 L0 450Z" fill="url(#riv)"/>
   <path d="M120 330 L470 400" stroke="#fff" stroke-width="3" opacity=".25"/><circle cx="470" cy="400" r="4" fill="#fff" opacity=".5"/>
   <path d="M0 360 Q200 340 340 380 L340 450 L0 450Z" fill="#1a1838"/>
-  <circle cx="230" cy="300" r="14" fill="#14122e"/><path d="M206 360 q24 -60 48 0Z" fill="#14122e"/>`
+  <circle cx="230" cy="300" r="14" fill="#14122e"/><path d="M206 360 q24 -60 48 0Z" fill="#14122e"/>`,
+ dogcat:()=>sky(3)+ground(330)+`<ellipse cx="400" cy="345" rx="220" ry="14" fill="#000" opacity=".3"/>`+dog(300,340,2.2,'#ffb347')+cat(500,340,2.2,'#5cc8c0'),
+ town:()=>sky(11)+ground(330)+`<g>${[[60,210,150],[230,180,170],[420,200,150],[590,170,170]].map(([x,y,w])=>`<rect x="${x}" y="${y}" width="${w}" height="${330-y}" fill="#231f4d"/><path d="M${x-12} ${y} L${x+w/2} ${y-50} L${x+w+12} ${y}Z" fill="#2c2760"/>`).join('')}</g>
+  <g fill="#ffcf7a" opacity=".85">${[[85,240],[160,240],[255,215],[340,215],[445,235],[520,235],[615,205],[700,205]].map(([x,y])=>`<rect x="${x}" y="${y}" width="40" height="34" rx="3"/>`).join('')}</g>
+  ${dog(275,247,.45,'#14122e')}${cat(635,237,.42,'#14122e')}`,
+ chart:()=>sky(5)+ground(380)+`<g font-family="Zen Kaku Gothic New,sans-serif" font-weight="700" text-anchor="middle">
+  <rect x="250" y="${380-682*.26}" width="110" height="${682*.26}" rx="8" fill="#ffb347"/><rect x="440" y="${380-885*.26}" width="110" height="${885*.26}" rx="8" fill="#5cc8c0"/>
+  <text x="305" y="${370-682*.26}" font-size="26" fill="#ffb347">約682万</text><text x="495" y="${370-885*.26}" font-size="26" fill="#5cc8c0">約885万</text>
+  <text x="305" y="420" font-size="24" fill="#f3ecdf">犬</text><text x="495" y="420" font-size="24" fill="#f3ecdf">猫</text></g>`,
+ history:()=>sky(29)+ground(340)+`<path d="M200 190 L600 190 L660 240 L140 240Z" fill="#3b2a22"/><rect x="190" y="240" width="420" height="100" fill="#5a3a2a"/>
+  <g fill="#e9e1cf" opacity=".8">${[0,1,2,3,4,5].map(i=>`<rect x="${215+i*65}" y="255" width="50" height="60"/>`).join('')}</g>
+  ${cat(470,192,.9,'#14122e')}${dog(110,340,1.1,'#14122e')}`,
+ quiz:()=>sky(17)+ground(340)+`<text x="400" y="290" font-family="Zen Old Mincho,serif" font-weight="700" font-size="210" text-anchor="middle" fill="#f3ecdf" opacity=".9">?</text>`+dog(190,340,1.8,'#ffb347')+cat(610,340,1.8,'#5cc8c0')
 };
+// 犬・猫のシルエット（座った姿。x,y は足元、s は倍率）
+function dog(x,y,s,c){return `<g transform="translate(${x} ${y}) scale(${s})" fill="${c}"><ellipse cx="0" cy="-24" rx="22" ry="26"/><circle cx="-6" cy="-58" r="15"/><ellipse cx="-22" cy="-54" rx="11" ry="7"/><path d="M0 -70 Q16 -68 12 -44 Q4 -48 0 -70Z"/><path d="M18 -8 Q40 -14 34 -36" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round"/></g>`}
+function cat(x,y,s,c){return `<g transform="translate(${x} ${y}) scale(${s})" fill="${c}"><ellipse cx="0" cy="-22" rx="19" ry="24"/><circle cx="4" cy="-54" r="14"/><path d="M-9 -60 L-6 -78 L3 -67Z M7 -67 L16 -78 L17 -59Z"/><path d="M-16 -6 Q-44 -4 -36 -32" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round"/></g>`}
+function ground(y){return `<path d="M0 ${y} L800 ${y} L800 450 L0 450Z" fill="#1a1838"/>`}
 
 
 // ---- 集計（Firebase）----
@@ -199,8 +223,8 @@ function renderResult(){
   nav(nx?`<button class="btn" id="next">つぎへ</button>`:`<button class="btn" id="end">結末へ</button>`);
 }
 function renderEnd(){
-  $('art').innerHTML=ART.star();
-  $('text').innerHTML='物語はここでおしまい。あなたの選んだ道を振り返ります。';
+  $('art').innerHTML=ART[END.art]();
+  $('text').innerHTML=esc(END.text);
   $('prog').textContent='おしまい';showing='end';
   const items=path.map(id=>{
     const s=byId[id],o=s.opts.find(o=>o.id===mine[id]);if(!o)return'';
