@@ -234,6 +234,19 @@ body{background-color:#0c1029;background-image:radial-gradient(ellipse at 20% 15
 .op-frame{aspect-ratio:16/9;background:#000}
 .op-frame iframe,.op-frame>div{display:block;width:100%;height:100%;border:0}
 .op-dialog form{display:flex;justify-content:flex-end;padding:8px;background:#0c0b24}
+/* 立ち絵の動き（CSV の「動き」） */
+.who.mv-jump{animation:mvJump .55s ease-out}
+.who.mv-shake{animation:mvShake .5s ease-in-out}
+.who.mv-nod{animation:mvNod .6s ease-in-out}
+.who.mv-pop{animation:mvPop .45s ease-out}
+@keyframes mvJump{30%{transform:translateY(-9%)}55%{transform:translateY(0)}75%{transform:translateY(-3%)}100%{transform:translateY(0)}}
+@keyframes mvShake{20%,60%{transform:translateX(-2.5%)}40%,80%{transform:translateX(2.5%)}}
+@keyframes mvNod{25%,75%{transform:translateY(3%)}50%,100%{transform:translateY(0)}}
+@keyframes mvPop{35%{transform:translateY(-5%) scale(1.05)}100%{transform:none}}
+:root[data-reduce-motion=true] .who[class*=mv-]{animation:none}
+/* ?check で出るシナリオのチェック結果 */
+.scenario-check{margin:8px 0;padding:12px 16px;border:2px solid #ffcf8a;border-radius:10px;background:#2a2147;font-size:14px}
+.scenario-check ul{margin:6px 0 0;padding-left:20px}.scenario-check p{margin:6px 0 0}
 </style>
 </head>
 <body>
@@ -302,64 +315,99 @@ body{background-color:#0c1029;background-image:radial-gradient(ellipse at 20% 15
 <script type="module">
 {
 // ==== 登場人物 ====
-// side: 舞台のどちら側か。画像は img/<dir>/<表情>.webp（tools/make_bust.py で書き出し）
+// faces：CSV の「表情」に書く名前 → 画像 img/<dir>/<ファイル名>.webp（tools/make_bust.py で書き出し）
+// 表情を増やすときは、画像を置いてここに1つ足す。CSV にはファイル名（niko など）を書いてもよい
 const CH={
-  C:{name:'ちえり',dir:'chieri',side:'L',color:'#f25c8a',faces:['wave_niko','think','point_doya','hands_surprise','think_wink','wave_oowarai','niko','talk','trouble','surprise']},
-  S:{name:'すず',dir:'suzu',side:'R',color:'#1fc08e',faces:['base','niko','talk','surprise','doya','trouble','oowarai']}
+  C:{name:'ちえり',dir:'chieri',side:'L',color:'#f25c8a',faces:{'手をふる':'wave_niko','考える':'think','指さしドヤ':'point_doya','両手でびっくり':'hands_surprise','考えてウインク':'think_wink','手をふって大笑い':'wave_oowarai','笑顔':'niko','話す':'talk','困る':'trouble','驚く':'surprise'}},
+  S:{name:'すず',dir:'suzu',side:'R',color:'#1fc08e',faces:{'ふつう':'base','笑顔':'niko','話す':'talk','驚く':'surprise','ドヤ':'doya','困る':'trouble','大笑い':'oowarai'}}
 };
-
-// ==== どんなゲーム？（遊び方の説明。終わったらタイトルに戻る）====
-// 1行 = [話す人, 表情, セリフ, 絵（省略なら前の絵のまま）]
-const INTRO=[
- ['C','wave_niko','ようこそ！ ここは「どっちライブ！」。ふたつの答えから、好きなほうを選ぶゲームだよ。','lobby'],
- ['S','niko','議題を選ぶと、わたしたちがちょっと役に立つ話をしてから、最後に「どっち？」って聞くんだ。'],
- ['C','talk','選んだら、みんながどっちを選んだのかを、時間ごとの移り変わりといっしょに見られるよ。'],
- ['S','doya','名前もアカウントもいらないよ。ひとつの議題につき1回だけだから、よく考えてね。'],
- ['C','point_doya','投票したら、XやBlueskyで「この議題に投票したよ」って広めてね。どっちを選んだかは、ひみつのままだよ。'],
- ['S','niko','準備ができたら、タイトルの「いくぜ いくぜ いくぜ！」から始めよう！']
-];
+// CSV の「動き」→ CSS の .mv-◯◯（話している人の立ち絵が1回動く）
+const MOTIONS={'なし':'','ジャンプ':'jump','ゆれる':'shake','うなずく':'nod','びっくり':'pop'};
+// CSV の「ボード」→ ホワイトボードの図（ART のキー）。img/ から始まる画像のパスも書ける
+const BOARDS={'なし':'','犬猫':'dogcat','飼育数グラフ':'chart','歴史':'history','クイズ':'quiz'};
 
 // OP 動画（YouTube の動画 ID。https://www.youtube.com/watch?v=XXXX の XXXX）。
 // 入れると「どんなゲーム？」の最後に流れる。空のときは流さずタイトルに戻る
 const OP_VIDEO='';
 
-// ==== 議題 ====
-// q.id は集計の場面 ID（^s[0-9]{1,3}$）。選択肢 ID は英小文字1字。使い回さないこと（古い票と混ざる）
-// ready:false の議題は「準備中」として選べない
-const TOPICS=[
- {key:'dogcat',title:'犬と猫',sub:'ちえりはどっちが好きそう？',ready:true,
-  lines:[
-   ['C','wave_niko','今日の議題は「犬と猫」！ ねえすず、日本でたくさん飼われてるのは、どっちだと思う？','dogcat'],
-   ['S','talk','うーん、犬かな？ お散歩してる子、よく見かけるし。'],
-   ['C','point_doya','ぶぶー！ 正解は猫。2025年の調査だと、猫が約885万頭、犬が約682万頭なんだって。','chart'],
-   ['S','surprise','えっ、200万頭も差があるの!?'],
-   ['C','talk','2017年に猫が初めて犬を追い越して、それからずっと猫のほうが多いんだよ。'],
-   ['S','trouble','じゃあ、犬は減ってるの？'],
-   ['C','think','犬はゆるやかに減ってて、猫はほぼ横ばい。……ペットフード協会の推計だよ。'],
-   ['S','niko','じゃあ、昔から猫のほうが人気だったのかな？','history'],
-   ['C','hands_surprise','それがね、歴史は犬のほうがずっと古いの。縄文時代の貝塚から、ていねいに葬られた犬の骨が見つかってるんだよ。'],
-   ['S','surprise','縄文時代！ そんな昔から、人の相棒だったんだ。'],
-   ['C','talk','猫で有名なのは、889年に宇多天皇が日記に書いた黒猫。ネズミ捕りがうまいって、ほめてるんだって。'],
-   ['S','oowarai','天皇さまの、うちの子自慢日記だ！'],
-   ['S','talk','江戸時代はどうだったの？'],
-   ['C','think','将軍の徳川綱吉の「生類憐みの令」で、特に手厚く守られたのは犬。江戸の中野には、何万匹もの犬を養う大きな囲いまで作られたの。'],
-   ['S','doya','猫のほうは、招き猫になって、商売繁盛の縁起物になったんだよね。'],
-   ['C','think_wink','古くからの相棒の犬と、いまいちばん多い家族の猫。……さて、わたしはどっちが好きだと思う？','quiz'],
-   ['S','niko','みんな、当ててみてね！']
-  ],
-  q:{id:'s15',text:'ちえりは、犬と猫どっちが好きそう？',opts:[{id:'a',label:'犬が好きそう'},{id:'b',label:'猫が好きそう'}]},
-  after:['C','wave_oowarai','みんなの予想はこんな感じ！ 答えは……わたしだけのひみつ。']},
- // 以下は準備中（議題一覧に並べるだけ）。中身を作るときに新しい q.id を割り当てる（夏と冬は s20 を予約ずみ）
- {key:'season',title:'夏と冬',sub:'準備中',ready:false,lines:[],q:{id:'s20',text:'',opts:[]}},
- {key:'morning',title:'朝と夜',sub:'準備中',ready:false,lines:[]},
- {key:'seamount',title:'山と海',sub:'準備中',ready:false,lines:[]},
- {key:'ricebread',title:'ごはんとパン',sub:'準備中',ready:false,lines:[]},
- {key:'coffeetea',title:'コーヒーと紅茶',sub:'準備中',ready:false,lines:[]},
- {key:'movie',title:'映画館とおうち',sub:'準備中',ready:false,lines:[]},
- {key:'call',title:'電話とメッセージ',sub:'準備中',ready:false,lines:[]},
- {key:'sweet',title:'甘いものとしょっぱいもの',sub:'準備中',ready:false,lines:[]}
-];
-const QS=TOPICS.filter(t=>t.ready).map(t=>t.q);
+// ==== シナリオ：scenario/topics.csv（議題の一覧）と scenario/scenario.csv（掛け合い）から読む ====
+// 書き方は scenario/README.md。ページの URL に ?check を付けると、書き間違いの一覧が出る
+const INTRO_SCENE='はじめに';
+let INTRO=[],TOPICS=[],QS=[];const scenarioIssues=[];
+function parseCSV(text){
+  text=text.replace(/^\uFEFF/,'');const rows=[];let row=[],cell='',q=false;
+  for(let i=0;i<text.length;i++){
+    const ch=text[i];
+    if(q){if(ch==='"'){if(text[i+1]==='"'){cell+='"';i++}else q=false}else cell+=ch}
+    else if(ch==='"')q=true;
+    else if(ch===','){row.push(cell);cell=''}
+    else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(cell);rows.push(row);row=[];cell=''}
+    else cell+=ch;
+  }
+  if(cell||row.length){row.push(cell);rows.push(row)}
+  const [head=[],...body]=rows;const h=head.map(x=>x.trim());
+  return body.map((r,i)=>({row:i+2,r})).filter(x=>x.r.some(c=>c.trim()))
+    .map(x=>({__row:x.row,...Object.fromEntries(h.map((k,j)=>[k,(x.r[j]??'').trim()]))}));
+}
+async function loadScenario(){
+  const get=async f=>{const res=await fetch(`scenario/${f}`,{cache:'no-cache'});if(!res.ok)throw new Error(`${f}（${res.status}）`);return parseCSV(await res.text())};
+  const [tp,sc]=await Promise.all([get('topics.csv'),get('scenario.csv')]);
+  const warn=(f,row,msg)=>scenarioIssues.push(`${f} ${row}行目：${msg}`);
+  const whoOf={};for(const k in CH){whoOf[CH[k].name]=k;whoOf[k]=k}
+  const lines={},boardNow={};
+  for(const r of sc){
+    const W=m=>warn('scenario.csv',r.__row,m);
+    const scene=r['場面'];if(!scene){W('「場面」が空です');continue}
+    const who=whoOf[r['話す人']];if(!who){W(`「話す人」の「${r['話す人']}」がわかりません（${Object.values(CH).map(c=>c.name).join('・')}）`);continue}
+    const c=CH[who];let face='';
+    if(r['表情']){face=c.faces[r['表情']]||(Object.values(c.faces).includes(r['表情'])?r['表情']:'');if(!face)W(`${c.name}の表情「${r['表情']}」はありません（${Object.keys(c.faces).join('・')}）`)}
+    let motion='';
+    if(r['動き']){if(r['動き'] in MOTIONS)motion=MOTIONS[r['動き']];else W(`動き「${r['動き']}」はありません（${Object.keys(MOTIONS).join('・')}）`)}
+    // ボード：書いた行から図が変わる（空なら前のまま）。「ボードの文字」も同じ。「なし」で消す
+    const st=boardNow[scene]||(boardNow[scene]={diagram:'',text:''});
+    const bd=r['ボード'];
+    if(bd){
+      if(bd in BOARDS)st.diagram=BOARDS[bd];
+      else if(Object.values(BOARDS).includes(bd)||/^img\/[\w\-\/.]+\.(webp|png|jpe?g|svg)$/i.test(bd))st.diagram=bd;
+      else W(`ボード「${bd}」はありません（${Object.keys(BOARDS).join('・')}、または img/ から始まる画像のパス）`);
+      st.text='';
+    }
+    if(r['ボードの文字'])st.text=r['ボードの文字']==='なし'?'':r['ボードの文字'];
+    if(!r['セリフ'])W('「セリフ」が空です');
+    (lines[scene]||(lines[scene]=[])).push({who,face,motion,text:r['セリフ']||'',diagram:st.diagram,boardText:st.text});
+  }
+  const ids=new Set(),keys=new Set();
+  for(const r of tp){
+    const W=m=>warn('topics.csv',r.__row,m);
+    const key=r['議題キー'];if(!key){W('「議題キー」が空です');continue}
+    if(keys.has(key)){W(`議題キー「${key}」が重複しています`);continue}keys.add(key);
+    const t={key,title:r['タイトル']||key,sub:r['サブタイトル']||'',ready:['○','〇','◯','o','O'].includes(r['公開']),lines:lines[key]||[]};
+    if(t.ready){
+      const id=r['問いID'];
+      if(!/^s[0-9]{1,3}$/.test(id)){W('「問いID」は s と数字で書いてください（例：s21）');t.ready=false}
+      else if(ids.has(id)){W(`問いID ${id} がほかの議題と重複しています`);t.ready=false}
+      if(!r['問い']||!r['選択肢A']||!r['選択肢B']){W('公開する議題は「問い」「選択肢A」「選択肢B」を書いてください');t.ready=false}
+      if(!t.lines.length){W(`scenario.csv に場面「${key}」の行がありません`);t.ready=false}
+      if(t.ready){ids.add(id);t.q={id,text:r['問い'],opts:[{id:'a',label:r['選択肢A']},{id:'b',label:r['選択肢B']}]}}
+      else W('この議題は「準備中」として表示します');
+    }
+    TOPICS.push(t);
+  }
+  INTRO=lines[INTRO_SCENE]||[];
+  if(!INTRO.length)warn('scenario.csv','-',`場面「${INTRO_SCENE}」（どんなゲーム？）の行がありません`);
+  for(const k in lines)if(k!==INTRO_SCENE&&!keys.has(k))warn('scenario.csv','-',`場面「${k}」は topics.csv にありません`);
+  QS=TOPICS.filter(t=>t.ready).map(t=>t.q);
+}
+const scenarioReady=loadScenario().catch(e=>{scenarioIssues.push('シナリオを読み込めませんでした：'+e.message);console.error(e)});
+scenarioReady.then(()=>{
+  if(scenarioIssues.length)console.warn('シナリオの書き間違い\n'+scenarioIssues.join('\n'));
+  if(new URLSearchParams(location.search).has('check')){
+    const box=document.createElement('div');box.className='scenario-check';
+    box.innerHTML=`<b>シナリオのチェック</b>`+(scenarioIssues.length?`<ul>${scenarioIssues.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:`<p>問題は見つかりませんでした（議題 ${TOPICS.length} 件、公開 ${QS.length} 件、どんなゲーム？ ${INTRO.length} 行）</p>`);
+    document.querySelector('.wrap').prepend(box);
+  }
+  for(const k in CH)for(const f of Object.values(CH[k].faces)){const i=new Image();i.src=`img/${CH[k].dir}/${f}.webp`}
+});
 const COL={a:'var(--a)',b:'var(--b)'};
 const $=s=>document.getElementById(s);
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -468,7 +516,21 @@ function TITLE(){
    ${LOGO(178,118,330)}`;
 }
 // 部屋とホワイトボードは固定。800×450の図をボード内へ縮小して差し替える。
-function ROOM(diagram=''){
+// ボードの文字：図がなければ大きく真ん中に、図があれば下に帯で出す
+function boardText(text,hasDiagram){
+  if(!text)return '';
+  const font='Mochiy Pop One,Zen Kaku Gothic New,sans-serif';
+  const wrap=(t,n)=>t.split(/\n|／/).flatMap(p=>{const out=[];for(let i=0;i<p.length;i+=n)out.push(p.slice(i,i+n));return out.length?out:['']});
+  if(hasDiagram){
+    const fs=Math.max(11,Math.min(17,Math.floor(320/Math.max(1,text.length))));
+    return `<rect x="232" y="234" width="336" height="30" rx="6" fill="#fff" opacity=".93" stroke="#b397db"/><text x="400" y="${249+fs*.36}" font-family="${font}" font-size="${fs}" fill="#382857" text-anchor="middle">${esc(text.replace(/\n|／/g,' '))}</text>`;
+  }
+  let fs=32,ls;
+  for(fs of [32,28,24,20,17,14]){ls=wrap(text,Math.floor(340/fs));if(ls.length*fs*1.4<=185)break}
+  const y0=170-(ls.length-1)*fs*1.4/2+fs*.36;
+  return `<g font-family="${font}" font-size="${fs}" fill="#382857" text-anchor="middle">${ls.map((l,i)=>`<text x="400" y="${(y0+i*fs*1.4).toFixed(1)}">${esc(l)}</text>`).join('')}</g>`;
+}
+function ROOM(diagram='',text=''){
  return `<image href="img/room/bg.webp" width="800" height="450" preserveAspectRatio="xMidYMid slice"/>
   <rect x="211" y="61" width="378" height="229" rx="5" fill="#6a5634" opacity=".16"/>
   <rect x="208" y="56" width="384" height="229" rx="4" fill="#c3cbd0" stroke="#84949d" stroke-width="2"/>
@@ -477,21 +539,21 @@ function ROOM(diagram=''){
   <rect x="486" y="274" width="28" height="5" rx="2" fill="#ee7092"/>
   <rect x="520" y="274" width="28" height="5" rx="2" fill="#58b6cf"/>
   <defs><clipPath id="board-clip"><rect x="222" y="70" width="356" height="199"/></clipPath></defs>
-  <g id="board-content" clip-path="url(#board-clip)"><g transform="translate(230 72) scale(.425)">${diagram}</g></g>`;
+  <g id="board-content" clip-path="url(#board-clip)"><g transform="translate(230 72) scale(.425)">${diagram}</g>${boardText(text,!!diagram)}</g>`;
 }
 const ART={
  title:()=>TITLE(),
  lobby:()=>ROOM(),
  board:()=>`<image href="img/title/bg.webp" width="800" height="450" preserveAspectRatio="xMidYMid slice"/><rect width="800" height="450" fill="#140f33" opacity=".74"/>`,
- dogcat:()=>ROOM(dog(270,360,2.5,'#da8f36')+cat(540,360,2.5,'#36a599')),
- chart:()=>ROOM(`<g font-family="Zen Kaku Gothic New,sans-serif" font-weight="700" text-anchor="middle">
+ dogcat:()=>(dog(270,360,2.5,'#da8f36')+cat(540,360,2.5,'#36a599')),
+ chart:()=>(`<g font-family="Zen Kaku Gothic New,sans-serif" font-weight="700" text-anchor="middle">
   <rect x="205" y="${380-885*.3}" width="150" height="${885*.3}" rx="8" fill="#42b5a7"/><rect x="445" y="${380-682*.3}" width="150" height="${682*.3}" rx="8" fill="#edaf58"/>
   <text x="280" y="${362-885*.3}" font-size="38" fill="#267f75">約885万</text><text x="520" y="${362-682*.3}" font-size="38" fill="#9c631f">約682万</text>
   <text x="280" y="430" font-size="36" fill="#344452">猫</text><text x="520" y="430" font-size="36" fill="#344452">犬</text></g>`),
- history:()=>ROOM(`<path d="M180 170L610 170L665 225L125 225Z" fill="#b58b64"/><rect x="180" y="225" width="430" height="145" fill="#edd6b6"/>
+ history:()=>(`<path d="M180 170L610 170L665 225L125 225Z" fill="#b58b64"/><rect x="180" y="225" width="430" height="145" fill="#edd6b6"/>
   <g fill="#fff9eb">${[0,1,2,3,4,5].map(i=>`<rect x="${200+i*67}" y="245" width="48" height="90"/>`).join('')}</g>
   ${cat(465,172,1,'#56606c')}${dog(680,380,1.2,'#9c6b42')}`),
- quiz:()=>ROOM(`<text x="400" y="315" font-family="Mochiy Pop One,sans-serif" font-size="220" text-anchor="middle" fill="#9a80c9">?</text>`+dog(190,375,2,'#da8f36')+cat(610,375,2,'#36a599'))
+ quiz:()=>(`<text x="400" y="315" font-family="Mochiy Pop One,sans-serif" font-size="220" text-anchor="middle" fill="#9a80c9">?</text>`+dog(190,375,2,'#da8f36')+cat(610,375,2,'#36a599'))
 };
 
 // ==== 集計（Firebase）====
@@ -557,6 +619,17 @@ function status(){
 function nav(html){$('nav').innerHTML=html}
 function panel(html){$('panel').innerHTML=html}
 function art(name){if(name&&name!==artNow){artNow=name;$('art').innerHTML=ART[name]();$('stage').classList.toggle('tt',name==='title')}}
+// 掛け合いの部屋：ボードの図（ART のキーか画像のパス）と文字
+function room(diagram,text){
+  const key='room|'+diagram+'|'+text;if(key===artNow)return;artNow=key;
+  const d=!diagram?'':diagram.startsWith('img/')?`<image href="${esc(diagram)}" width="800" height="450" preserveAspectRatio="xMidYMid meet"/>`:(ART[diagram]?.()||'');
+  $('art').innerHTML=ROOM(d,text);$('stage').classList.remove('tt');
+}
+// 立ち絵を1回動かす（CSV の「動き」）
+function move(who,motion){
+  const el=$('who'+CH[who].side);el.classList.remove('mv-jump','mv-shake','mv-nod','mv-pop');
+  if(!motion||settings.reduceMotion)return;void el.offsetWidth;el.classList.add('mv-'+motion);
+}
 // 舞台いっぱいの画面（議題一覧 tp、サマリー rs）。立ち絵とセリフ欄は隠す
 function boardMode(on,kind){const st=$('stage');st.classList.toggle('tp',on);st.classList.toggle('rs',on&&kind==='rs');if(!on)$('board').innerHTML=''}
 // 立ち絵：話す人を明るく、もう一人を暗く。face を省いた人は前の表情のまま
@@ -564,7 +637,7 @@ function cast(speaker,face){
   for(const k in CH){
     const c=CH[k],el=$('who'+c.side);
     if(k===speaker&&face){el.src=`img/${c.dir}/${face}.webp`;el.dataset.set=1}
-    else if(!el.dataset.set){el.src=`img/${c.dir}/${c.faces.includes('niko')?'niko':c.faces[0]}.webp`;el.dataset.set=1}
+    else if(!el.dataset.set){const fs=Object.values(c.faces);el.src=`img/${c.dir}/${fs.includes('niko')?'niko':fs[0]}.webp`;el.dataset.set=1}
     el.classList.toggle('off',!!speaker&&k!==speaker);
     $('message-'+k).classList.toggle('is-speaking',k===speaker);
     $('message-'+k).classList.toggle('is-muted',!!speaker&&k!==speaker);
@@ -600,8 +673,8 @@ function talk(lines,done){
   line();
 }
 function line(){
-  const [who,face,text,a]=script[li];
-  art(a);cast(who,face);
+  const {who,face,motion,text,diagram,boardText:bt}=script[li];
+  room(diagram,bt);cast(who,face);move(who,motion);
   say(who,text);
   panel('');
 }
@@ -620,7 +693,6 @@ function showChoice(){
   panel(voteFrame(q,q.opts.map((o,i)=>`<button class="choice" data-o="${o.id}" style="--c:${COL[o.id]||'var(--a)'}"><kbd>${i+1}</kbd><span>${esc(o.label)}</span></button>`).join('')));
   nav('');
 }
-function lastArt(t){return t.lines.reduce((a,l)=>l[3]||a,'lobby')}
 const fmtTime=d=>`${d.getMonth()+1}月${d.getDate()}日 ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;
 function showResult(){
   mode='result';const q=topic.q,my=mine[q.id],c=counts[q.id]||{};
@@ -808,15 +880,17 @@ document.addEventListener('click',e=>{
   else if(b.id==='t-options'||b.id==='b-options')showOptions(b);
   else if(b.dataset.o)choose(b.dataset.o);
   else if(b.dataset.t)openTopic(TOPICS[+b.dataset.t]);
-  else if(b.id==='b-new'||b.id==='t-new'){topic=null;talk(INTRO,()=>OP_VIDEO?playOP():showTitle())}
-  else if(b.id==='b-cont'||b.id==='t-cont'||b.id==='b-topics')showTopics();
+  else if(b.id==='b-new'||b.id==='t-new')scenarioReady.then(()=>{topic=null;if(INTRO.length)talk(INTRO,()=>OP_VIDEO?playOP():showTitle());else if(OP_VIDEO)playOP()});
+  else if(b.id==='b-cont'||b.id==='t-cont'||b.id==='b-topics')scenarioReady.then(showTopics);
   else if(b.id==='share-x')openShare('x');
   else if(b.id==='share-bs')openShare('bs');
   else if(b.id==='b-replay'&&topic){scrollTo({top:0,behavior:'smooth'});talk(topic.lines,showResult)}  // 投票ずみなので、最後は投票ではなく結果へ
   else if(b.id==='b-title')returnToTitle();
 });
-document.addEventListener('dragstart',e=>{if(e.target.closest('.stage'))e.preventDefault()});
-document.addEventListener('selectstart',e=>{if(e.target.closest('.stage,.panel'))e.preventDefault()});
+// 文字の上で始まると target が文字ノードになるので、その親の要素で判定する
+const elOf=t=>t?.nodeType===1?t:t?.parentElement;
+document.addEventListener('dragstart',e=>{if(elOf(e.target)?.closest('.stage'))e.preventDefault()});
+document.addEventListener('selectstart',e=>{if(elOf(e.target)?.closest('.stage,.panel'))e.preventDefault()});
 document.addEventListener('keydown',e=>{
   if(document.querySelector('dialog[open]'))return;
   if(mode==='choice'&&(e.key==='1'||e.key==='2')){const o=topic.q.opts[+e.key-1];if(o)choose(o.id)}
@@ -824,7 +898,6 @@ document.addEventListener('keydown',e=>{
 });
 
 // 立ち絵の先読み
-for(const k in CH)for(const f of CH[k].faces){const i=new Image();i.src=`img/${CH[k].dir}/${f}.webp`}
 showTitle();status();
 
 
@@ -841,7 +914,7 @@ function fitGameToWindow(){
     const probe=document.createElement('div');probe.className='tbox';
     probe.style.cssText='position:fixed;left:-10000px;top:0;visibility:hidden;margin:0;min-height:0;padding:20px 20px 14px;width:'+messageWidth+'px';
     const paragraph=document.createElement('p');probe.append(paragraph);document.body.append(probe);
-    const lines=[...INTRO.map(l=>l[2]),...TOPICS.flatMap(t=>[...(t.lines||[]).map(l=>l[2]),t.after?.[2]||''])];
+    const lines=[...INTRO.map(l=>l.text),...TOPICS.flatMap(t=>(t.lines||[]).map(l=>l.text))];
     let height=92;
     for(const text of lines){paragraph.textContent=text;height=Math.max(height,Math.ceil(probe.getBoundingClientRect().height)+4)}
     probe.remove();gameWrap.style.setProperty('--speaker-height',height+'px');
@@ -861,10 +934,12 @@ gameSizeObserver.observe(gameWrap);gameSizeObserver.observe(gamePicture);
 window.addEventListener('resize',queueGameFit);
 document.fonts?.ready.then(queueGameFit);
 queueGameFit();
+scenarioReady.then(()=>{gameWrap.dataset.messageMeasure='';queueGameFit()});
 
 // ==== Firebase 接続 ====
 (async()=>{
   const timer=setTimeout(()=>{if(state==='loading'){state='slow';status()}},10000);
+  await scenarioReady;
   try{
     const [{initializeApp},A,f]=await Promise.all([import(G+'firebase-app.js'),import(G+'firebase-auth.js'),import(G+'firebase-firestore.js')]);
     const app=initializeApp(FB_CFG),auth=A.getAuth(app),db=f.getFirestore(app);
