@@ -609,7 +609,7 @@ function advance(){if(mode!=='talk')return;li++;if(li<script.length)line();else{
 function openTopic(t){
   if(!t.ready)return;
   topic=t;
-  if(mine[t.q.id]){showResult();return}
+  // 投票ずみでも掛け合いは最初から見られる。最後は投票ではなく結果へ（下の after）
   talk(t.lines,()=>mine[t.q.id]?showResult():showChoice());
 }
 function voteFrame(q,body){
