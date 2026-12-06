@@ -247,12 +247,36 @@ body{background-color:#0c1029;background-image:radial-gradient(ellipse at 20% 15
 /* ?check で出るシナリオのチェック結果 */
 .scenario-check{margin:8px 0;padding:12px 16px;border:2px solid #ffcf8a;border-radius:10px;background:#2a2147;font-size:14px}
 .scenario-check ul{margin:6px 0 0;padding-left:20px}.scenario-check p{margin:6px 0 0}
+/* セリフの見た目（CSV の「文字サイズ」「フォント」） */
+.tbox p.fs-s{font-size:clamp(13px,1.7vw,15px)}
+.tbox p.fs-l{font-size:clamp(20px,2.7vw,25px)}
+.tbox p.fs-xl{font-size:clamp(25px,3.6vw,34px);line-height:1.5}
+.tbox p.ff-mincho{font-family:"Zen Old Mincho",serif;font-weight:700}
+.tbox p.ff-gothic{font-family:"Zen Kaku Gothic New",sans-serif;font-weight:700}
+/* エフェクト（CSV の「エフェクト」） */
+.fx{position:absolute;inset:0;z-index:2;pointer-events:none}
+.fx svg{position:absolute;inset:0;width:100%;height:100%}
+.fx-speed{fill:#1d1838;opacity:.62}
+.fx-b{opacity:0}
+.fx-a{animation:fxFlickA .18s steps(1) infinite}.fx-b{animation:fxFlickB .18s steps(1) infinite}
+@keyframes fxFlickA{0%{opacity:.62}50%{opacity:0}}
+@keyframes fxFlickB{0%{opacity:0}50%{opacity:.62}}
+.fx-star{fill:#fff;stroke:#ffd76a;stroke-width:1.5;animation:fxTwinkle 1.2s ease-in-out infinite}
+@keyframes fxTwinkle{0%,100%{opacity:.15;transform:scale(.6)}50%{opacity:1;transform:scale(1.1)}}
+.fx-flash{position:absolute;inset:0;background:#fff;opacity:0;animation:fxFlash .5s ease-out}
+@keyframes fxFlash{15%{opacity:.9}100%{opacity:0}}
+.pic.fx-shake{animation:fxShake .5s ease-in-out}
+@keyframes fxShake{15%{transform:translate(-1.2%,.6%)}30%{transform:translate(1.2%,-.6%)}45%{transform:translate(-.9%,-.4%)}60%{transform:translate(.9%,.4%)}80%{transform:translate(-.4%,0)}}
+.stage.tp .fx,.stage.tt .fx{display:none}
+:root[data-reduce-motion=true] .fx-a,:root[data-reduce-motion=true] .fx-b,:root[data-reduce-motion=true] .fx-star{animation:none}
+:root[data-reduce-motion=true] .fx-b{display:none}
+:root[data-reduce-motion=true] .fx-flash{animation-duration:.9s}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="stage" id="stage">
-    <div class="pic"><div class="game-toolbar"><img draggable="false" class="brand-logo" src="img/title/logo-inline.webp" alt="どっちライブ！"><div class="header-actions"><button class="gear" id="game-menu-open" aria-label="ゲームメニュー" aria-haspopup="dialog" aria-controls="game-menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m19.4 13 .1-1-.1-1 2-1.5-2-3.5-2.3.9a8 8 0 0 0-1.7-1L15 3h-4l-.4 2.9a8 8 0 0 0-1.7 1L6.6 6l-2 3.5L6.6 11l-.1 1 .1 1-2 1.5 2 3.5 2.3-.9a8 8 0 0 0 1.7 1L11 21h4l.4-2.9a8 8 0 0 0 1.7-1l2.3.9 2-3.5ZM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></svg></button></div></div><svg id="art" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><img draggable="false" class="who L" id="whoL" alt=""><img draggable="false" class="who R" id="whoR" alt=""><nav class="tmenu" aria-label="タイトルメニュー"><button class="tag" id="t-new" style="--c:var(--chieri)">どんなゲーム？</button><button class="tag" id="t-cont" style="--c:var(--suzu)">いくぜ いくぜ いくぜ！</button><button class="tag" id="t-options" style="--c:var(--pino)" aria-haspopup="dialog" aria-controls="options">オプション</button></nav><div class="board" id="board"></div></div>
+    <div class="pic"><div class="game-toolbar"><img draggable="false" class="brand-logo" src="img/title/logo-inline.webp" alt="どっちライブ！"><div class="header-actions"><button class="gear" id="game-menu-open" aria-label="ゲームメニュー" aria-haspopup="dialog" aria-controls="game-menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m19.4 13 .1-1-.1-1 2-1.5-2-3.5-2.3.9a8 8 0 0 0-1.7-1L15 3h-4l-.4 2.9a8 8 0 0 0-1.7 1L6.6 6l-2 3.5L6.6 11l-.1 1 .1 1-2 1.5 2 3.5 2.3-.9a8 8 0 0 0 1.7 1L11 21h4l.4-2.9a8 8 0 0 0 1.7-1l2.3.9 2-3.5ZM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></svg></button></div></div><svg id="art" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><img draggable="false" class="who L" id="whoL" alt=""><img draggable="false" class="who R" id="whoR" alt=""><nav class="tmenu" aria-label="タイトルメニュー"><button class="tag" id="t-new" style="--c:var(--chieri)">どんなゲーム？</button><button class="tag" id="t-cont" style="--c:var(--suzu)">いくぜ いくぜ いくぜ！</button><button class="tag" id="t-options" style="--c:var(--pino)" aria-haspopup="dialog" aria-controls="options">オプション</button></nav><div class="fx" id="fx" aria-hidden="true"></div><div class="board" id="board"></div></div>
     <div class="dialogue-stack" id="tbox">
       <section class="tbox speaker-card" id="message-C" style="--nc:var(--chieri)" aria-label="ちえりのセリフ"><span class="name">ちえり</span><p id="text-C"></p></section>
       <section class="tbox speaker-card" id="message-S" style="--nc:var(--suzu)" aria-label="すずのセリフ"><span class="name">すず</span><p id="text-S"></p></section>
@@ -273,6 +297,7 @@ body{background-color:#0c1029;background-image:radial-gradient(ellipse at 20% 15
     <label><input type="radio" name="text-size" value="large" id="text-large">大きい</label>
   </div></fieldset>
   <label class="option-range"><span>BGMの音量</span><input type="range" id="bgm-volume" min="0" max="100" step="5"><output id="bgm-value" for="bgm-volume"></output></label>
+  <label class="option-range"><span>効果音の音量</span><input type="range" id="se-volume" min="0" max="100" step="5"><output id="se-value" for="se-volume"></output></label>
   <label class="option-check"><input type="checkbox" id="reduce-motion">動きを減らす</label>
   <fieldset class="option-chars"><legend>キャラクター</legend>
     <label class="option-check"><input type="checkbox" id="opt-glasses" checked data-lock="神楽すずのメガネは、はずせません。">神楽すずのメガネ</label>
@@ -325,6 +350,12 @@ const CH={
 const MOTIONS={'なし':'','ジャンプ':'jump','ゆれる':'shake','うなずく':'nod','びっくり':'pop'};
 // CSV の「ボード」→ ホワイトボードの図（ART のキー）。img/ から始まる画像のパスも書ける
 const BOARDS={'なし':'','犬猫':'dogcat','飼育数グラフ':'chart','歴史':'history','クイズ':'quiz'};
+// セリフの見た目（CSV の「文字サイズ」「フォント」「文字の色」）
+const SIZES={'小さい':'s','ふつう':'','大きい':'l','特大':'xl'};
+const FONTS={'ふつう':'','ポップ':'','明朝':'mincho','ゴシック':'gothic'};
+const COLORS={'ふつう':'','赤':'#d6304a','青':'#2864c7','緑':'#1d8a5a','ピンク':'#e0457b','紫':'#7b4bc4','オレンジ':'#d9730d'};
+// エフェクト（CSV の「エフェクト」。「・」で区切って重ねられる）
+const EFFECTS={'なし':'','集中線':'speed','画面ゆれ':'shake','フラッシュ':'flash','キラキラ':'sparkle'};
 
 // OP 動画（YouTube の動画 ID。https://www.youtube.com/watch?v=XXXX の XXXX）。
 // 入れると「どんなゲーム？」の最後に流れる。空のときは流さずタイトルに戻る
@@ -333,7 +364,7 @@ const OP_VIDEO='';
 // ==== シナリオ：scenario/topics.csv（議題の一覧）と scenario/scenario.csv（掛け合い）から読む ====
 // 書き方は scenario/README.md。ページの URL に ?check を付けると、書き間違いの一覧が出る
 const INTRO_SCENE='はじめに';
-let INTRO=[],TOPICS=[],QS=[];const scenarioIssues=[];
+let INTRO=[],TOPICS=[],QS=[];const scenarioIssues=[],scenarioRequests=[];
 function parseCSV(text){
   text=text.replace(/^\uFEFF/,'');const rows=[];let row=[],cell='',q=false;
   for(let i=0;i<text.length;i++){
@@ -374,11 +405,20 @@ async function loadScenario(){
     }
     if(r['ボードの文字'])st.text=r['ボードの文字']==='なし'?'':r['ボードの文字'];
     if(!r['セリフ'])W('「セリフ」が空です');
-    (lines[scene]||(lines[scene]=[])).push({who,face,motion,text:r['セリフ']||'',diagram:st.diagram,boardText:st.text});
+    const pick=(col,map)=>{const v=r[col];if(!v)return '';if(v in map)return map[v];W(`${col}「${v}」はありません（${Object.keys(map).join('・')}）`);return ''};
+    const size=pick('文字サイズ',SIZES),font=pick('フォント',FONTS),color=pick('文字の色',COLORS);
+    const effects=(r['エフェクト']||'').split(/[・、,，\s]+/).filter(Boolean).flatMap(v=>{if(v in EFFECTS)return EFFECTS[v]?[EFFECTS[v]]:[];W(`エフェクト「${v}」はありません（${Object.keys(EFFECTS).join('・')}）`);return []});
+    let music;  // undefined は「前のまま」
+    if(r['BGM']){const v=r['BGM'];if(v==='なし')music='';else if(v in BGMS||/^audio\/[\w\-\/.]+\.(m4a|mp3|ogg|wav)$/i.test(v))music=v;else W(`BGM「${v}」はありません（${['なし',...Object.keys(BGMS)].join('・')}、または audio/ から始まるパス）`)}
+    let sound='';
+    if(r['SE']){const v=r['SE'];if(v in SES||/^audio\/[\w\-\/.]+\.(m4a|mp3|ogg|wav)$/i.test(v))sound=v;else W(`SE「${v}」はありません（${Object.keys(SES).join('・')}、または audio/ から始まるパス）`)}
+    if(r['Claudeへの依頼'])scenarioRequests.push(`scenario.csv ${r.__row}行目（${scene}）：${r['Claudeへの依頼']}`);
+    (lines[scene]||(lines[scene]=[])).push({who,face,motion,text:r['セリフ']||'',diagram:st.diagram,boardText:st.text,size,font,color,effects,music,sound});
   }
   const ids=new Set(),keys=new Set();
   for(const r of tp){
     const W=m=>warn('topics.csv',r.__row,m);
+    if(r['Claudeへの依頼'])scenarioRequests.push(`topics.csv ${r.__row}行目（${r['議題キー']||'?'}）：${r['Claudeへの依頼']}`);
     const key=r['議題キー'];if(!key){W('「議題キー」が空です');continue}
     if(keys.has(key)){W(`議題キー「${key}」が重複しています`);continue}keys.add(key);
     const t={key,title:r['タイトル']||key,sub:r['サブタイトル']||'',ready:['○','〇','◯','o','O'].includes(r['公開']),lines:lines[key]||[]};
@@ -403,7 +443,8 @@ scenarioReady.then(()=>{
   if(scenarioIssues.length)console.warn('シナリオの書き間違い\n'+scenarioIssues.join('\n'));
   if(new URLSearchParams(location.search).has('check')){
     const box=document.createElement('div');box.className='scenario-check';
-    box.innerHTML=`<b>シナリオのチェック</b>`+(scenarioIssues.length?`<ul>${scenarioIssues.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:`<p>問題は見つかりませんでした（議題 ${TOPICS.length} 件、公開 ${QS.length} 件、どんなゲーム？ ${INTRO.length} 行）</p>`);
+    box.innerHTML=`<b>シナリオのチェック</b>`+(scenarioIssues.length?`<ul>${scenarioIssues.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:`<p>問題は見つかりませんでした（議題 ${TOPICS.length} 件、公開 ${QS.length} 件、どんなゲーム？ ${INTRO.length} 行）</p>`)
+      +(scenarioRequests.length?`<b>Claudeへの依頼（ゲームには出ません）</b><ul>${scenarioRequests.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'');
     document.querySelector('.wrap').prepend(box);
   }
   for(const k in CH)for(const f of Object.values(CH[k].faces)){const i=new Image();i.src=`img/${CH[k].dir}/${f}.webp`}
@@ -415,13 +456,14 @@ const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 // ==== 表示オプション（保存できない環境でも、この画面では反映する）====
 const optionsDialog=$('options'),settingsKey='whichlive-display-options';
 // bgm は BGM の音量（0〜100）。BGM はまだないが、入れたらこの値を使う
-let optionsOpener=null, settings={textSize:'normal',reduceMotion:matchMedia('(prefers-reduced-motion: reduce)').matches,bgm:70};
+let optionsOpener=null, settings={textSize:'normal',reduceMotion:matchMedia('(prefers-reduced-motion: reduce)').matches,bgm:70,se:70};
 try{
   const stored=JSON.parse(localStorage.getItem(settingsKey));
   if(stored&&typeof stored==='object'){
     if(stored.textSize==='normal'||stored.textSize==='large')settings.textSize=stored.textSize;
     if(typeof stored.reduceMotion==='boolean')settings.reduceMotion=stored.reduceMotion;
     if(Number.isFinite(stored.bgm)&&stored.bgm>=0&&stored.bgm<=100)settings.bgm=Math.round(stored.bgm);
+    if(Number.isFinite(stored.se)&&stored.se>=0&&stored.se<=100)settings.se=Math.round(stored.se);
   }
 }catch{}
 function applySettings(){
@@ -430,6 +472,7 @@ function applySettings(){
   $('text-normal').checked=settings.textSize==='normal';$('text-large').checked=settings.textSize==='large';
   $('reduce-motion').checked=settings.reduceMotion;
   $('bgm-volume').value=settings.bgm;$('bgm-value').textContent=settings.bgm;
+  $('se-volume').value=settings.se;$('se-value').textContent=settings.se;
 }
 applySettings();
 // キャラクターの設定：オンオフの見た目はあるが、オフにはできない（押すと元に戻る）
@@ -441,25 +484,84 @@ function lockBack(el){
     if(msg?.classList.contains('lock-msg'))msg.textContent=el.dataset.lock;
   },220);
 }
-// ==== BGM：最初に画面を触ったときから流す（ブラウザは操作前の自動再生を止めるため）。音量はオプションの値 ====
-const bgm=new Audio('audio/bgm.m4a');bgm.loop=true;bgm.preload='none';
-let bgmStarted=false;
-function bgmVolume(v){return Math.max(0,Math.min(1,v/100*0.5))}  // 曲自体が大きめなので最大でも半分
-function bgmUpdate(){
-  bgm.volume=bgmVolume(settings.bgm);
-  const want=bgmStarted&&settings.bgm>0&&!document.hidden&&!$('op-dialog').open;
-  if(want&&bgm.paused)bgm.play().catch(()=>{});else if(!want&&!bgm.paused)bgm.pause();
+// ==== 音：BGM と効果音 ====
+// 音量は Web Audio のゲインで決める（iPhone では audio.volume が効かないため）。
+// ブラウザは操作前の再生を止めるので、タップ・クリック・キー操作のたびに「鳴らしてよい」状態にして再生を試す
+// （スマホは指を置いた瞬間 pointerdown では許可されないので、click / touchend で行う）
+// BGM の名前 → ファイル。CSV の「BGM」には名前か audio/ から始まるパスを書く
+const BGMS={'メイン':'audio/bgm.m4a'};const BGM_DEFAULT='メイン';
+const bgm=new Audio(BGMS[BGM_DEFAULT]);bgm.loop=true;bgm.preload='none';
+let actx=null,bgmGain=null,seGain=null,audioOn=false,bgmTrack=BGM_DEFAULT;
+const vol01=(v,max)=>Math.max(0,Math.min(1,v/100*max));
+function audioInit(){
+  if(!actx){
+    const AC=window.AudioContext||window.webkitAudioContext;
+    if(AC)try{
+      actx=new AC();bgmGain=actx.createGain();seGain=actx.createGain();
+      bgmGain.connect(actx.destination);seGain.connect(actx.destination);
+      actx.createMediaElementSource(bgm).connect(bgmGain);
+    }catch(e){console.warn(e);actx=null}
+  }
+  if(actx?.state==='suspended')actx.resume().catch(()=>{});
 }
-function bgmStart(){if(bgmStarted)return;bgmStarted=true;bgmUpdate()}
-document.addEventListener('pointerdown',bgmStart,{capture:true});
-document.addEventListener('keydown',bgmStart,{capture:true});
+function bgmUpdate(){
+  const v=vol01(settings.bgm,0.5);  // 曲自体が大きめなので最大でも半分
+  if(bgmGain)bgmGain.gain.value=v;else bgm.volume=v;
+  const want=audioOn&&!!bgmTrack&&settings.bgm>0&&!document.hidden&&!$('op-dialog').open;
+  if(want&&bgm.paused)bgm.play().catch(e=>console.warn('BGM',e));else if(!want&&!bgm.paused)bgm.pause();
+}
+function setBgm(track){
+  if(track===undefined||track===bgmTrack)return;
+  bgmTrack=track;
+  if(track){bgm.src=BGMS[track]||track;bgm.currentTime=0}else bgm.pause();
+  bgmUpdate();
+}
+function audioUnlock(){audioInit();audioOn=true;bgmUpdate()}
+for(const t of ['click','touchend','keydown'])document.addEventListener(t,audioUnlock,{capture:true});
 document.addEventListener('visibilitychange',()=>bgmUpdate());
-optionsDialog.addEventListener('input',e=>{if(e.target.id==='bgm-volume'){$('bgm-value').textContent=e.target.value;settings.bgm=+e.target.value;bgmUpdate()}});
+
+// 効果音：名前のものはその場で合成する（音のファイルはいらない）。audio/ から始まるパスならそのファイルを鳴らす
+function tone(t,{type='sine',f0,f1=f0,dur=.2,vol=.5,delay=0}){
+  const o=actx.createOscillator(),g=actx.createGain(),t0=t+delay;
+  o.type=type;o.frequency.setValueAtTime(f0,t0);o.frequency.exponentialRampToValueAtTime(f1,t0+dur);
+  g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+.01);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
+  o.connect(g).connect(seGain);o.start(t0);o.stop(t0+dur+.05);
+}
+function noise(t,{dur=.15,vol=.4,freq=3000,delay=0}){
+  const b=actx.createBuffer(1,Math.ceil(actx.sampleRate*dur),actx.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  const src=actx.createBufferSource(),f=actx.createBiquadFilter(),g=actx.createGain(),t0=t+delay;
+  src.buffer=b;f.type='bandpass';f.frequency.value=freq;
+  g.gain.setValueAtTime(vol,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
+  src.connect(f).connect(g).connect(seGain);src.start(t0);
+}
+const SES={
+  'ピコン':t=>{tone(t,{f0:880,dur:.08,vol:.35});tone(t,{f0:1320,dur:.16,vol:.35,delay:.08})},
+  'ポン':t=>tone(t,{f0:660,f1:440,dur:.18,vol:.45}),
+  'ドン':t=>{tone(t,{f0:160,f1:45,dur:.45,vol:.9});noise(t,{dur:.12,vol:.3,freq:200})},
+  'ブブー':t=>{tone(t,{type:'square',f0:190,dur:.22,vol:.16});tone(t,{type:'square',f0:150,dur:.4,vol:.16,delay:.26})},
+  'キラーン':t=>[1568,2093,2637,3136].forEach((f,i)=>tone(t,{type:'triangle',f0:f,dur:.35,vol:.18,delay:i*.06})),
+  'ジャーン':t=>[262,330,392,523].forEach(f=>tone(t,{type:'sawtooth',f0:f,dur:.9,vol:.07})),
+  'シュッ':t=>noise(t,{dur:.18,vol:.5,freq:4500})
+};
+const seFiles={};
+function playSe(name){
+  if(!name||!actx||!audioOn||settings.se<=0)return;
+  seGain.gain.value=vol01(settings.se,0.8);
+  if(SES[name])return SES[name](actx.currentTime);
+  (seFiles[name]||(seFiles[name]=fetch(name).then(r=>r.arrayBuffer()).then(b=>actx.decodeAudioData(b))))
+    .then(buf=>{const src=actx.createBufferSource();src.buffer=buf;src.connect(seGain);src.start()}).catch(e=>console.warn('SE',name,e));
+}
+optionsDialog.addEventListener('input',e=>{
+  if(e.target.id==='bgm-volume'){$('bgm-value').textContent=e.target.value;settings.bgm=+e.target.value;bgmUpdate()}
+  if(e.target.id==='se-volume'){$('se-value').textContent=e.target.value;settings.se=+e.target.value}
+});
 optionsDialog.addEventListener('change',e=>{
   if(e.target.dataset.lock){lockBack(e.target);return}
   if(e.target.name==='text-size'&&(e.target.value==='normal'||e.target.value==='large'))settings.textSize=e.target.value;
   else if(e.target.id==='reduce-motion')settings.reduceMotion=e.target.checked;
   else if(e.target.id==='bgm-volume'){settings.bgm=+e.target.value;bgmUpdate()}
+  else if(e.target.id==='se-volume'){settings.se=+e.target.value;playSe('ポン')}
   applySettings();
   try{localStorage.setItem(settingsKey,JSON.stringify(settings))}catch{}
 });
@@ -625,6 +727,35 @@ function room(diagram,text){
   const d=!diagram?'':diagram.startsWith('img/')?`<image href="${esc(diagram)}" width="800" height="450" preserveAspectRatio="xMidYMid meet"/>`:(ART[diagram]?.()||'');
   $('art').innerHTML=ROOM(d,text);$('stage').classList.remove('tt');
 }
+// エフェクト（CSV の「エフェクト」）：集中線とキラキラはそのセリフのあいだ出し続け、フラッシュと画面ゆれは1回
+function speedLines(seed){
+  const r=rnd(seed);let g='';
+  for(let i=0;i<84;i++){
+    const a=(i/84+r()*.008)*Math.PI*2,da=(.004+r()*.01)*Math.PI*2,ri=200+r()*110,R=720;
+    const P=(ang,rad)=>`${(400+Math.cos(ang)*rad*1.25).toFixed(1)},${(205+Math.sin(ang)*rad).toFixed(1)}`;
+    g+=`<polygon points="${P(a-da/2,R)} ${P(a+da/2,R)} ${P(a,ri)}"/>`;
+  }
+  return g;
+}
+function sparkles(){
+  const r=rnd(Date.now()%100000+7);let g='';
+  for(let i=0;i<12;i++){
+    const x=(40+r()*720).toFixed(0),y=(30+r()*260).toFixed(0),s=(8+r()*14).toFixed(1),d=(r()*1.2).toFixed(2);
+    g+=`<path class="fx-star" style="animation-delay:${d}s;transform-origin:${x}px ${y}px" d="M${x} ${y-s}Q${x} ${y} ${+x+ +s} ${y}Q${x} ${y} ${x} ${+y+ +s}Q${x} ${y} ${x-s} ${y}Q${x} ${y} ${x} ${y-s}Z"/>`;
+  }
+  return g;
+}
+function effect(list){
+  const fx=$('fx'),pic=document.querySelector('.pic');if(!fx)return;
+  fx.innerHTML='';pic.classList.remove('fx-shake');
+  if(!list?.length)return;
+  let svg='';
+  if(list.includes('speed'))svg+=`<g class="fx-speed fx-a">${speedLines(11)}</g><g class="fx-speed fx-b">${speedLines(29)}</g>`;
+  if(list.includes('sparkle'))svg+=`<g class="fx-sparkle">${sparkles()}</g>`;
+  if(svg)fx.innerHTML=`<svg viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice">${svg}</svg>`;
+  if(list.includes('flash'))fx.insertAdjacentHTML('beforeend','<div class="fx-flash"></div>');
+  if(list.includes('shake')&&!settings.reduceMotion){void pic.offsetWidth;pic.classList.add('fx-shake')}
+}
 // 立ち絵を1回動かす（CSV の「動き」）
 function move(who,motion){
   const el=$('who'+CH[who].side);el.classList.remove('mv-jump','mv-shake','mv-nod','mv-pop');
@@ -643,14 +774,14 @@ function cast(speaker,face){
     $('message-'+k).classList.toggle('is-muted',!!speaker&&k!==speaker);
   }
 }
-function resetDialogue(){for(const k in CH)$('text-'+k).textContent=''}
+function resetDialogue(){for(const k in CH){const p=$('text-'+k);p.textContent='';p.className='';p.style.color=''}effect([])}
 function say(who,text){
   if(CH[who])$('text-'+who).textContent=text;
   else resetDialogue();
 }
 
 function showTitle(){
-  mode='title';topic=null;boardMode(false);art('title');cast(null);
+  mode='title';topic=null;boardMode(false);art('title');cast(null);effect([]);setBgm(BGM_DEFAULT);
   $('tbox').classList.remove('talk');
   say(null,'ふたつの答えから、好きなほうを選ぶ。みんなの答えも、すぐにわかる。');
   panel(`<div class="menu mob"><button class="btn" id="b-new" style="--c:var(--chieri)">どんなゲーム？</button><button class="btn" id="b-cont" style="--c:var(--suzu)">いくぜ いくぜ いくぜ！</button><button class="btn" id="b-options" style="--c:var(--pino)" aria-haspopup="dialog" aria-controls="options">オプション</button></div>`);
@@ -673,12 +804,14 @@ function talk(lines,done){
   line();
 }
 function line(){
-  const {who,face,motion,text,diagram,boardText:bt}=script[li];
-  room(diagram,bt);cast(who,face);move(who,motion);
-  say(who,text);
+  const l=script[li];
+  room(l.diagram,l.boardText);cast(l.who,l.face);move(l.who,l.motion);
+  say(l.who,l.text);
+  const p=$('text-'+l.who);p.className=[l.size&&'fs-'+l.size,l.font&&'ff-'+l.font].filter(Boolean).join(' ');p.style.color=l.color||'';
+  effect(l.effects);setBgm(l.music);playSe(l.sound);
   panel('');
 }
-function advance(){if(mode!=='talk')return;li++;if(li<script.length)line();else{$('tbox').classList.remove('talk');after()}}
+function advance(){if(mode!=='talk')return;li++;if(li<script.length)line();else{$('tbox').classList.remove('talk');effect([]);setBgm(BGM_DEFAULT);after()}}
 function openTopic(t){
   if(!t.ready)return;
   topic=t;
