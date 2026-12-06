@@ -271,12 +271,39 @@ body{background-color:#0c1029;background-image:radial-gradient(ellipse at 20% 15
 :root[data-reduce-motion=true] .fx-a,:root[data-reduce-motion=true] .fx-b,:root[data-reduce-motion=true] .fx-star{animation:none}
 :root[data-reduce-motion=true] .fx-b{display:none}
 :root[data-reduce-motion=true] .fx-flash{animation-duration:.9s}
+/* ==== 動き（画面切り替え・ボタン・一覧）。JS が body に has-motion を付けたときだけ効く ==== */
+::view-transition-old(root){animation:vt-out .16s ease-out both}
+::view-transition-new(root){animation:vt-in .3s ease-out both}
+::view-transition-group(toolbar){animation:none}
+@keyframes vt-out{to{opacity:0}}
+@keyframes vt-in{from{opacity:0;transform:translateY(6px)}}
+.has-motion .game-toolbar{view-transition-name:toolbar}
+.has-motion :is(.btn,.tag,.bcard,.choice,.gear):active:not(:disabled){scale:.97}
+.has-motion :is(.choice,.gear){position:relative}
+.ripple-box{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none}
+.ripple{position:absolute;border-radius:50%;background:currentColor;opacity:0;transform:scale(0);animation:ripple .6s ease-out}
+@keyframes ripple{from{transform:scale(0);opacity:.22}to{transform:scale(1);opacity:0}}
+:is(.btn,.tag,.bcard,.choice,.gear,.start-gate):focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.has-motion .board-grid.enter .bcard[style*="--i"]{animation:card-in .32s ease-out backwards;animation-delay:calc(var(--i) * 35ms)}
+@keyframes card-in{from{opacity:0;transform:translateY(6px)}}
+/* 動きを減らす（端末の設定かオプション）：ずらさずフェードだけ、波紋は短く */
+:root[data-reduce-motion=true]::view-transition-new(root){animation-name:vt-fade}
+:root[data-reduce-motion=true] .ripple{animation-duration:.25s}
+:root[data-reduce-motion=true] .board-grid.enter .bcard[style*="--i"]{animation-name:vt-fade}
+@keyframes vt-fade{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){::view-transition-new(root){animation-name:vt-fade}.ripple{animation-duration:.25s}.has-motion .board-grid.enter .bcard[style*="--i"]{animation-name:vt-fade}}
+/* 最初の画面：ブラウザは触る前に音を出せないので、ひと押ししてもらってから BGM を流す */
+.start-gate{position:absolute;inset:0;z-index:20;display:grid;place-items:end center;padding:0 0 13%;border:0;background:color-mix(in srgb,var(--bg) 40%,transparent);color:var(--ink);cursor:pointer;font:inherit}
+.start-gate span{display:grid;gap:4px;justify-items:center;padding:14px 34px;border:2px solid var(--pino);border-radius:999px;background:var(--bg2);font:400 clamp(17px,2.4cqi,26px)/1.3 "Mochiy Pop One","Zen Kaku Gothic New",sans-serif}
+.start-gate small{font:700 13px/1.3 "Zen Kaku Gothic New",sans-serif;color:var(--mute)}
+.start-gate[hidden]{display:none}
+body.gated .tmenu,body.gated #panel .menu{visibility:hidden}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="stage" id="stage">
-    <div class="pic"><div class="game-toolbar"><img draggable="false" class="brand-logo" src="img/title/logo-inline.webp" alt="どっちライブ！"><div class="header-actions"><button class="gear" id="game-menu-open" aria-label="ゲームメニュー" aria-haspopup="dialog" aria-controls="game-menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m19.4 13 .1-1-.1-1 2-1.5-2-3.5-2.3.9a8 8 0 0 0-1.7-1L15 3h-4l-.4 2.9a8 8 0 0 0-1.7 1L6.6 6l-2 3.5L6.6 11l-.1 1 .1 1-2 1.5 2 3.5 2.3-.9a8 8 0 0 0 1.7 1L11 21h4l.4-2.9a8 8 0 0 0 1.7-1l2.3.9 2-3.5ZM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></svg></button></div></div><svg id="art" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><img draggable="false" class="who L" id="whoL" alt=""><img draggable="false" class="who R" id="whoR" alt=""><nav class="tmenu" aria-label="タイトルメニュー"><button class="tag" id="t-new" style="--c:var(--chieri)">どんなゲーム？</button><button class="tag" id="t-cont" style="--c:var(--suzu)">いくぜ いくぜ いくぜ！</button><button class="tag" id="t-options" style="--c:var(--pino)" aria-haspopup="dialog" aria-controls="options">オプション</button></nav><div class="fx" id="fx" aria-hidden="true"></div><div class="board" id="board"></div></div>
+    <div class="pic"><div class="game-toolbar"><img draggable="false" class="brand-logo" src="img/title/logo-inline.webp" alt="どっちライブ！"><div class="header-actions"><button class="gear" id="game-menu-open" aria-label="ゲームメニュー" aria-haspopup="dialog" aria-controls="game-menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m19.4 13 .1-1-.1-1 2-1.5-2-3.5-2.3.9a8 8 0 0 0-1.7-1L15 3h-4l-.4 2.9a8 8 0 0 0-1.7 1L6.6 6l-2 3.5L6.6 11l-.1 1 .1 1-2 1.5 2 3.5 2.3-.9a8 8 0 0 0 1.7 1L11 21h4l.4-2.9a8 8 0 0 0 1.7-1l2.3.9 2-3.5ZM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></svg></button></div></div><svg id="art" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><img draggable="false" class="who L" id="whoL" alt=""><img draggable="false" class="who R" id="whoR" alt=""><nav class="tmenu" aria-label="タイトルメニュー"><button class="tag" id="t-new" style="--c:var(--chieri)">どんなゲーム？</button><button class="tag" id="t-cont" style="--c:var(--suzu)">いくぜ いくぜ いくぜ！</button><button class="tag" id="t-options" style="--c:var(--pino)" aria-haspopup="dialog" aria-controls="options">オプション</button></nav><div class="fx" id="fx" aria-hidden="true"></div><div class="board" id="board"></div><button class="start-gate" id="start-gate" hidden><span>タップしてスタート<small>♪ 音が出ます</small></span></button></div>
     <div class="dialogue-stack" id="tbox">
       <section class="tbox speaker-card" id="message-C" style="--nc:var(--chieri)" aria-label="ちえりのセリフ"><span class="name">ちえり</span><p id="text-C"></p></section>
       <section class="tbox speaker-card" id="message-S" style="--nc:var(--suzu)" aria-label="すずのセリフ"><span class="name">すず</span><p id="text-S"></p></section>
@@ -497,6 +524,7 @@ function audioInit(){
   if(!actx){
     const AC=window.AudioContext||window.webkitAudioContext;
     if(AC)try{
+      try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}  // iPhone のマナースイッチで Web Audio が消えないように
       actx=new AC();bgmGain=actx.createGain();seGain=actx.createGain();
       bgmGain.connect(actx.destination);seGain.connect(actx.destination);
       actx.createMediaElementSource(bgm).connect(bgmGain);
@@ -577,7 +605,7 @@ function returnToTitle(){
   if(!returnDialog.open)returnDialog.showModal();
 }
 returnDialog.addEventListener('close',()=>{
-  if(returnDialog.returnValue==='return')showTitle();
+  if(returnDialog.returnValue==='return')swap(showTitle);
   $('game-menu-open').focus();
 });
 gameMenu.addEventListener('close',()=>{if(!returnDialog.open&&!optionsDialog.open)$('game-menu-open').focus()});
@@ -780,6 +808,28 @@ function say(who,text){
   else resetDialogue();
 }
 
+// 画面の切り替え：対応ブラウザでは View Transition でフェード（古い画面 0.16秒で消え、新しい画面 0.3秒で下から6px）。
+// 非対応・JS の動きなしでは、そのまま切り替わる。入れ子にはしない
+let inSwap=false;
+function swap(fn){
+  if(inSwap||!document.body.classList.contains('has-motion')||!document.startViewTransition)return fn();
+  inSwap=true;
+  try{document.startViewTransition(()=>{try{fn()}finally{inSwap=false}})}catch(e){inSwap=false;fn()}
+}
+// ボタンの波紋：押した位置から広げ、終わったら消す。ボタンの大きさは変えない
+document.addEventListener('pointerdown',e=>{
+  if(!document.body.classList.contains('has-motion')||e.button>0)return;
+  const b=elOf(e.target)?.closest('.btn,.tag,.bcard,.choice,.gear');if(!b||b.disabled)return;
+  if(getComputedStyle(b).position==='static')b.style.position='relative';
+  const r=b.getBoundingClientRect(),d=Math.hypot(r.width,r.height)*2;
+  let box=b.querySelector(':scope>.ripple-box');if(!box){box=document.createElement('span');box.className='ripple-box';box.setAttribute('aria-hidden','true');b.append(box)}
+  const c=document.createElement('span');c.className='ripple';
+  Object.assign(c.style,{width:d+'px',height:d+'px',left:(e.clientX-r.left-d/2)+'px',top:(e.clientY-r.top-d/2)+'px'});
+  c.addEventListener('animationend',()=>c.remove());setTimeout(()=>c.remove(),1000);box.append(c);  // 画面が切り替わって止まった波紋も消す
+});
+// 最初のひと押し（BGM を流すため）
+function ungate(kb){if(!document.body.classList.contains('gated'))return;document.body.classList.remove('gated');$('start-gate').hidden=true;if(kb)$('t-cont')?.focus({preventScroll:true})}
+$('start-gate').addEventListener('click',()=>ungate(false));
 function showTitle(){
   mode='title';topic=null;boardMode(false);art('title');cast(null);effect([]);setBgm(BGM_DEFAULT);
   $('tbox').classList.remove('talk');
@@ -790,12 +840,12 @@ function showTitle(){
 // 議題一覧：舞台いっぱいに札を並べる。投票ずみは印をつける
 const CARD_COLORS=['var(--chieri)','var(--suzu)','var(--pino)','var(--meme)','var(--iori)'];
 function showTopics(){
-  mode='topics';topic=null;resetDialogue();art('board');cast(null);
+  const fresh=mode!=='topics';mode='topics';topic=null;resetDialogue();art('board');cast(null);
   $('tbox').classList.remove('talk');boardMode(true);
   const done=QS.filter(q=>mine[q.id]).length;
   $('board').innerHTML=`<div class="board-head"><h2>議題をえらんでね</h2><span class="board-count">投票ずみ ${done} / ${QS.length}</span></div>
-   <div class="board-grid">${TOPICS.map((t,i)=>{const v=t.ready&&mine[t.q.id];
-     return `<button class="bcard${v?' voted':''}" data-t="${i}"${t.ready?'':' disabled'} style="--c:${CARD_COLORS[i%CARD_COLORS.length]}"><b>${esc(t.title)}</b><small>${esc(t.ready?t.sub:'準備中')}</small>${v?'<span class="stamp">投票ずみ</span>':''}</button>`}).join('')}</div>`;
+   <div class="board-grid${fresh?' enter':''}">${TOPICS.map((t,i)=>{const v=t.ready&&mine[t.q.id];
+     return `<button class="bcard${v?' voted':''}" data-t="${i}"${t.ready?'':' disabled'} style="--c:${CARD_COLORS[i%CARD_COLORS.length]}${i<12?';--i:'+i:''}"><b>${esc(t.title)}</b><small>${esc(t.ready?t.sub:'準備中')}</small>${v?'<span class="stamp">投票ずみ</span>':''}</button>`}).join('')}</div>`;
   panel('');nav('');
 }
 function talk(lines,done){
@@ -811,7 +861,7 @@ function line(){
   effect(l.effects);setBgm(l.music);playSe(l.sound);
   panel('');
 }
-function advance(){if(mode!=='talk')return;li++;if(li<script.length)line();else{$('tbox').classList.remove('talk');effect([]);setBgm(BGM_DEFAULT);after()}}
+function advance(){if(mode!=='talk')return;li++;if(li<script.length)line();else{$('tbox').classList.remove('talk');effect([]);setBgm(BGM_DEFAULT);swap(after)}}
 function openTopic(t){
   if(!t.ready)return;
   topic=t;
@@ -929,7 +979,7 @@ function playOP(){
 opDialog.addEventListener('close',()=>{
   setTimeout(bgmUpdate,0);
   try{opPlayer?.destroy()}catch{}opPlayer=null;$('op-frame').innerHTML='';
-  if(mode==='op')showTitle();
+  if(mode==='op')swap(showTitle);
 });
 
 // ==== 投稿（X・Bluesky）：議題だけの画像と文。自分の選択と結果は載せない ====
@@ -963,6 +1013,20 @@ function intentUrl(kind,t){
   return kind==='bs'?`https://bsky.app/intent/compose?text=${encodeURIComponent(text+'\n'+SITE)}`
     :`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(SITE)}`;
 }
+// スマホの Bluesky は https の投稿画面だと Web が開くので、アプリの bluesky:// を先に試す。
+// アプリがなく画面が残ったままなら、Web の投稿画面を開く
+function openIntent(kind,t){
+  const web=intentUrl(kind,t);
+  if(kind==='bs'&&matchMedia('(pointer:coarse)').matches){
+    const app=web.replace('https://bsky.app/','bluesky://');
+    let left=false;const gone=()=>{left=true};
+    document.addEventListener('visibilitychange',gone,{once:true});window.addEventListener('pagehide',gone,{once:true});
+    location.href=app;
+    setTimeout(()=>{document.removeEventListener('visibilitychange',gone);if(!left&&!document.hidden)location.href=web},1600);
+    return;
+  }
+  window.open(web,'_blank','noopener');
+}
 function copyImage(){
   const msg=$('share-msg');
   if(!window.ClipboardItem||!navigator.clipboard?.write){msg.textContent='';return}
@@ -986,7 +1050,7 @@ function openShare(kind){
 }
 shareDialog.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b||!topic)return;
-  if(b.id==='share-go')window.open(intentUrl(shareKind,topic),'_blank','noopener');
+  if(b.id==='share-go')openIntent(shareKind,topic);
   else if(b.id==='share-copy')copyImage();
   else if(b.id==='share-native'){
     const blob=await shareBlob(topic),file=new File([blob],'dotchilive.png',{type:'image/png'});
@@ -995,7 +1059,7 @@ shareDialog.addEventListener('click',async e=>{
 });
 function choose(oid){
   const q=topic&&topic.q;if(mode!=='choice'||busy||!q||mine[q.id]||!q.opts.some(o=>o.id===oid))return;
-  mine[q.id]=oid;showResult();
+  mine[q.id]=oid;swap(showResult);
   busy=true;save(q.id,oid).finally(()=>{busy=false});
 }
 function refresh(){
@@ -1012,12 +1076,12 @@ document.addEventListener('click',e=>{
   if(b.id==='game-menu-open')gameMenu.showModal();
   else if(b.id==='t-options'||b.id==='b-options')showOptions(b);
   else if(b.dataset.o)choose(b.dataset.o);
-  else if(b.dataset.t)openTopic(TOPICS[+b.dataset.t]);
-  else if(b.id==='b-new'||b.id==='t-new')scenarioReady.then(()=>{topic=null;if(INTRO.length)talk(INTRO,()=>OP_VIDEO?playOP():showTitle());else if(OP_VIDEO)playOP()});
-  else if(b.id==='b-cont'||b.id==='t-cont'||b.id==='b-topics')scenarioReady.then(showTopics);
+  else if(b.dataset.t)swap(()=>openTopic(TOPICS[+b.dataset.t]));
+  else if(b.id==='b-new'||b.id==='t-new')scenarioReady.then(()=>swap(()=>{topic=null;if(INTRO.length)talk(INTRO,()=>OP_VIDEO?playOP():showTitle());else if(OP_VIDEO)playOP()}));
+  else if(b.id==='b-cont'||b.id==='t-cont'||b.id==='b-topics')scenarioReady.then(()=>swap(showTopics));
   else if(b.id==='share-x')openShare('x');
   else if(b.id==='share-bs')openShare('bs');
-  else if(b.id==='b-replay'&&topic){scrollTo({top:0,behavior:'smooth'});talk(topic.lines,showResult)}  // 投票ずみなので、最後は投票ではなく結果へ
+  else if(b.id==='b-replay'&&topic)swap(()=>{scrollTo({top:0});talk(topic.lines,showResult)})  // 投票ずみなので、最後は投票ではなく結果へ
   else if(b.id==='b-title')returnToTitle();
 });
 // 文字の上で始まると target が文字ノードになるので、その親の要素で判定する
@@ -1025,13 +1089,16 @@ const elOf=t=>t?.nodeType===1?t:t?.parentElement;
 document.addEventListener('dragstart',e=>{if(elOf(e.target)?.closest('.stage'))e.preventDefault()});
 document.addEventListener('selectstart',e=>{if(elOf(e.target)?.closest('.stage,.panel'))e.preventDefault()});
 document.addEventListener('keydown',e=>{
+  if(document.body.classList.contains('gated')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();ungate(true);return}
   if(document.querySelector('dialog[open]'))return;
   if(mode==='choice'&&(e.key==='1'||e.key==='2')){const o=topic.q.opts[+e.key-1];if(o)choose(o.id)}
   else if(mode==='talk'&&(e.key==='Enter'||e.key===' ')&&!(e.target instanceof HTMLButtonElement)){e.preventDefault();advance()}
 });
 
 // 立ち絵の先読み
+document.body.classList.add('has-motion');
 showTitle();status();
+if(!audioOn){document.body.classList.add('gated');$('start-gate').hidden=false}
 
 
 // セリフ・選択肢・注記を含む実際の高さから、16:9の舞台幅を決める。

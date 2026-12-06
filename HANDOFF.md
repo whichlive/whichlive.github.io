@@ -62,6 +62,13 @@
   - 結果はサマリーページ（2026-12-06〜）：投票すると会話は消え、舞台いっぱい（`#board`、舞台に `tp rs` クラス）に「結果」「○月○日 H:MM 時点」、割合、時間ごとの推移（各時刻までの合計での割合を折れ線で描く `renderTrend`。ホバーで値、「表で見る」で表）、「Tweet」「Bluesky」「もどる」。投稿画面の文言は単語だけ（画像共有・画像コピー・画像保存）。
   - 投稿：議題だけの画像（1200×630、canvas で作る `makeShareImage`）と投稿文「「問い」に投票しました！…#どっちライブ」。**自分の選択と結果は画像にも文にも入れない**（結果はページで見てもらうため）。パソコンは画像を自動でクリップボードにコピーして投稿画面（X は `x.com/intent/post`、Bluesky は `bsky.app/intent/compose`）を開く。スマホで画像の共有ができるときは「画像つきで共有」（Web Share）。どちらも「画像を保存」がある。
 - BGM：`audio/bgm.m4a`（元は WAV。60秒で切ってフェードを付け、AAC 128kbps に変換）。ブラウザは操作前の自動再生を止めるので、最初の `click`・`touchend`・`keydown`（capture）で `audioInit()` して流す。`pointerdown` はタッチでは「ユーザー操作」と見なされず再生が拒否される（音量を動かすまで鳴らなかった不具合の原因）。ループ。OP 動画の間とタブが裏にあるときは止める。
+- 最初の画面（2026-12-06〜）：読み込み直後は舞台に「タップしてスタート」（`#start-gate`、`body.gated` でタイトルのメニューを隠す）。ブラウザは触る前に音を出せないため、ひと押ししてからタイトルの BGM を流す。iPhone のマナースイッチで Web Audio が消えないよう `navigator.audioSession.type='playback'`。
+- Bluesky の投稿（2026-12-06〜）：スマホ（`pointer:coarse`）は `bluesky://intent/compose?text=…` でアプリを開き、1.6秒たっても画面が残っていれば（アプリなし）Web の `bsky.app/intent/compose` へ（`openIntent`）。https の投稿画面は iPhone でアプリに渡らず Web で開くため。
+- 動き（2026-12-06〜、オーナーの別サイトの仕様に合わせた）：JS が `body` に `has-motion` を付けたときだけ効く。
+  - 画面切り替え：`swap(fn)` が `document.startViewTransition` で囲む（古い画面 0.16秒で消え、新しい画面 0.3秒で下から6px）。非対応ブラウザはそのまま切り替わる。入れ子にしない。会話の1行ごとと集計の更新（`refresh`）には使わない。`.game-toolbar` は `view-transition-name:toolbar` で動かさない。
+  - ボタン（`.btn` `.tag` `.bcard` `.choice` `.gear`）：押している間 `scale:.97`（既存の transform と重ねるため `scale` プロパティ）。押した位置から波紋（`.ripple-box` の中の `.ripple`、0.6秒、`currentColor`、終わったら消す）。`:focus-visible` は 2px の枠線。
+  - 議題一覧：画面に入ったとき（`.board-grid.enter`）だけ、最初の12枚を 35ms ずつずらして 0.32秒で下から6px。
+  - 動きを減らす（端末設定かオプション）：ずらさずフェードだけ、波紋は 0.25秒。
 - 音の仕組み：BGM の `Audio` 要素を `createMediaElementSource` で Web Audio に通し、音量は `GainNode`（iOS は `audio.volume` が効かないため）。効果音は同じ `AudioContext` の `seGain` へ。
 - サマリーページの「もう一度見る」：投票ずみの議題の掛け合いをもう一度流し、最後は投票ではなく結果へ戻る。
 - オプション：文字サイズ、BGMの音量（`settings.bgm` 0〜100、0 で止まる。実際の音量は最大でも半分）、効果音の音量（`settings.se`、動かすと「ポン」が鳴る）、動きを減らす、キャラクター（神楽すずのメガネ・イオリンのキノコ）。キャラクターの2つは見た目はオンオフだが、オフにすると元に戻り「はずせません」と出る（わざとそういう仕様）。
