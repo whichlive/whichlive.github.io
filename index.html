@@ -154,12 +154,73 @@ body{background-color:#0c1029;background-image:radial-gradient(ellipse at 20% 15
 .stage.tt .dialogue-stack{display:none}
 @media(min-width:900px){.panel,.panel:empty{min-height:208px}}
 @media(max-width:600px){.dialogue-stack{padding:18px 8px 8px;gap:18px}.dialogue-stack .speaker-card{padding:20px 12px 12px}}
+/* 議題一覧：舞台いっぱいに札を並べる（札が多いときは舞台が縦にのびる） */
+.board{display:none}
+.stage.tp .pic{overflow:visible}
+.stage.tp .who,.stage.tp .dialogue-stack{display:none}
+.stage.tp .board{display:block;position:relative;z-index:2;padding:clamp(60px,7cqi,84px) clamp(14px,3cqi,40px) clamp(16px,3cqi,36px)}
+.board-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:clamp(10px,1.6cqi,20px)}
+.board-head h2{margin:0;font:400 clamp(20px,2.6cqi,34px)/1.3 "Mochiy Pop One",sans-serif;color:#fff}
+.board-count{font-weight:700;font-size:clamp(13px,1.3cqi,16px);color:#fff;background:#ffffff1f;border-radius:99px;padding:4px 12px}
+.board-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(150px,20cqi,230px),1fr));gap:clamp(10px,1.4cqi,18px)}
+.bcard{position:relative;display:flex;flex-direction:column;justify-content:center;gap:4px;min-height:clamp(84px,10cqi,120px);padding:14px 16px 14px 24px;border:0;border-radius:10px;background:#fffdf8;color:#2a2152;text-align:left;cursor:pointer;box-shadow:0 4px 0 #0003;transition:transform .15s,box-shadow .15s;overflow:hidden}
+.bcard::before{content:"";position:absolute;left:0;top:0;bottom:0;width:10px;background:var(--c)}
+.bcard b{font:400 clamp(17px,1.9cqi,24px)/1.35 "Mochiy Pop One",sans-serif}
+.bcard small{font-size:13px;color:#6b6289}
+.bcard:hover:not(:disabled),.bcard:focus-visible{transform:translate(2px,-2px);box-shadow:6px 6px 0 var(--c);outline:none}
+.bcard:disabled{background:#ffffff26;color:#ffffffb3;cursor:default;box-shadow:none}
+.bcard:disabled small{color:#ffffff99}
+.bcard.voted{background:#e9e6f2;padding-right:84px}
+.bcard .stamp{position:absolute;right:10px;top:10px;padding:3px 10px;border:2px solid var(--chieri);border-radius:6px;color:var(--chieri);font:700 13px/1.3 "Zen Kaku Gothic New",sans-serif;transform:rotate(8deg);background:#fff}
+@media(max-width:600px){.board-grid{grid-template-columns:1fr 1fr}.bcard{min-height:78px;padding:12px 12px 12px 20px}.bcard .stamp{position:static;align-self:flex-start;transform:none;margin-top:4px}.bcard.voted{padding-right:12px}}
+:root[data-reduce-motion=true] .bcard{transition:none}
+
+/* 結果画面：時刻・推移・投稿 */
+.res-time{margin:0 0 8px;font-weight:700;color:var(--ink)}
+.trend{margin-top:16px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--bg2)}
+.trend:empty{display:none}
+.trend h3{margin:0 0 6px;font-size:16px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--ink)}
+.legend span,.trend-tip span{display:inline-flex;align-items:center;gap:6px}
+.legend i,.trend-tip i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.trend-svg{display:block;width:100%;max-width:760px;height:auto;margin-top:6px}
+.trend-svg .grid{stroke:#ffffff1f;stroke-width:1}
+.trend-svg .ax{fill:var(--mute);font-size:12px}
+.trend-svg .ln{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.trend-svg .dot{stroke:var(--bg2);stroke-width:2}
+.trend-svg .lb{fill:var(--ink);font-size:13px;font-weight:700}
+.trend-svg .hit{fill:transparent}
+.trend-svg .cross{stroke:#ffffff66;stroke-width:1}
+.trend details{margin-top:6px;font-size:14px}.trend summary{cursor:pointer;color:var(--mute)}
+.trend table{border-collapse:collapse;margin-top:6px}.trend th,.trend td{padding:4px 10px;border-bottom:1px solid var(--line);text-align:left;font-weight:400}
+.trend-note{margin:6px 0 0;font-size:12px;color:var(--mute)}
+.trend-tip{position:fixed;z-index:50;pointer-events:none;display:grid;gap:2px;padding:8px 10px;border-radius:8px;background:#fff;color:#302b45;font-size:13px;box-shadow:0 6px 20px #0006}
+.trend-tip[hidden]{display:none}
+.res-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.btn.share-x{background:#111;color:#fff;border:1px solid #fff6}
+.btn.share-bs{background:#1185fe;color:#fff}
+.share-dialog{width:min(620px,calc(100% - 32px))}
+.share-dialog h2{margin-bottom:14px}
+#share-preview{display:block;width:100%;aspect-ratio:1200/630;border-radius:10px;background:#0003}
+.share-msg{min-height:1.7em;font-size:14px;margin:10px 0}
+.share-btns{display:flex;flex-wrap:wrap;gap:10px}
+.share-btns .btn{display:inline-flex;align-items:center;justify-content:center;width:auto;margin-top:0;text-decoration:none}
+.share-btns .btn[hidden]{display:none}
+.share-note{font-size:12px;color:var(--mute);margin:12px 0 0}
+.share-dialog form .btn{margin-top:14px}
+
+/* オプション：キャラクターの設定（オフにはできない） */
+.option-chars{margin:20px 0 0}
+.lock-msg{display:block;min-height:1.4em;margin:-4px 0 6px 30px;color:#ffcf8a;font-size:13px}
+.option-check.nope{animation:nope .45s}
+@keyframes nope{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+:root[data-reduce-motion=true] .option-check.nope{animation:none}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="stage" id="stage">
-    <div class="pic"><div class="game-toolbar"><img draggable="false" class="brand-logo" src="img/title/logo-inline.webp" alt="どっちライブ！"><div class="header-actions"><button class="gear" id="game-menu-open" aria-label="ゲームメニュー" aria-haspopup="dialog" aria-controls="game-menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m19.4 13 .1-1-.1-1 2-1.5-2-3.5-2.3.9a8 8 0 0 0-1.7-1L15 3h-4l-.4 2.9a8 8 0 0 0-1.7 1L6.6 6l-2 3.5L6.6 11l-.1 1 .1 1-2 1.5 2 3.5 2.3-.9a8 8 0 0 0 1.7 1L11 21h4l.4-2.9a8 8 0 0 0 1.7-1l2.3.9 2-3.5ZM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></svg></button></div></div><svg id="art" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><img draggable="false" class="who L" id="whoL" alt=""><img draggable="false" class="who R" id="whoR" alt=""><nav class="tmenu" aria-label="タイトルメニュー"><button class="tag" id="t-new" style="--c:var(--chieri)">はじめから</button><button class="tag" id="t-cont" style="--c:var(--suzu)">つづきから</button><button class="tag" id="t-options" style="--c:var(--pino)" aria-haspopup="dialog" aria-controls="options">オプション</button></nav></div>
+    <div class="pic"><div class="game-toolbar"><img draggable="false" class="brand-logo" src="img/title/logo-inline.webp" alt="どっちライブ！"><div class="header-actions"><button class="gear" id="game-menu-open" aria-label="ゲームメニュー" aria-haspopup="dialog" aria-controls="game-menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m19.4 13 .1-1-.1-1 2-1.5-2-3.5-2.3.9a8 8 0 0 0-1.7-1L15 3h-4l-.4 2.9a8 8 0 0 0-1.7 1L6.6 6l-2 3.5L6.6 11l-.1 1 .1 1-2 1.5 2 3.5 2.3-.9a8 8 0 0 0 1.7 1L11 21h4l.4-2.9a8 8 0 0 0 1.7-1l2.3.9 2-3.5ZM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></svg></button></div></div><svg id="art" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><img draggable="false" class="who L" id="whoL" alt=""><img draggable="false" class="who R" id="whoR" alt=""><nav class="tmenu" aria-label="タイトルメニュー"><button class="tag" id="t-new" style="--c:var(--chieri)">どんなゲーム？</button><button class="tag" id="t-cont" style="--c:var(--suzu)">いくぜ いくぜ いくぜ！</button><button class="tag" id="t-options" style="--c:var(--pino)" aria-haspopup="dialog" aria-controls="options">オプション</button></nav><div class="board" id="board"></div></div>
     <div class="dialogue-stack" id="tbox">
       <section class="tbox speaker-card" id="message-C" style="--nc:var(--chieri)" aria-label="ちえりのセリフ"><span class="name">ちえり</span><p id="text-C"></p></section>
       <section class="tbox speaker-card" id="message-S" style="--nc:var(--suzu)" aria-label="すずのセリフ"><span class="name">すず</span><p id="text-S"></p></section>
@@ -180,6 +241,12 @@ body{background-color:#0c1029;background-image:radial-gradient(ellipse at 20% 15
     <label><input type="radio" name="text-size" value="large" id="text-large">大きい</label>
   </div></fieldset>
   <label class="option-check"><input type="checkbox" id="reduce-motion">動きを減らす</label>
+  <fieldset class="option-chars"><legend>キャラクター</legend>
+    <label class="option-check"><input type="checkbox" id="opt-glasses" checked data-lock="すずのメガネは、はずせません。">すずのメガネ</label>
+    <small class="lock-msg" aria-live="polite"></small>
+    <label class="option-check"><input type="checkbox" id="opt-kinoko" checked data-lock="イオリのキノコは、はずせません。">イオリのキノコ</label>
+    <small class="lock-msg" aria-live="polite"></small>
+  </fieldset>
   <form method="dialog"><button class="btn" autofocus>閉じる</button></form>
 </dialog>
 <dialog class="options game-menu" id="game-menu" aria-labelledby="game-menu-title">
@@ -195,6 +262,20 @@ body{background-color:#0c1029;background-image:radial-gradient(ellipse at 20% 15
     <button class="btn ghost" value="cancel" autofocus>キャンセル</button>
   </form>
 </dialog>
+<dialog class="options share-dialog" id="share-dialog" aria-labelledby="share-title">
+  <h2 id="share-title">投稿する</h2>
+  <img id="share-preview" alt="議題の画像">
+  <p class="share-msg" id="share-msg" aria-live="polite"></p>
+  <div class="share-btns">
+    <button class="btn" id="share-go">投稿画面を開く</button>
+    <button class="btn ghost" id="share-native" hidden>画像つきで共有</button>
+    <button class="btn ghost" id="share-copy">画像をコピー</button>
+    <a class="btn ghost" id="share-save" download="dotchilive.png">画像を保存</a>
+  </div>
+  <p class="share-note">画像と投稿文には、議題だけが入ります。あなたの選択と結果は入りません。</p>
+  <form method="dialog"><button class="btn ghost">閉じる</button></form>
+</dialog>
+<div class="trend-tip" id="trend-tip" hidden></div>
 <script type="module">
 {
 // ==== 登場人物 ====
@@ -204,14 +285,15 @@ const CH={
   S:{name:'すず',dir:'suzu',side:'R',color:'#1fc08e',faces:['base','niko','talk','surprise','doya','trouble','oowarai']}
 };
 
-// ==== はじめから（イントロダクション）====
+// ==== どんなゲーム？（遊び方の説明。終わったらタイトルに戻る）====
 // 1行 = [話す人, 表情, セリフ, 絵（省略なら前の絵のまま）]
 const INTRO=[
- ['C','wave_niko','ようこそ！ ここは、ふたつの答えから好きなほうを選ぶ「どっちライブ！」だよ。','lobby'],
- ['S','niko','選んだら、ほかのみんながどっちを選んだのかも、すぐに見られるんだ。'],
- ['C','talk','名前もアカウントもいらないよ。ひとつの議題につき1回だけ選べるから、よく考えてね。'],
- ['S','doya','選ぶ前に、わたしたちがちょっと役に立つ話もするからね。'],
- ['C','niko','それじゃあ、議題をえらぼう！']
+ ['C','wave_niko','ようこそ！ ここは「どっちライブ！」。ふたつの答えから、好きなほうを選ぶゲームだよ。','lobby'],
+ ['S','niko','議題を選ぶと、わたしたちがちょっと役に立つ話をしてから、最後に「どっち？」って聞くんだ。'],
+ ['C','talk','選んだら、みんながどっちを選んだのかを、時間ごとの移り変わりといっしょに見られるよ。'],
+ ['S','doya','名前もアカウントもいらないよ。ひとつの議題につき1回だけだから、よく考えてね。'],
+ ['C','point_doya','投票したら、XやBlueskyで「この議題に投票したよ」って広めてね。どっちを選んだかは、ひみつのままだよ。'],
+ ['S','niko','準備ができたら、タイトルの「いくぜ いくぜ いくぜ！」から始めよう！']
 ];
 
 // ==== 議題 ====
@@ -240,7 +322,15 @@ const TOPICS=[
   ],
   q:{id:'s15',text:'ちえりは、犬と猫どっちが好きそう？',opts:[{id:'a',label:'犬が好きそう'},{id:'b',label:'猫が好きそう'}]},
   after:['C','wave_oowarai','みんなの予想はこんな感じ！ 答えは……わたしだけのひみつ。']},
- {key:'season',title:'夏と冬',sub:'準備中',ready:false,lines:[],q:{id:'s20',text:'',opts:[]}}
+ // 以下は準備中（議題一覧に並べるだけ）。中身を作るときに新しい q.id を割り当てる（夏と冬は s20 を予約ずみ）
+ {key:'season',title:'夏と冬',sub:'準備中',ready:false,lines:[],q:{id:'s20',text:'',opts:[]}},
+ {key:'morning',title:'朝と夜',sub:'準備中',ready:false,lines:[]},
+ {key:'seamount',title:'山と海',sub:'準備中',ready:false,lines:[]},
+ {key:'ricebread',title:'ごはんとパン',sub:'準備中',ready:false,lines:[]},
+ {key:'coffeetea',title:'コーヒーと紅茶',sub:'準備中',ready:false,lines:[]},
+ {key:'movie',title:'映画館とおうち',sub:'準備中',ready:false,lines:[]},
+ {key:'call',title:'電話とメッセージ',sub:'準備中',ready:false,lines:[]},
+ {key:'sweet',title:'甘いものとしょっぱいもの',sub:'準備中',ready:false,lines:[]}
 ];
 const QS=TOPICS.filter(t=>t.ready).map(t=>t.q);
 const COL={a:'var(--a)',b:'var(--b)'};
@@ -264,14 +354,27 @@ function applySettings(){
   $('reduce-motion').checked=settings.reduceMotion;
 }
 applySettings();
+// キャラクターの設定：オンオフの見た目はあるが、オフにはできない（押すと元に戻る）
+function lockBack(el){
+  if(el.checked)return;
+  const label=el.closest('label'),msg=label.nextElementSibling;
+  setTimeout(()=>{
+    el.checked=true;label.classList.remove('nope');void label.offsetWidth;label.classList.add('nope');
+    if(msg?.classList.contains('lock-msg'))msg.textContent=el.dataset.lock;
+  },220);
+}
 optionsDialog.addEventListener('change',e=>{
+  if(e.target.dataset.lock){lockBack(e.target);return}
   if(e.target.name==='text-size'&&(e.target.value==='normal'||e.target.value==='large'))settings.textSize=e.target.value;
   else if(e.target.id==='reduce-motion')settings.reduceMotion=e.target.checked;
   applySettings();
   try{localStorage.setItem(settingsKey,JSON.stringify(settings))}catch{}
 });
 function showOptions(opener){optionsOpener=opener;if(!optionsDialog.open)optionsDialog.showModal()}
-optionsDialog.addEventListener('close',()=>{if(optionsOpener?.isConnected)optionsOpener.focus()});
+optionsDialog.addEventListener('close',()=>{
+  for(const m of optionsDialog.querySelectorAll('.lock-msg'))m.textContent='';
+  if(optionsOpener?.isConnected)optionsOpener.focus();
+});
 const gameMenu=$('game-menu'),returnDialog=$('return-dialog');
 function returnToTitle(){
   if(gameMenu.open)gameMenu.close();
@@ -290,7 +393,7 @@ gameMenu.addEventListener('click',e=>{
 });
 
 let mode='title', topic=null, script=null, li=0, after=null, artNow='';
-let mine={}, uncounted={}, counts={};
+let mine={}, uncounted={}, counts={}, countsAt=null, hist={}, histAt={};
 let fb=null, uid=null, state='loading', busy=false;
 
 // ==== 一枚絵（SVG 800x450）====
@@ -334,6 +437,7 @@ function ROOM(diagram=''){
 const ART={
  title:()=>TITLE(),
  lobby:()=>ROOM(),
+ board:()=>`<image href="img/title/bg.webp" width="800" height="450" preserveAspectRatio="xMidYMid slice"/><rect width="800" height="450" fill="#140f33" opacity=".74"/>`,
  dogcat:()=>ROOM(dog(270,360,2.5,'#da8f36')+cat(540,360,2.5,'#36a599')),
  chart:()=>ROOM(`<g font-family="Zen Kaku Gothic New,sans-serif" font-weight="700" text-anchor="middle">
   <rect x="205" y="${380-885*.3}" width="150" height="${885*.3}" rx="8" fill="#42b5a7"/><rect x="445" y="${380-682*.3}" width="150" height="${682*.3}" rx="8" fill="#edaf58"/>
@@ -367,10 +471,33 @@ function tally(snap){
 }
 async function save(sid,oid){
   if(!fb||!uid){uncounted[sid]=true;return}
-  const {db,f}=fb,b=f.writeBatch(db);
-  b.set(f.doc(db,'votes',uid),{c:{[sid]:oid},t:f.serverTimestamp()},{merge:true});
-  b.set(f.doc(db,'tally',sid),{[oid]:f.increment(1)},{merge:true});
-  try{await b.commit()}catch(e){uncounted[sid]=true;console.warn(e);refresh()}
+  const {db,f}=fb,hour=Math.floor(Date.now()/3600000);
+  const commit=withHist=>{
+    const b=f.writeBatch(db);
+    b.set(f.doc(db,'votes',uid),{c:{[sid]:oid},t:f.serverTimestamp()},{merge:true});
+    b.set(f.doc(db,'tally',sid),{[oid]:f.increment(1)},{merge:true});
+    if(withHist)b.set(f.doc(db,'hist',`${sid}_${hour}`),{[oid]:f.increment(1)},{merge:true});
+    return b.commit();
+  };
+  try{await commit(true)}
+  catch(e){
+    try{await commit(false);console.warn('hist は記録できなかった（ルール未反映？）',e)}
+    catch(e2){uncounted[sid]=true;console.warn(e2);refresh();return}
+  }
+  histAt[sid]=0;loadHist(sid);
+}
+// 1時間ごとの記録：文書 ID は「場面ID_1970年からの時間数」、中身は {選択肢: 票数}
+async function loadHist(sid){
+  if(!fb||Date.now()-(histAt[sid]||0)<30000)return;
+  histAt[sid]=Date.now();
+  const {db,f}=fb;
+  try{
+    const snap=await f.getDocs(f.query(f.collection(db,'hist'),f.where(f.documentId(),'>=',sid+'_'),f.where(f.documentId(),'<=',sid+'_~')));
+    const rows=[];
+    snap.forEach(d=>{const h=Number(d.id.slice(sid.length+1)),v=d.data()||{};if(Number.isInteger(h))rows.push({h,v})});
+    hist[sid]=rows.sort((a,b)=>a.h-b.h);
+  }catch(e){console.warn(e);hist[sid]=hist[sid]||[]}
+  if(mode==='result'&&topic?.q.id===sid)renderTrend();
 }
 
 // ==== 表示 ====
@@ -385,6 +512,7 @@ function status(){
 function nav(html){$('nav').innerHTML=html}
 function panel(html){$('panel').innerHTML=html}
 function art(name){if(name&&name!==artNow){artNow=name;$('art').innerHTML=ART[name]();$('stage').classList.toggle('tt',name==='title')}}
+function boardMode(on){$('stage').classList.toggle('tp',on);if(!on)$('board').innerHTML=''}
 // 立ち絵：話す人を明るく、もう一人を暗く。face を省いた人は前の表情のまま
 function cast(speaker,face){
   for(const k in CH){
@@ -403,21 +531,25 @@ function say(who,text){
 }
 
 function showTitle(){
-  mode='title';topic=null;art('title');cast(null);
+  mode='title';topic=null;boardMode(false);art('title');cast(null);
   $('tbox').classList.remove('talk');
   say(null,'ふたつの答えから、好きなほうを選ぶ。みんなの答えも、すぐにわかる。');
-  panel(`<div class="menu mob"><button class="btn" id="b-new">はじめから</button><button class="btn ghost" id="b-cont">つづきから（議題をえらぶ）</button><button class="btn ghost" id="b-options" aria-haspopup="dialog" aria-controls="options">オプション</button></div>`);
+  panel(`<div class="menu mob"><button class="btn" id="b-new">どんなゲーム？</button><button class="btn ghost" id="b-cont">いくぜ いくぜ いくぜ！</button><button class="btn ghost" id="b-options" aria-haspopup="dialog" aria-controls="options">オプション</button></div>`);
   nav('');
 }
+// 議題一覧：舞台いっぱいに札を並べる。投票ずみは印をつける
+const CARD_COLORS=['var(--chieri)','var(--suzu)','var(--pino)','var(--meme)','var(--iori)'];
 function showTopics(){
-  mode='topics';topic=null;resetDialogue();art('lobby');cast('C','niko');
-  $('tbox').classList.remove('talk');
-  say('C','どの議題にする？');
-  panel(`<div class="topics">${TOPICS.map((t,i)=>`<button class="topic" data-t="${i}"${t.ready?'':' disabled'}><b>${esc(t.title)}</b><small>${esc(t.sub)}${t.ready&&mine[t.q.id]?' ・ <span class="done">回答ずみ</span>':''}</small></button>`).join('')}</div>`);
-  nav('');
+  mode='topics';topic=null;resetDialogue();art('board');cast(null);
+  $('tbox').classList.remove('talk');boardMode(true);
+  const done=QS.filter(q=>mine[q.id]).length;
+  $('board').innerHTML=`<div class="board-head"><h2>議題をえらんでね</h2><span class="board-count">投票ずみ ${done} / ${QS.length}</span></div>
+   <div class="board-grid">${TOPICS.map((t,i)=>{const v=t.ready&&mine[t.q.id];
+     return `<button class="bcard${v?' voted':''}" data-t="${i}"${t.ready?'':' disabled'} style="--c:${CARD_COLORS[i%CARD_COLORS.length]}"><b>${esc(t.title)}</b><small>${esc(t.ready?t.sub:'準備中')}</small>${v?'<span class="stamp">投票ずみ</span>':''}</button>`}).join('')}</div>`;
+  panel('');nav('');
 }
 function talk(lines,done){
-  mode='talk';script=lines;li=0;after=done;resetDialogue();
+  mode='talk';script=lines;li=0;after=done;resetDialogue();boardMode(false);
   $('tbox').classList.add('talk');panel('');nav('');
   line();
 }
@@ -429,7 +561,9 @@ function line(){
 }
 function advance(){if(mode!=='talk')return;li++;if(li<script.length)line();else{$('tbox').classList.remove('talk');after()}}
 function openTopic(t){
+  if(!t.ready)return;
   topic=t;
+  if(mine[t.q.id]){boardMode(false);art(lastArt(t));showResult();return}
   talk(t.lines,()=>mine[t.q.id]?showResult():showChoice());
 }
 function voteFrame(q,body){
@@ -440,8 +574,10 @@ function showChoice(){
   panel(voteFrame(q,q.opts.map((o,i)=>`<button class="choice" data-o="${o.id}" style="--c:${COL[o.id]||'var(--a)'}"><kbd>${i+1}</kbd><span>${esc(o.label)}</span></button>`).join('')));
   nav('');
 }
+function lastArt(t){return t.lines.reduce((a,l)=>l[3]||a,'lobby')}
+const fmtTime=d=>`${d.getMonth()+1}月${d.getDate()}日 ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;
 function showResult(){
-  mode='result';const q=topic.q,my=mine[q.id],c=counts[q.id]||{};
+  mode='result';boardMode(false);const q=topic.q,my=mine[q.id],c=counts[q.id]||{};
   const [w,f,tx]=topic.after;cast(w,f);say(w,tx);
   const live=hasData(),tot=q.opts.reduce((n,o)=>n+(c[o.id]||0),0);
   const body=q.opts.map(o=>{
@@ -451,19 +587,146 @@ function showResult(){
   let message='';
   if(live&&!tot)message='<p class="status vote-status">まだ集計された票がありません。</p>';
   if(uncounted[q.id])message+='<p class="status warn vote-status">あなたの選択はこの集計に入っていません（通信エラー）。</p>';
-  panel(voteFrame(q,body)+message);
+  const when=live&&countsAt?`<p class="res-time">${fmtTime(countsAt)} 時点の結果</p>`:'';
+  panel(when+voteFrame(q,body)+message+`<section class="trend fit-ignore" id="trend" aria-label="時間ごとの推移"></section>
+   <div class="res-actions fit-ignore"><button class="btn share-x" id="share-x">Xに投稿</button><button class="btn share-bs" id="share-bs">Blueskyに投稿</button><button class="btn ghost" id="b-topics">議題一覧にもどる</button></div>`);
   requestAnimationFrame(()=>requestAnimationFrame(()=>{for(const i of document.querySelectorAll('.bar i'))i.style.width=i.dataset.w+'%'}));
   nav('');
+  renderTrend();loadHist(q.id);
 }
+
+// ==== 時間ごとの推移（1時間ごとの累計で、各選択肢の割合を線で描く）====
+function trendPoints(q){
+  const rows=hist[q.id];if(!rows||!rows.length)return [];
+  const c=counts[q.id]||{},ids=q.opts.map(o=>o.id),cum={};
+  // hist を始める前の票（tally にはあるが hist にない分）は、最初の点に含める
+  for(const k of ids)cum[k]=Math.max(0,(c[k]||0)-rows.reduce((n,r)=>n+(r.v[k]||0),0));
+  return rows.map(r=>{
+    for(const k of ids)cum[k]+=Math.max(0,r.v[k]||0);
+    const tot=ids.reduce((n,k)=>n+cum[k],0);
+    return {h:r.h,tot,n:{...cum},p:Object.fromEntries(ids.map(k=>[k,tot?cum[k]/tot*100:0]))};
+  });
+}
+const hourLabel=h=>{const d=new Date((h+1)*3600000);return `${d.getMonth()+1}/${d.getDate()} ${d.getHours()}時`};
+function renderTrend(){
+  const el=$('trend');if(!el||!topic)return;
+  const q=topic.q;
+  if(!hasData()){el.innerHTML='';return}
+  const pts=trendPoints(q);
+  if(!pts.length){el.innerHTML=`<h3>時間ごとの推移</h3><p class="status">${hist[q.id]?'まだ記録がありません。これからの投票で、1時間ごとの移り変わりがここに出ます。':'読み込み中…'}</p>`;return}
+  const W=Math.round(Math.min(760,Math.max(300,(el.clientWidth||640)-34))),H=W<480?200:220,L=40,R=W<480?112:140,T=16,B=34,iw=W-L-R,ih=H-T-B;
+  const h0=pts[0].h,h1=pts[pts.length-1].h,span=Math.max(1,h1-h0);
+  const X=h=>pts.length===1?L+iw/2:L+(h-h0)/span*iw,Y=p=>T+(100-p)/100*ih;
+  let g='';
+  for(const p of [0,50,100])g+=`<line x1="${L}" x2="${L+iw}" y1="${Y(p)}" y2="${Y(p)}" class="grid"/><text x="${L-8}" y="${Y(p)+4}" class="ax" text-anchor="end">${p}%</text>`;
+  const ticks=pts.length===1?[pts[0]]:[pts[0],pts[pts.length-1]];
+  for(const t of ticks)g+=`<text x="${X(t.h)}" y="${H-10}" class="ax" text-anchor="middle">${hourLabel(t.h)}</text>`;
+  const last=pts[pts.length-1],ends=q.opts.map(o=>({o,y:Y(last.p[o.id])}));
+  // 右端のラベルが重ならないよう、近すぎるときは離す
+  if(ends.length===2&&Math.abs(ends[0].y-ends[1].y)<18){const m=(ends[0].y+ends[1].y)/2,s=ends[0].y<=ends[1].y?-1:1;ends[0].y=m+s*9;ends[1].y=m-s*9}
+  for(const o of q.opts){
+    const d=pts.map((p,i)=>`${i?'L':'M'}${X(p.h).toFixed(1)} ${Y(p.p[o.id]).toFixed(1)}`).join(' ');
+    g+=`<path d="${d}" class="ln" style="stroke:${COL[o.id]}"/>`;
+    g+=pts.map(p=>`<circle cx="${X(p.h).toFixed(1)}" cy="${Y(p.p[o.id]).toFixed(1)}" r="4" class="dot" style="fill:${COL[o.id]}"/>`).join('');
+  }
+  for(const e of ends)g+=`<text x="${X(last.h)+10}" y="${e.y+4}" class="lb">${esc(e.o.label)} ${Math.round(last.p[e.o.id])}%</text>`;
+  // ホバー用の当たり判定（点ごとの縦の帯）
+  const half=pts.length===1?iw/2:iw/span/2;
+  g+=pts.map((p,i)=>`<rect x="${X(p.h)-half}" y="${T}" width="${half*2}" height="${ih}" class="hit" data-i="${i}"/>`).join('');
+  el.innerHTML=`<h3>時間ごとの推移</h3>
+   <div class="legend">${q.opts.map(o=>`<span><i style="background:${COL[o.id]}"></i>${esc(o.label)}</span>`).join('')}</div>
+   <svg viewBox="0 0 ${W} ${H}" class="trend-svg" role="img" aria-label="選択肢ごとの割合の推移">${g}<line class="cross" x1="0" x2="0" y1="${T}" y2="${T+ih}" visibility="hidden"/></svg>
+   <details><summary>表で見る</summary><table><thead><tr><th>時刻</th>${q.opts.map(o=>`<th>${esc(o.label)}</th>`).join('')}<th>合計</th></tr></thead>
+   <tbody>${pts.map(p=>`<tr><td>${hourLabel(p.h)}</td>${q.opts.map(o=>`<td>${Math.round(p.p[o.id])}%（${p.n[o.id]}人）</td>`).join('')}<td>${p.tot}人</td></tr>`).join('')}</tbody></table></details>
+   <p class="trend-note">各時刻までの合計で計算しています。1時間ごとに更新されます。</p>`;
+  const svg=el.querySelector('svg'),tip=$('trend-tip'),cross=svg.querySelector('.cross');
+  svg.addEventListener('pointermove',e=>{
+    const r=e.target.closest?.('.hit');if(!r){tip.hidden=true;cross.setAttribute('visibility','hidden');return}
+    const p=pts[+r.dataset.i],x=X(p.h);
+    cross.setAttribute('x1',x);cross.setAttribute('x2',x);cross.setAttribute('visibility','visible');
+    tip.innerHTML=`<b>${hourLabel(p.h)}まで</b>${q.opts.map(o=>`<span><i style="background:${COL[o.id]}"></i>${esc(o.label)} ${Math.round(p.p[o.id])}%（${p.n[o.id]}人）</span>`).join('')}`;
+    tip.hidden=false;
+    const tw=tip.offsetWidth;tip.style.left=Math.min(innerWidth-tw-8,e.clientX+14)+'px';tip.style.top=(e.clientY+14)+'px';
+  });
+  svg.addEventListener('pointerleave',()=>{tip.hidden=true;cross.setAttribute('visibility','hidden')});
+}
+
+// ==== 投稿（X・Bluesky）：議題だけの画像と文。自分の選択と結果は載せない ====
+const SITE='https://whichlive.github.io/';
+const shareText=t=>`「${t.q.text}」に投票しました！ あなたはどっち？ #どっちライブ`;
+const shareBlobs={};
+function loadImage(src){return new Promise((ok,ng)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ng;i.src=src})}
+function wrapText(x,text,max){const lines=[];let cur='';for(const ch of text){if(x.measureText(cur+ch).width>max&&cur){lines.push(cur);cur=ch}else cur+=ch}if(cur)lines.push(cur);return lines}
+async function makeShareImage(t){
+  try{await Promise.all([document.fonts.load('52px "Mochiy Pop One"'),document.fonts.load('700 26px "Zen Kaku Gothic New"')])}catch{}
+  const W=1200,H=630,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  const bg=x.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#1c1946');bg.addColorStop(1,'#2d2163');x.fillStyle=bg;x.fillRect(0,0,W,H);
+  [MC.chieri,MC.suzu,MC.pino,MC.meme,MC.iori].forEach((col,i)=>{x.fillStyle=col;x.beginPath();const a=W-300+i*56;x.moveTo(a,0);x.lineTo(a+30,0);x.lineTo(a-90,180);x.lineTo(a-120,180);x.closePath();x.fill()});
+  try{const logo=await loadImage('img/title/logo-inline.webp');x.drawImage(logo,56,40,330,110)}catch{}
+  const rr=(X,Y,w,h,r)=>{x.beginPath();x.roundRect(X,Y,w,h,r)};
+  x.fillStyle='#00000033';rr(64,196,1080,330,22);x.fill();
+  x.fillStyle='#f3edfc';rr(56,186,1080,330,22);x.fill();
+  x.fillStyle='#775a9b';x.font='700 26px "Zen Kaku Gothic New",sans-serif';x.fillText('議題：'+t.title,96,238);
+  x.fillStyle='#382857';x.font='52px "Mochiy Pop One","Zen Kaku Gothic New",sans-serif';
+  wrapText(x,t.q.text,1000).slice(0,2).forEach((l,i)=>x.fillText(l,96,312+i*70));
+  const [oa,ob]=t.q.opts;x.font='32px "Mochiy Pop One","Zen Kaku Gothic New",sans-serif';
+  const pill=(label,X,col)=>{const w=Math.min(440,x.measureText(label).width+64);x.fillStyle=col;rr(X,420,w,64,32);x.fill();x.fillStyle='#302b45';x.fillText(label,X+32,464);return w};
+  const w1=pill(oa.label,96,'#ffb347');x.fillStyle='#775a9b';x.fillText('VS',96+w1+24,464);pill(ob.label,96+w1+96,'#5cc8c0');
+  x.fillStyle='#f3ecdf';x.font='700 28px "Zen Kaku Gothic New",sans-serif';x.fillText('あなたはどっち？ → whichlive.github.io',64,590);
+  return new Promise(ok=>c.toBlob(ok,'image/png'));
+}
+function shareBlob(t){return shareBlobs[t.key]||(shareBlobs[t.key]=makeShareImage(t))}
+const shareDialog=$('share-dialog');let shareKind='x',shareUrl='';
+function intentUrl(kind,t){
+  const text=shareText(t);
+  return kind==='bs'?`https://bsky.app/intent/compose?text=${encodeURIComponent(text+'\n'+SITE)}`
+    :`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(SITE)}`;
+}
+function copyImage(){
+  const msg=$('share-msg');
+  if(!window.ClipboardItem||!navigator.clipboard?.write){msg.textContent='画像を保存して、投稿画面で添付してください。';return}
+  navigator.clipboard.write([new ClipboardItem({'image/png':shareBlob(topic)})])
+    .then(()=>{msg.textContent='画像をコピーしました。投稿画面を開いて、貼り付け（Ctrl+V など）てください。'},
+          ()=>{msg.textContent='画像をコピーできませんでした。「画像を保存」から保存して、投稿画面で添付してください。'});
+}
+function openShare(kind){
+  shareKind=kind;const t=topic;
+  $('share-go').textContent=kind==='bs'?'Blueskyの投稿画面を開く':'Xの投稿画面を開く';
+  $('share-msg').textContent='画像を用意しています…';
+  if(!shareDialog.open)shareDialog.showModal();
+  const touch=matchMedia('(pointer:coarse)').matches;
+  $('share-native').hidden=true;
+  shareBlob(t).then(b=>{
+    if(shareUrl)URL.revokeObjectURL(shareUrl);shareUrl=URL.createObjectURL(b);
+    $('share-preview').src=shareUrl;$('share-save').href=shareUrl;
+    const file=new File([b],'dotchilive.png',{type:'image/png'});
+    if(touch&&navigator.canShare?.({files:[file]})){$('share-native').hidden=false;$('share-msg').textContent='「画像つきで共有」から X や Bluesky を選べます。'}
+    else if(touch)$('share-msg').textContent='「画像を保存」してから投稿画面を開き、画像を添付してください。';
+  },()=>{$('share-msg').textContent='画像を作れませんでした。投稿画面だけ開けます。'});
+  if(!touch)copyImage();
+}
+shareDialog.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b||!topic)return;
+  if(b.id==='share-go')window.open(intentUrl(shareKind,topic),'_blank','noopener');
+  else if(b.id==='share-copy')copyImage();
+  else if(b.id==='share-native'){
+    const blob=await shareBlob(topic),file=new File([blob],'dotchilive.png',{type:'image/png'});
+    try{await navigator.share({files:[file],text:shareText(topic)+'\n'+SITE})}catch(err){if(err.name!=='AbortError')$('share-msg').textContent='共有できませんでした。「投稿画面を開く」を使ってください。'}
+  }
+});
 function choose(oid){
   const q=topic&&topic.q;if(mode!=='choice'||busy||!q||mine[q.id]||!q.opts.some(o=>o.id===oid))return;
   mine[q.id]=oid;showResult();
   busy=true;save(q.id,oid).finally(()=>{busy=false});
 }
-function refresh(){status();if(mode==='result')showResult();else if(mode==='topics')showTopics()}
+function refresh(){
+  status();
+  if(mode==='result'){if(!shareDialog.open)showResult()}
+  else if(mode==='topics')showTopics();
+}
 
 document.addEventListener('click',e=>{
-  if(optionsDialog.open||gameMenu.open||returnDialog.open||e.target.closest('#options,#game-menu,#return-dialog'))return;
+  if(optionsDialog.open||gameMenu.open||returnDialog.open||shareDialog.open||e.target.closest('dialog'))return;
   if(e.target.closest('.game-toolbar')&&!e.target.closest('button'))return;
   const b=e.target.closest('button');
   if(!b){if(mode==='talk'&&e.target.closest('#tbox,.pic'))advance();return}
@@ -471,14 +734,16 @@ document.addEventListener('click',e=>{
   else if(b.id==='t-options'||b.id==='b-options')showOptions(b);
   else if(b.dataset.o)choose(b.dataset.o);
   else if(b.dataset.t)openTopic(TOPICS[+b.dataset.t]);
-  else if(b.id==='b-new'||b.id==='t-new'){topic=null;talk(INTRO,showTopics)}
-  else if(b.id==='b-cont'||b.id==='t-cont')showTopics();
+  else if(b.id==='b-new'||b.id==='t-new'){topic=null;talk(INTRO,showTitle)}
+  else if(b.id==='b-cont'||b.id==='t-cont'||b.id==='b-topics')showTopics();
+  else if(b.id==='share-x')openShare('x');
+  else if(b.id==='share-bs')openShare('bs');
   else if(b.id==='b-title')returnToTitle();
 });
 document.addEventListener('dragstart',e=>{if(e.target.closest('.stage'))e.preventDefault()});
 document.addEventListener('selectstart',e=>{if(e.target.closest('.stage,.panel'))e.preventDefault()});
 document.addEventListener('keydown',e=>{
-  if(optionsDialog.open||gameMenu.open||returnDialog.open)return;
+  if(optionsDialog.open||gameMenu.open||returnDialog.open||shareDialog.open)return;
   if(mode==='choice'&&(e.key==='1'||e.key==='2')){const o=topic.q.opts[+e.key-1];if(o)choose(o.id)}
   else if(mode==='talk'&&(e.key==='Enter'||e.key===' ')&&!(e.target instanceof HTMLButtonElement)){e.preventDefault();advance()}
 });
@@ -501,7 +766,7 @@ function fitGameToWindow(){
     const probe=document.createElement('div');probe.className='tbox';
     probe.style.cssText='position:fixed;left:-10000px;top:0;visibility:hidden;margin:0;min-height:0;padding:20px 20px 14px;width:'+messageWidth+'px';
     const paragraph=document.createElement('p');probe.append(paragraph);document.body.append(probe);
-    const lines=[...INTRO.map(l=>l[2]),...TOPICS.flatMap(t=>[...t.lines.map(l=>l[2]),t.after?.[2]||''])];
+    const lines=[...INTRO.map(l=>l[2]),...TOPICS.flatMap(t=>[...(t.lines||[]).map(l=>l[2]),t.after?.[2]||''])];
     let height=92;
     for(const text of lines){paragraph.textContent=text;height=Math.max(height,Math.ceil(probe.getBoundingClientRect().height)+4)}
     probe.remove();gameWrap.style.setProperty('--speaker-height',height+'px');
@@ -509,7 +774,8 @@ function fitGameToWindow(){
   }
   const messageHeight=parseFloat(gameWrap.style.getPropertyValue('--message-height'))||234;
   const hiddenMessageReserve=$('tbox').getBoundingClientRect().height===0?messageHeight:0;
-  const outside=gameWrap.getBoundingClientRect().height-gamePicture.getBoundingClientRect().height+hiddenMessageReserve;
+  const ignored=[...document.querySelectorAll('.fit-ignore')].reduce((n,el)=>n+el.getBoundingClientRect().height+16,0);
+  const outside=gameWrap.getBoundingClientRect().height-gamePicture.getBoundingClientRect().height+hiddenMessageReserve-ignored;
   const width=Math.min(1600,Math.max(640,Math.floor((window.innerHeight-outside-10)*16/9+2)));
   const value=width+'px';
   if(gameWrap.style.getPropertyValue('--game-max-width')!==value)gameWrap.style.setProperty('--game-max-width',value);
@@ -533,7 +799,7 @@ queueGameFit();
       if(c&&typeof c==='object')for(const q of QS){const v=c[q.id];if(typeof v==='string'&&q.opts.some(o=>o.id===v)&&!mine[q.id])mine[q.id]=v}
     }catch(e){}
     f.onSnapshot(f.collection(db,'tally'),snap=>{
-      tally(snap);clearTimeout(timer);state='live';
+      tally(snap);countsAt=new Date();clearTimeout(timer);state='live';
       if(mode==='choice'&&topic&&mine[topic.q.id])mode='result';
       refresh();
     },e=>{clearTimeout(timer);state='err';console.warn(e);refresh()});

@@ -23,6 +23,22 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // 1時間ごとの記録（時間ごとの推移のグラフ用）：誰でも読める。
+    // 文書 ID は「場面ID_1970年からの時間数」。書き込みは tally と同じ条件で、今の時刻（前後1〜2時間の幅）の文書だけ
+    match /hist/{id} {
+      allow read: if true;
+      allow create, update: if request.auth != null
+        && id.matches('^s[0-9]{1,3}_[0-9]{6,7}$')
+        && validHour(int(id.split('_')[1]))
+        && validTally(id.split('_')[0]);
+      allow delete: if false;
+    }
+
+    function validHour(h) {
+      let now = request.time.toMillis();
+      return h * 3600000 <= now + 3600000 && h * 3600000 >= now - 7200000;
+    }
+
     function validTally(scene) {
       let votePath = /databases/$(database)/documents/votes/$(request.auth.uid);
       let before = resource == null ? {} : resource.data;
