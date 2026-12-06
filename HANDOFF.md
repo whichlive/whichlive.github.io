@@ -62,7 +62,7 @@
   - 結果はサマリーページ（2026-12-06〜）：投票すると会話は消え、舞台いっぱい（`#board`、舞台に `tp rs` クラス）に「結果」「○月○日 H:MM 時点」、割合、時間ごとの推移（各時刻までの合計での割合を折れ線で描く `renderTrend`。ホバーで値、「表で見る」で表）、「Tweet」「Bluesky」「もどる」。投稿画面の文言は単語だけ（画像共有・画像コピー・画像保存）。
   - 投稿：議題だけの画像（1200×630、canvas で作る `makeShareImage`）と投稿文「「問い」に投票しました！…#どっちライブ」。**自分の選択と結果は画像にも文にも入れない**（結果はページで見てもらうため）。パソコンは画像を自動でクリップボードにコピーして投稿画面（X は `x.com/intent/post`、Bluesky は `bsky.app/intent/compose`）を開く。スマホで画像の共有ができるときは「画像つきで共有」（Web Share）。どちらも「画像を保存」がある。
 - BGM：`audio/bgm.m4a`（元は WAV。60秒で切ってフェードを付け、AAC 128kbps に変換）。ブラウザは操作前の自動再生を止めるので、最初の `click`・`touchend`・`keydown`（capture）で `audioInit()` して流す。`pointerdown` はタッチでは「ユーザー操作」と見なされず再生が拒否される（音量を動かすまで鳴らなかった不具合の原因）。ループ。OP 動画の間とタブが裏にあるときは止める。
-- 最初の画面（2026-12-06〜）：読み込み直後は舞台に「タップしてスタート」（`#start-gate`、`body.gated` でタイトルのメニューを隠す）。ブラウザは触る前に音を出せないため、ひと押ししてからタイトルの BGM を流す。iPhone のマナースイッチで Web Audio が消えないよう `navigator.audioSession.type='playback'`。
+- 起動画面（2026-12-06〜）：開くとまず全画面の `#boot`（ロゴ・読み込みのバー・「非公式のパロディ企画」の注記）。シナリオ・フォント・ロゴ・背景・タイトルの立ち絵を読み込むあいだバーが伸び（最長8秒で打ち切り、最短1.2秒は見せる）、そろうと「タップしてスタート」。押すか Enter で消え（0.4秒フェード）、タイトルと BGM が始まる（ブラウザは触る前に音を出せないため、ここで一度押してもらう）。`body.booting` の間は BGM を止める。JS が動かないときは `<noscript>` で隠し、本体が読み込めないときは12秒で外す保険がある。iPhone のマナースイッチで Web Audio が消えないよう `navigator.audioSession.type='playback'`。
 - Bluesky の投稿（2026-12-06〜）：スマホ（`pointer:coarse`）は `bluesky://intent/compose?text=…` でアプリを開き、1.6秒たっても画面が残っていれば（アプリなし）Web の `bsky.app/intent/compose` へ（`openIntent`）。https の投稿画面は iPhone でアプリに渡らず Web で開くため。
 - 動き（2026-12-06〜、オーナーの別サイトの仕様に合わせた）：JS が `body` に `has-motion` を付けたときだけ効く。
   - 画面切り替え：`swap(fn)` が `document.startViewTransition` で囲む（古い画面 0.16秒で消え、新しい画面 0.3秒で下から6px）。非対応ブラウザはそのまま切り替わる。入れ子にしない。会話の1行ごとと集計の更新（`refresh`）には使わない。`.game-toolbar` は `view-transition-name:toolbar` で動かさない。
