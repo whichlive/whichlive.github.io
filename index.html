@@ -78,8 +78,9 @@ h1{font:700 clamp(26px,4vw,36px)/1.05 "Zen Old Mincho",serif;margin:0;text-wrap:
 .menu.mob{display:none}
 @media(max-width:760px){.stage.tt .tmenu{display:none}.menu.mob{display:grid}}
 .menu.mob .btn{min-height:64px;font-size:21px}
-.menu #b-options{border-color:var(--pino);color:#e0d0ff}
-.menu #b-new{background:var(--chieri);color:#fff}.menu #b-cont{border-color:var(--suzu);color:#bff3e2}
+/* スマホのタイトルメニュー：3つとも舞台の札と同じ形（白地に、キャラの色の帯） */
+.menu.mob .btn{position:relative;overflow:hidden;background:#fffdf8;color:#2a2152;border:0;border-radius:6px;padding-left:28px;font:400 21px/1.2 "Mochiy Pop One","Zen Kaku Gothic New",sans-serif;box-shadow:0 4px 0 #0003}
+.menu.mob .btn::before{content:"";position:absolute;left:0;top:0;bottom:0;width:10px;background:var(--c)}
 h1{background:linear-gradient(90deg,var(--chieri),var(--pino),var(--iori),var(--suzu));-webkit-background-clip:text;background-clip:text;color:transparent;font-family:"Mochiy Pop One","Zen Kaku Gothic New",sans-serif;font-weight:400}
 @media(max-width:600px){.pic{aspect-ratio:4/3}.who{height:52%}.choices{grid-template-columns:1fr}.tbox{margin:14px 8px 8px;padding:24px 14px 18px}}
 @media(prefers-reduced-motion:reduce){.bar i,.who{transition:none}}
@@ -215,6 +216,24 @@ body{background-color:#0c1029;background-image:radial-gradient(ellipse at 20% 15
 .option-check.nope{animation:nope .45s}
 @keyframes nope{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
 :root[data-reduce-motion=true] .option-check.nope{animation:none}
+/* サマリーページ（投票後）：舞台いっぱいに、割合・推移・投稿ボタン */
+.stage.rs .board{max-width:none}
+.stage.rs .vote-layout .question-card{min-height:120px}
+.stage.rs .trend{background:#1c1946e6}
+.stage.rs .row{background:#1c1946e6}
+.stage.rs .res-actions .btn{min-width:120px}
+
+/* オプション：BGMの音量 */
+.option-range{display:grid;grid-template-columns:auto 1fr 2.5em;align-items:center;gap:12px;min-height:44px;margin-bottom:8px}
+.option-range input{width:100%;height:auto;accent-color:var(--pino)}
+.option-range output{text-align:right;font-variant-numeric:tabular-nums}
+
+/* OP 動画 */
+.op-dialog{width:min(1100px,calc(100% - 24px));padding:0;border:0;border-radius:12px;background:#000;overflow:hidden}
+.op-dialog::backdrop{background:#000d}
+.op-frame{aspect-ratio:16/9;background:#000}
+.op-frame iframe,.op-frame>div{display:block;width:100%;height:100%;border:0}
+.op-dialog form{display:flex;justify-content:flex-end;padding:8px;background:#0c0b24}
 </style>
 </head>
 <body>
@@ -240,11 +259,12 @@ body{background-color:#0c1029;background-image:radial-gradient(ellipse at 20% 15
     <label><input type="radio" name="text-size" value="normal" id="text-normal">標準</label>
     <label><input type="radio" name="text-size" value="large" id="text-large">大きい</label>
   </div></fieldset>
+  <label class="option-range"><span>BGMの音量</span><input type="range" id="bgm-volume" min="0" max="100" step="5"><output id="bgm-value" for="bgm-volume"></output></label>
   <label class="option-check"><input type="checkbox" id="reduce-motion">動きを減らす</label>
   <fieldset class="option-chars"><legend>キャラクター</legend>
-    <label class="option-check"><input type="checkbox" id="opt-glasses" checked data-lock="すずのメガネは、はずせません。">すずのメガネ</label>
+    <label class="option-check"><input type="checkbox" id="opt-glasses" checked data-lock="神楽すずのメガネは、はずせません。">神楽すずのメガネ</label>
     <small class="lock-msg" aria-live="polite"></small>
-    <label class="option-check"><input type="checkbox" id="opt-kinoko" checked data-lock="イオリのキノコは、はずせません。">イオリのキノコ</label>
+    <label class="option-check"><input type="checkbox" id="opt-kinoko" checked data-lock="イオリンのキノコは、はずせません。">イオリンのキノコ</label>
     <small class="lock-msg" aria-live="polite"></small>
   </fieldset>
   <form method="dialog"><button class="btn" autofocus>閉じる</button></form>
@@ -256,24 +276,27 @@ body{background-color:#0c1029;background-image:radial-gradient(ellipse at 20% 15
   <form method="dialog"><button class="btn ghost" autofocus>閉じる</button></form>
 </dialog>
 <dialog class="options game-menu" id="return-dialog" aria-labelledby="return-title">
-  <h2 id="return-title">トップに戻りますか？</h2>
+  <h2 id="return-title">タイトルに戻りますか？</h2>
   <form method="dialog">
     <button class="btn" value="return">戻る</button>
     <button class="btn ghost" value="cancel" autofocus>キャンセル</button>
   </form>
 </dialog>
 <dialog class="options share-dialog" id="share-dialog" aria-labelledby="share-title">
-  <h2 id="share-title">投稿する</h2>
+  <h2 id="share-title">投稿</h2>
   <img id="share-preview" alt="議題の画像">
   <p class="share-msg" id="share-msg" aria-live="polite"></p>
   <div class="share-btns">
-    <button class="btn" id="share-go">投稿画面を開く</button>
-    <button class="btn ghost" id="share-native" hidden>画像つきで共有</button>
-    <button class="btn ghost" id="share-copy">画像をコピー</button>
-    <a class="btn ghost" id="share-save" download="dotchilive.png">画像を保存</a>
+    <button class="btn" id="share-go">Tweet</button>
+    <button class="btn ghost" id="share-native" hidden>画像共有</button>
+    <button class="btn ghost" id="share-copy">画像コピー</button>
+    <a class="btn ghost" id="share-save" download="dotchilive.png">画像保存</a>
   </div>
-  <p class="share-note">画像と投稿文には、議題だけが入ります。あなたの選択と結果は入りません。</p>
   <form method="dialog"><button class="btn ghost">閉じる</button></form>
+</dialog>
+<dialog class="op-dialog" id="op-dialog" aria-label="オープニング動画">
+  <div class="op-frame" id="op-frame"></div>
+  <form method="dialog"><button class="btn ghost">とばす</button></form>
 </dialog>
 <div class="trend-tip" id="trend-tip" hidden></div>
 <script type="module">
@@ -295,6 +318,10 @@ const INTRO=[
  ['C','point_doya','投票したら、XやBlueskyで「この議題に投票したよ」って広めてね。どっちを選んだかは、ひみつのままだよ。'],
  ['S','niko','準備ができたら、タイトルの「いくぜ いくぜ いくぜ！」から始めよう！']
 ];
+
+// OP 動画（YouTube の動画 ID。https://www.youtube.com/watch?v=XXXX の XXXX）。
+// 入れると「どんなゲーム？」の最後に流れる。空のときは流さずタイトルに戻る
+const OP_VIDEO='';
 
 // ==== 議題 ====
 // q.id は集計の場面 ID（^s[0-9]{1,3}$）。選択肢 ID は英小文字1字。使い回さないこと（古い票と混ざる）
@@ -339,12 +366,14 @@ const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 
 // ==== 表示オプション（保存できない環境でも、この画面では反映する）====
 const optionsDialog=$('options'),settingsKey='whichlive-display-options';
-let optionsOpener=null, settings={textSize:'normal',reduceMotion:matchMedia('(prefers-reduced-motion: reduce)').matches};
+// bgm は BGM の音量（0〜100）。BGM はまだないが、入れたらこの値を使う
+let optionsOpener=null, settings={textSize:'normal',reduceMotion:matchMedia('(prefers-reduced-motion: reduce)').matches,bgm:70};
 try{
   const stored=JSON.parse(localStorage.getItem(settingsKey));
   if(stored&&typeof stored==='object'){
     if(stored.textSize==='normal'||stored.textSize==='large')settings.textSize=stored.textSize;
     if(typeof stored.reduceMotion==='boolean')settings.reduceMotion=stored.reduceMotion;
+    if(Number.isFinite(stored.bgm)&&stored.bgm>=0&&stored.bgm<=100)settings.bgm=Math.round(stored.bgm);
   }
 }catch{}
 function applySettings(){
@@ -352,6 +381,7 @@ function applySettings(){
   document.documentElement.dataset.reduceMotion=String(settings.reduceMotion);
   $('text-normal').checked=settings.textSize==='normal';$('text-large').checked=settings.textSize==='large';
   $('reduce-motion').checked=settings.reduceMotion;
+  $('bgm-volume').value=settings.bgm;$('bgm-value').textContent=settings.bgm;
 }
 applySettings();
 // キャラクターの設定：オンオフの見た目はあるが、オフにはできない（押すと元に戻る）
@@ -363,10 +393,12 @@ function lockBack(el){
     if(msg?.classList.contains('lock-msg'))msg.textContent=el.dataset.lock;
   },220);
 }
+optionsDialog.addEventListener('input',e=>{if(e.target.id==='bgm-volume')$('bgm-value').textContent=e.target.value});
 optionsDialog.addEventListener('change',e=>{
   if(e.target.dataset.lock){lockBack(e.target);return}
   if(e.target.name==='text-size'&&(e.target.value==='normal'||e.target.value==='large'))settings.textSize=e.target.value;
   else if(e.target.id==='reduce-motion')settings.reduceMotion=e.target.checked;
+  else if(e.target.id==='bgm-volume')settings.bgm=+e.target.value;
   applySettings();
   try{localStorage.setItem(settingsKey,JSON.stringify(settings))}catch{}
 });
@@ -512,7 +544,8 @@ function status(){
 function nav(html){$('nav').innerHTML=html}
 function panel(html){$('panel').innerHTML=html}
 function art(name){if(name&&name!==artNow){artNow=name;$('art').innerHTML=ART[name]();$('stage').classList.toggle('tt',name==='title')}}
-function boardMode(on){$('stage').classList.toggle('tp',on);if(!on)$('board').innerHTML=''}
+// 舞台いっぱいの画面（議題一覧 tp、サマリー rs）。立ち絵とセリフ欄は隠す
+function boardMode(on,kind){const st=$('stage');st.classList.toggle('tp',on);st.classList.toggle('rs',on&&kind==='rs');if(!on)$('board').innerHTML=''}
 // 立ち絵：話す人を明るく、もう一人を暗く。face を省いた人は前の表情のまま
 function cast(speaker,face){
   for(const k in CH){
@@ -534,7 +567,7 @@ function showTitle(){
   mode='title';topic=null;boardMode(false);art('title');cast(null);
   $('tbox').classList.remove('talk');
   say(null,'ふたつの答えから、好きなほうを選ぶ。みんなの答えも、すぐにわかる。');
-  panel(`<div class="menu mob"><button class="btn" id="b-new">どんなゲーム？</button><button class="btn ghost" id="b-cont">いくぜ いくぜ いくぜ！</button><button class="btn ghost" id="b-options" aria-haspopup="dialog" aria-controls="options">オプション</button></div>`);
+  panel(`<div class="menu mob"><button class="btn" id="b-new" style="--c:var(--chieri)">どんなゲーム？</button><button class="btn" id="b-cont" style="--c:var(--suzu)">いくぜ いくぜ いくぜ！</button><button class="btn" id="b-options" style="--c:var(--pino)" aria-haspopup="dialog" aria-controls="options">オプション</button></div>`);
   nav('');
 }
 // 議題一覧：舞台いっぱいに札を並べる。投票ずみは印をつける
@@ -563,7 +596,7 @@ function advance(){if(mode!=='talk')return;li++;if(li<script.length)line();else{
 function openTopic(t){
   if(!t.ready)return;
   topic=t;
-  if(mine[t.q.id]){boardMode(false);art(lastArt(t));showResult();return}
+  if(mine[t.q.id]){showResult();return}
   talk(t.lines,()=>mine[t.q.id]?showResult():showChoice());
 }
 function voteFrame(q,body){
@@ -577,8 +610,8 @@ function showChoice(){
 function lastArt(t){return t.lines.reduce((a,l)=>l[3]||a,'lobby')}
 const fmtTime=d=>`${d.getMonth()+1}月${d.getDate()}日 ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;
 function showResult(){
-  mode='result';boardMode(false);const q=topic.q,my=mine[q.id],c=counts[q.id]||{};
-  const [w,f,tx]=topic.after;cast(w,f);say(w,tx);
+  mode='result';const q=topic.q,my=mine[q.id],c=counts[q.id]||{};
+  resetDialogue();cast(null);art('board');$('tbox').classList.remove('talk');boardMode(true,'rs');
   const live=hasData(),tot=q.opts.reduce((n,o)=>n+(c[o.id]||0),0);
   const body=q.opts.map(o=>{
     const n=c[o.id]||0,p=tot?Math.round(n/tot*100):0;
@@ -587,9 +620,10 @@ function showResult(){
   let message='';
   if(live&&!tot)message='<p class="status vote-status">まだ集計された票がありません。</p>';
   if(uncounted[q.id])message+='<p class="status warn vote-status">あなたの選択はこの集計に入っていません（通信エラー）。</p>';
-  const when=live&&countsAt?`<p class="res-time">${fmtTime(countsAt)} 時点の結果</p>`:'';
-  panel(when+voteFrame(q,body)+message+`<section class="trend fit-ignore" id="trend" aria-label="時間ごとの推移"></section>
-   <div class="res-actions fit-ignore"><button class="btn share-x" id="share-x">Xに投稿</button><button class="btn share-bs" id="share-bs">Blueskyに投稿</button><button class="btn ghost" id="b-topics">議題一覧にもどる</button></div>`);
+  const when=live&&countsAt?`<span class="board-count">${fmtTime(countsAt)} 時点</span>`:'';
+  $('board').innerHTML=`<div class="board-head"><h2>結果</h2>${when}</div>`+voteFrame(q,body)+message+`<section class="trend" id="trend" aria-label="時間ごとの推移"></section>
+   <div class="res-actions"><button class="btn share-x" id="share-x">Tweet</button><button class="btn share-bs" id="share-bs">Bluesky</button><button class="btn ghost" id="b-topics">もどる</button></div>`;
+  panel('');
   requestAnimationFrame(()=>requestAnimationFrame(()=>{for(const i of document.querySelectorAll('.bar i'))i.style.width=i.dataset.w+'%'}));
   nav('');
   renderTrend();loadHist(q.id);
@@ -651,6 +685,34 @@ function renderTrend(){
   svg.addEventListener('pointerleave',()=>{tip.hidden=true;cross.setAttribute('visibility','hidden')});
 }
 
+// ==== OP 動画：YouTube の IFrame API で流し、終わったら（または「とばす」で）タイトルへ ====
+const opDialog=$('op-dialog');let ytApi=null,opPlayer=null;
+function loadYT(){
+  return ytApi||(ytApi=new Promise((ok,ng)=>{
+    if(window.YT?.Player)return ok(window.YT);
+    window.onYouTubeIframeAPIReady=()=>ok(window.YT);
+    const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';sc.onerror=ng;document.head.append(sc);
+    setTimeout(()=>ng(new Error('timeout')),8000);
+  }));
+}
+function playOP(){
+  mode='op';$('op-frame').innerHTML='<div id="op-player"></div>';
+  opDialog.showModal();
+  loadYT().then(YT=>{
+    if(!opDialog.open)return;
+    opPlayer=new YT.Player('op-player',{videoId:OP_VIDEO,host:'https://www.youtube-nocookie.com',
+      playerVars:{autoplay:1,playsinline:1,rel:0},
+      events:{onReady:e=>e.target.playVideo(),onStateChange:e=>{if(e.data===YT.PlayerState.ENDED&&opDialog.open)opDialog.close()}}});
+  }).catch(()=>{
+    // API が読めないときは、ふつうの埋め込みで流す（終わっても自動では閉じない）
+    if(opDialog.open)$('op-frame').innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(OP_VIDEO)}?autoplay=1&playsinline=1&rel=0" allow="autoplay; encrypted-media; fullscreen" allowfullscreen title="オープニング動画"></iframe>`;
+  });
+}
+opDialog.addEventListener('close',()=>{
+  try{opPlayer?.destroy()}catch{}opPlayer=null;$('op-frame').innerHTML='';
+  if(mode==='op')showTitle();
+});
+
 // ==== 投稿（X・Bluesky）：議題だけの画像と文。自分の選択と結果は載せない ====
 const SITE='https://whichlive.github.io/';
 const shareText=t=>`「${t.q.text}」に投票しました！ あなたはどっち？ #どっちライブ`;
@@ -684,15 +746,14 @@ function intentUrl(kind,t){
 }
 function copyImage(){
   const msg=$('share-msg');
-  if(!window.ClipboardItem||!navigator.clipboard?.write){msg.textContent='画像を保存して、投稿画面で添付してください。';return}
+  if(!window.ClipboardItem||!navigator.clipboard?.write){msg.textContent='';return}
   navigator.clipboard.write([new ClipboardItem({'image/png':shareBlob(topic)})])
-    .then(()=>{msg.textContent='画像をコピーしました。投稿画面を開いて、貼り付け（Ctrl+V など）てください。'},
-          ()=>{msg.textContent='画像をコピーできませんでした。「画像を保存」から保存して、投稿画面で添付してください。'});
+    .then(()=>{msg.textContent='画像コピー済み'},()=>{msg.textContent='コピー失敗'});
 }
 function openShare(kind){
   shareKind=kind;const t=topic;
-  $('share-go').textContent=kind==='bs'?'Blueskyの投稿画面を開く':'Xの投稿画面を開く';
-  $('share-msg').textContent='画像を用意しています…';
+  $('share-go').textContent=kind==='bs'?'Bluesky':'Tweet';
+  $('share-msg').textContent='画像準備中…';
   if(!shareDialog.open)shareDialog.showModal();
   const touch=matchMedia('(pointer:coarse)').matches;
   $('share-native').hidden=true;
@@ -700,9 +761,8 @@ function openShare(kind){
     if(shareUrl)URL.revokeObjectURL(shareUrl);shareUrl=URL.createObjectURL(b);
     $('share-preview').src=shareUrl;$('share-save').href=shareUrl;
     const file=new File([b],'dotchilive.png',{type:'image/png'});
-    if(touch&&navigator.canShare?.({files:[file]})){$('share-native').hidden=false;$('share-msg').textContent='「画像つきで共有」から X や Bluesky を選べます。'}
-    else if(touch)$('share-msg').textContent='「画像を保存」してから投稿画面を開き、画像を添付してください。';
-  },()=>{$('share-msg').textContent='画像を作れませんでした。投稿画面だけ開けます。'});
+    if(touch){$('share-msg').textContent='';if(navigator.canShare?.({files:[file]}))$('share-native').hidden=false}
+  },()=>{$('share-msg').textContent='画像作成失敗'});
   if(!touch)copyImage();
 }
 shareDialog.addEventListener('click',async e=>{
@@ -711,7 +771,7 @@ shareDialog.addEventListener('click',async e=>{
   else if(b.id==='share-copy')copyImage();
   else if(b.id==='share-native'){
     const blob=await shareBlob(topic),file=new File([blob],'dotchilive.png',{type:'image/png'});
-    try{await navigator.share({files:[file],text:shareText(topic)+'\n'+SITE})}catch(err){if(err.name!=='AbortError')$('share-msg').textContent='共有できませんでした。「投稿画面を開く」を使ってください。'}
+    try{await navigator.share({files:[file],text:shareText(topic)+'\n'+SITE})}catch(err){if(err.name!=='AbortError')$('share-msg').textContent='共有失敗'}
   }
 });
 function choose(oid){
@@ -726,7 +786,7 @@ function refresh(){
 }
 
 document.addEventListener('click',e=>{
-  if(optionsDialog.open||gameMenu.open||returnDialog.open||shareDialog.open||e.target.closest('dialog'))return;
+  if(document.querySelector('dialog[open]')||e.target.closest('dialog'))return;
   if(e.target.closest('.game-toolbar')&&!e.target.closest('button'))return;
   const b=e.target.closest('button');
   if(!b){if(mode==='talk'&&e.target.closest('#tbox,.pic'))advance();return}
@@ -734,7 +794,7 @@ document.addEventListener('click',e=>{
   else if(b.id==='t-options'||b.id==='b-options')showOptions(b);
   else if(b.dataset.o)choose(b.dataset.o);
   else if(b.dataset.t)openTopic(TOPICS[+b.dataset.t]);
-  else if(b.id==='b-new'||b.id==='t-new'){topic=null;talk(INTRO,showTitle)}
+  else if(b.id==='b-new'||b.id==='t-new'){topic=null;talk(INTRO,()=>OP_VIDEO?playOP():showTitle())}
   else if(b.id==='b-cont'||b.id==='t-cont'||b.id==='b-topics')showTopics();
   else if(b.id==='share-x')openShare('x');
   else if(b.id==='share-bs')openShare('bs');
@@ -743,7 +803,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('dragstart',e=>{if(e.target.closest('.stage'))e.preventDefault()});
 document.addEventListener('selectstart',e=>{if(e.target.closest('.stage,.panel'))e.preventDefault()});
 document.addEventListener('keydown',e=>{
-  if(optionsDialog.open||gameMenu.open||returnDialog.open||shareDialog.open)return;
+  if(document.querySelector('dialog[open]'))return;
   if(mode==='choice'&&(e.key==='1'||e.key==='2')){const o=topic.q.opts[+e.key-1];if(o)choose(o.id)}
   else if(mode==='talk'&&(e.key==='Enter'||e.key===' ')&&!(e.target instanceof HTMLButtonElement)){e.preventDefault();advance()}
 });
