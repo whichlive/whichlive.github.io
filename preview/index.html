@@ -241,6 +241,9 @@ body{background-color:#0c1029;background-image:radial-gradient(ellipse at 20% 15
 /* 立ち絵の動き（CSV の「動き」） */
 :where(.has-motion) .who.anim{transform-origin:50% 100%;animation:who-sway 3.2s ease-in-out infinite}
 @keyframes who-sway{50%{translate:0 -1.2%;rotate:.5deg}}
+/* セリフが始まるたびに1回跳ねる（揺れの代わりに一瞬だけ。CSV の「動き」があればそちらが勝つ） */
+:where(.has-motion) .who.hop{animation:who-hop .5s ease-out}
+@keyframes who-hop{30%{translate:0 -4.5%}55%{translate:0 0}75%{translate:0 -1.2%}100%{translate:0 0}}
 :root[data-reduce-motion=true] .who.anim{animation:none}
 @media(prefers-reduced-motion:reduce){.has-motion .who.anim{animation:none}}
 .who.mv-jump{animation:mvJump .55s ease-out}
@@ -879,6 +882,10 @@ function talkFor(k,text){
   const c=CH[k];if(!c?.talk)return;
   const el=$('who'+c.side),face=el.dataset.face;if(!face)return;
   setFace(k,face,true);
+  // セリフのたびに1回跳ねる（動きを減らす設定では跳ねない）
+  // CSV の「動き」（.mv-◯◯）が付いているセリフでは跳ねない（二重に跳ねるため）
+  el.classList.remove('hop');clearTimeout(el._hopT);
+  if(!settings.reduceMotion&&!/\bmv-/.test(el.className)){void el.offsetWidth;el.classList.add('hop');el._hopT=setTimeout(()=>el.classList.remove('hop'),550)}
   const ms=Math.min(5000,Math.max(1000,[...String(text||'')].length*110));
   talkTimers[k]=setTimeout(()=>{if(el.dataset.face===face)setFace(k,face,false)},ms);
 }
