@@ -142,3 +142,37 @@
 }
 #options .lock-msg{min-height:0}
 #options .lock-msg:empty{margin:0}
+
+/* ==== 黒系（既定）：前の濃い紺の窓の色で、レイアウトと部品（区切りバー・チェック・罫・隅の飾り）は同じ。
+   URL に ?ui=light を付けると白系の便箋になる（比べる用） ==== */
+:root:not([data-ui=light]){
+  --el-paper:#211b45;--el-paper2:#2a2352;--el-ink:#f4f0ff;--el-mute:#b2a9d3;
+  --el-lav:#c3a6f5;--el-lav-soft:#3b3270;--el-mint:#7fe0cb;--el-mint-soft:#7fe0cb1a;--el-rule:#ffffff30;--el-warn:#ffcf8a;
+}
+:root:not([data-ui=light]) .options{
+  border:2px solid #ffffffd0;border-radius:14px;outline-color:#ffffff1f;
+  background:radial-gradient(circle at 0 0,#c3a6f526,transparent 45%),radial-gradient(circle at 100% 100%,#7fe0cb14,transparent 45%),var(--el-paper);
+  box-shadow:0 30px 80px #000a}
+:root:not([data-ui=light]) .options::backdrop{background:#07051acc}
+:root:not([data-ui=light]) .option-sizes label:has(input:checked){color:#1d1740}
+:root:not([data-ui=light]) .options input[type=checkbox]{border-color:var(--el-lav);background:#ffffff0d}
+:root:not([data-ui=light]) .options input[type=checkbox]:checked{background:var(--el-lav) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%231d1740' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 10.5l4 4 8-10'/%3E%3C/svg%3E") center/16px no-repeat}
+:root:not([data-ui=light]) .options input[type=range]::-webkit-slider-thumb{background:#fff}
+:root:not([data-ui=light]) .options input[type=range]::-moz-range-thumb{background:#fff}
+/* 主のボタンはクリーム地に濃紺の字、ほかは細い罫 */
+:root:not([data-ui=light]) .options .btn:not(.ghost){border-color:#f6ecdc;background:#f6ecdc;color:#1d1740}
+:root:not([data-ui=light]) .options .btn.ghost{border-color:#ffffff80;color:var(--el-ink)}
+:root:not([data-ui=light]) .options .btn.share-x{border-color:#000;background:#000;color:#fff}
+:root:not([data-ui=light]) .options .btn.share-bs{border-color:#0879de;background:#0879de;color:#fff}
+@media(hover:hover) and (pointer:fine){
+  :root:not([data-ui=light]) .options .btn:hover,:root:not([data-ui=light]) .options .btn.ghost:hover{border-color:var(--el-lav);background:var(--el-lav);color:#1d1740}
+}
+:root:not([data-ui=light]) #return-dialog{border-radius:60px}
+@media(max-width:600px){:root:not([data-ui=light]) #return-dialog{border-radius:44px}}
+/* 注意書き：濃い紺の縞に、紺のレースの便箋 */
+:root:not([data-ui=light]) .boot-caution{background:repeating-linear-gradient(90deg,#1a153a 0 44px,#201a45 44px 88px)}
+:root:not([data-ui=light]) .caution-card{background:linear-gradient(#2a2352,#2a2352) center/calc(100% - 2*var(--s)) calc(100% - 2*var(--s)) no-repeat,radial-gradient(circle closest-side,#2a2352 94%,#2a235200) 0 0/calc(2*var(--s)) calc(2*var(--s)) round;filter:drop-shadow(0 12px 30px #000a)}
+:root:not([data-ui=light]) .caution-card::before{border-color:#c3a6f566}
+:root:not([data-ui=light]) .caution-card::after{border-color:#ffffff26}
+:root:not([data-ui=light]) .caution-text span:nth-child(odd){color:var(--el-mint)}
+@media(max-width:600px){:root:not([data-ui=light]) .boot-caution{background:repeating-linear-gradient(90deg,#1a153a 0 28px,#201a45 28px 56px)}}
