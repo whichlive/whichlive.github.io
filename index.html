@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>どっちライブ！</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=Zen+Old+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=Poiret+One&family=Zen+Old+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: 夜の教室で、ふたりが話しながら教えてくれる。押しつけない。
    IDEA: 紙芝居の舞台。左右にふたり、真ん中に一枚絵、下にセリフの帯、最後に二つの札。
@@ -64,6 +64,8 @@ h1{font:700 clamp(26px,4vw,36px)/1.05 "Zen Old Mincho",serif;margin:0;text-wrap:
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .note{margin-top:10px;font-size:13px;color:var(--mute);border-top:1px solid var(--line);padding-top:8px}
 .note p{margin:4px 0}
+.note a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.note a:hover{color:var(--ink)}
 .stage.tt .pic{aspect-ratio:16/9;background:#1b1640}.stage.tt .who{display:none}
 .tmenu{display:none;position:absolute;left:3.5%;bottom:7%;flex-direction:column;align-items:flex-start;gap:clamp(6px,1.2vw,12px)}
 .stage.tt .tmenu{display:flex}
@@ -107,13 +109,13 @@ h1{background:linear-gradient(90deg,var(--chieri),var(--pino),var(--iori),var(--
 
 /* ロゴとメニューは舞台内に重ね、画面外のヘッダーは置かない。 */
 .game-toolbar{position:absolute;z-index:3;inset:8px 10px auto;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;pointer-events:none}
-.game-toolbar .brand-logo{width:clamp(120px,13cqi,190px);height:auto;pointer-events:auto;cursor:default}
+.game-toolbar .brand-logo{width:clamp(70px,8cqi,112px);height:auto;pointer-events:auto;cursor:default}
 .game-toolbar .header-actions{gap:8px;pointer-events:auto}
 .game-toolbar .prog{font-size:12px;color:#fff;background:#211a42c9;border-radius:6px;padding:3px 8px;margin-top:4px}
 .game-toolbar .prog:empty{display:none}
 .game-toolbar .gear{width:40px;height:40px;padding:8px;background:#211a42df;border-color:#ffffff88}
 .pic .game-toolbar .gear svg{position:static;inset:auto;width:24px;height:24px}
-@media(max-width:600px){.game-toolbar{inset:6px}.game-toolbar .brand-logo{width:120px}.game-toolbar .prog{max-width:100px;white-space:normal;font-size:10px}.game-toolbar .gear{width:36px;height:36px;padding:6px}}
+@media(max-width:600px){.game-toolbar{inset:6px}.game-toolbar .brand-logo{width:72px}.game-toolbar .prog{max-width:100px;white-space:normal;font-size:10px}.game-toolbar .gear{width:36px;height:36px;padding:6px}}
 
 /* 会話送りの連打で文字や画像を選択しない。 */
 .stage,.panel{-webkit-user-select:none;user-select:none}
@@ -235,6 +237,13 @@ body{background-color:#0c1029;background-image:radial-gradient(ellipse at 20% 15
 .op-frame iframe,.op-frame>div{display:block;width:100%;height:100%;border:0}
 .op-dialog form{display:flex;justify-content:flex-end;padding:8px;background:#0c0b24}
 /* 立ち絵の動き（CSV の「動き」） */
+:where(.has-motion) .who.anim{transform-origin:50% 100%;animation:who-sway 3.2s ease-in-out infinite}
+@keyframes who-sway{50%{translate:0 -1.2%;rotate:.5deg}}
+/* セリフが始まるたびに1回跳ねる（揺れの代わりに一瞬だけ。CSV の「動き」があればそちらが勝つ） */
+:where(.has-motion) .who.hop{animation:who-hop .5s ease-out}
+@keyframes who-hop{30%{translate:0 -4.5%}55%{translate:0 0}75%{translate:0 -1.2%}100%{translate:0 0}}
+:root[data-reduce-motion=true] .who.anim{animation:none}
+@media(prefers-reduced-motion:reduce){.has-motion .who.anim{animation:none}}
 .who.mv-jump{animation:mvJump .55s ease-out}
 .who.mv-shake{animation:mvShake .5s ease-in-out}
 .who.mv-nod{animation:mvNod .6s ease-in-out}
@@ -296,14 +305,14 @@ body{background-color:#0c1029;background-image:radial-gradient(ellipse at 20% 15
 .boot{position:fixed;inset:0;z-index:100;display:grid;grid-template-rows:1fr auto;place-items:center;padding:24px 20px max(20px,env(safe-area-inset-bottom));background:inherit;color:var(--ink);cursor:default;user-select:none;-webkit-user-select:none}
 .boot.ready{cursor:pointer}
 .boot-main{display:grid;justify-items:center;gap:clamp(22px,4vh,40px);width:100%}
-.boot-logo{width:min(520px,78vw);height:auto;aspect-ratio:1532/1027;object-fit:contain}
+.boot-logo{width:min(480px,72vw);height:auto;aspect-ratio:1404/1024;object-fit:contain}
 .boot-load{display:grid;justify-items:center;gap:10px;min-height:86px;align-content:center}
 .boot-bar{width:min(220px,56vw);height:4px;border-radius:2px;background:var(--line);overflow:hidden}
 .boot-bar i{display:block;height:100%;background:var(--pino);transform:scaleX(0);transform-origin:left;transition:transform .25s ease-out}
 .boot-msg{font:700 13px/1.4 "Zen Kaku Gothic New",sans-serif;color:var(--mute);letter-spacing:0}
 .boot-start{display:grid;gap:4px;justify-items:center;padding:14px 36px;border:2px solid var(--pino);border-radius:999px;background:var(--bg2);color:var(--ink);font:400 clamp(18px,3.2vw,24px)/1.3 "Mochiy Pop One","Zen Kaku Gothic New",sans-serif;cursor:pointer}
 .boot-start small{font:700 13px/1.3 "Zen Kaku Gothic New",sans-serif;color:var(--mute)}
-.boot-start[hidden],.boot-bar[hidden],.boot-msg[hidden]{display:none}
+.boot-start[hidden],.boot-ask[hidden],.boot-bar[hidden],.boot-msg[hidden]{display:none}
 .boot-note{margin:0;font-size:12px;line-height:1.6;color:var(--mute);text-align:center;text-wrap:pretty}
 body.booting{overflow:hidden}
 .has-motion .boot-logo{animation:boot-logo .7s ease-out backwards}
@@ -314,15 +323,32 @@ body.booting{overflow:hidden}
 :root[data-reduce-motion=true] .boot-logo,:root[data-reduce-motion=true] .boot-start{animation-name:vt-fade}
 @media(prefers-reduced-motion:reduce){.has-motion .boot-logo,.has-motion .boot-start{animation-name:vt-fade}}
 </style>
+<link rel="stylesheet" href="pop-theme.css">
+<link rel="stylesheet" href="ui-elegant.css?v=5">
 </head>
 <body class="booting">
 <div class="boot" id="boot" aria-label="起動画面">
+  <!-- 最初の注意書き。タップするまで出したまま。span 1つが1行 -->
+  <section class="boot-caution" id="boot-caution" aria-label="注意書き">
+    <div class="caution-card">
+      <p class="caution-en" aria-hidden="true">Notice</p>
+      <p class="caution-text"><span>これは非公式のパロディ企画です。</span><span>登場する人物・団体・名前は</span><span>ご本人・所属先とは関係ありません。</span><span>本作品はAI生成を利用しています。</span></p>
+      <p class="caution-skip" aria-hidden="true">― タップで進む ―</p>
+    </div>
+  </section>
   <div class="boot-main">
-    <img class="boot-logo" src="img/title/logo.webp" alt="どっちライブ！" draggable="false" fetchpriority="high">
+    <div class="boot-brand"><img class="boot-logo" src="img/title/logo-n1.webp" alt="どっちライブ！" draggable="false" fetchpriority="high"><img class="logo-emblem" src="img/title/chat-spark.svg" alt="" aria-hidden="true" draggable="false"></div>
     <div class="boot-load">
       <div class="boot-bar" id="boot-bar"><i id="boot-fill"></i></div>
       <span class="boot-msg" id="boot-msg" role="status">よみこみ中…</span>
-      <button class="boot-start" id="boot-start" hidden>タップしてスタート<small>♪ 音が出ます</small></button>
+      <div class="boot-ask" id="boot-start" hidden>
+        <p class="boot-ask-q">スタートする？</p>
+        <div class="pick" style="--c:var(--pino)">
+          <button class="pick-btn" id="boot-go"><b>スタート</b><small>♪ 音が出ます</small></button>
+          <span class="pick-vs" aria-hidden="true">どっち？</span>
+          <button class="pick-btn" id="boot-quit"><b>やめる</b></button>
+        </div>
+      </div>
     </div>
   </div>
   <p class="boot-note">これは非公式のパロディ企画です。ご本人・所属先とは関係ありません。</p>
@@ -334,7 +360,7 @@ setTimeout(function(){var b=document.getElementById('boot');if(b&&!b.dataset.ok)
 </script>
 <div class="wrap">
   <div class="stage" id="stage">
-    <div class="pic"><div class="game-toolbar"><img draggable="false" class="brand-logo" src="img/title/logo-inline.webp" alt="どっちライブ！"><div class="header-actions"><button class="gear" id="game-menu-open" aria-label="ゲームメニュー" aria-haspopup="dialog" aria-controls="game-menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m19.4 13 .1-1-.1-1 2-1.5-2-3.5-2.3.9a8 8 0 0 0-1.7-1L15 3h-4l-.4 2.9a8 8 0 0 0-1.7 1L6.6 6l-2 3.5L6.6 11l-.1 1 .1 1-2 1.5 2 3.5 2.3-.9a8 8 0 0 0 1.7 1L11 21h4l.4-2.9a8 8 0 0 0 1.7-1l2.3.9 2-3.5ZM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></svg></button></div></div><svg id="art" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><img draggable="false" class="who L" id="whoL" alt=""><img draggable="false" class="who R" id="whoR" alt=""><nav class="tmenu" aria-label="タイトルメニュー"><button class="tag" id="t-new" style="--c:var(--chieri)">どんなゲーム？</button><button class="tag" id="t-cont" style="--c:var(--suzu)">いくぜ いくぜ いくぜ！</button><button class="tag" id="t-options" style="--c:var(--pino)" aria-haspopup="dialog" aria-controls="options">オプション</button></nav><div class="fx" id="fx" aria-hidden="true"></div><div class="board" id="board"></div></div>
+    <div class="pic"><div class="game-toolbar"><div class="brand-lockup"><img draggable="false" class="brand-logo" src="img/title/logo-n1-inline.webp" alt="どっちライブ！"><img class="logo-emblem" src="img/title/chat-spark.svg" alt="" aria-hidden="true" draggable="false"></div><div class="header-actions"><button class="gear" id="game-menu-open" aria-label="ゲームメニュー" aria-haspopup="dialog" aria-controls="game-menu"><svg viewBox="1 0 24 24" aria-hidden="true"><path d="m19.4 13 .1-1-.1-1 2-1.5-2-3.5-2.3.9a8 8 0 0 0-1.7-1L15 3h-4l-.4 2.9a8 8 0 0 0-1.7 1L6.6 6l-2 3.5L6.6 11l-.1 1 .1 1-2 1.5 2 3.5 2.3-.9a8 8 0 0 0 1.7 1L11 21h4l.4-2.9a8 8 0 0 0 1.7-1l2.3.9 2-3.5ZM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></svg></button></div></div><svg id="art" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><img draggable="false" class="who L" id="whoL" alt=""><img draggable="false" class="who R" id="whoR" alt=""><nav class="tmenu" aria-label="タイトルメニュー"><button class="tag" id="t-new" style="--c:var(--chieri)">どんなゲーム？</button><button class="tag" id="t-cont" style="--c:var(--suzu)">いくぜ いくぜ いくぜ！</button><button class="tag" id="t-options" style="--c:var(--pino)" aria-haspopup="dialog" aria-controls="options">オプション</button></nav><div class="fx" id="fx" aria-hidden="true"></div><div class="board" id="board"></div></div>
     <div class="dialogue-stack" id="tbox">
       <section class="tbox speaker-card" id="message-C" style="--nc:var(--chieri)" aria-label="ちえりのセリフ"><span class="name">ちえり</span><p id="text-C"></p></section>
       <section class="tbox speaker-card" id="message-S" style="--nc:var(--suzu)" aria-label="すずのセリフ"><span class="name">すず</span><p id="text-S"></p></section>
@@ -344,23 +370,37 @@ setTimeout(function(){var b=document.getElementById('boot');if(b&&!b.dataset.ok)
   <div class="foot"><span class="status" id="status" role="status">参加人数：確認中…</span><span id="nav"></span></div>
   <footer class="note">
     <p>これは非公式のパロディ企画です。ご本人・所属先とは関係ありません。</p>
-    <p>話題や感想や問い合わせは<span id="contact-link">こちら</span>から。</p>
-    <!-- GoogleフォームのURLが決まったら、contact-linkをリンクにする。 -->
+    <p>話題や感想や問い合わせは<a id="contact-link" href="https://forms.gle/pR6gyRTbH4GxE2nq7" target="_blank" rel="noopener">こちら</a>から。</p>
   </footer>
 </div>
 <dialog class="options" id="options" aria-labelledby="options-title">
   <h2 id="options-title">オプション</h2>
-  <fieldset><legend>文字サイズ</legend><div class="option-sizes">
-    <label><input type="radio" name="text-size" value="normal" id="text-normal">標準</label>
-    <label><input type="radio" name="text-size" value="large" id="text-large">大きい</label>
-  </div></fieldset>
-  <label class="option-range"><span>BGMの音量</span><input type="range" id="bgm-volume" min="0" max="100" step="5"><output id="bgm-value" for="bgm-volume"></output></label>
-  <label class="option-range"><span>効果音の音量</span><input type="range" id="se-volume" min="0" max="100" step="5"><output id="se-value" for="se-volume"></output></label>
-  <label class="option-check"><input type="checkbox" id="reduce-motion">動きを減らす</label>
-  <fieldset class="option-chars"><legend>キャラクター</legend>
-    <label class="option-check"><input type="checkbox" id="opt-glasses" checked data-lock="神楽すずのメガネは、はずせません。">神楽すずのメガネ</label>
+  <!-- 設定はゲームと同じ「どっち？」の二択で選ぶ。.pick の中の2つのラジオが選択肢 -->
+  <fieldset class="opt-sec"><legend>文字サイズ、どっち？</legend>
+    <div class="pick" style="--c:var(--pino)">
+      <label><input type="radio" name="text-size" value="normal" id="text-normal"><b>ふつう</b></label>
+      <span class="pick-vs" aria-hidden="true">どっち？</span>
+      <label><input type="radio" name="text-size" value="large" id="text-large"><b class="pick-big">大きい</b></label>
+    </div>
+  </fieldset>
+  <fieldset class="opt-sec"><legend>音量</legend>
+    <label class="option-range"><span>BGM</span><input type="range" id="bgm-volume" min="0" max="100" step="5" aria-label="BGMの音量"><output id="bgm-value" for="bgm-volume"></output></label>
+    <label class="option-range"><span>効果音</span><input type="range" id="se-volume" min="0" max="100" step="5" aria-label="効果音の音量"><output id="se-value" for="se-volume"></output></label>
+  </fieldset>
+  <fieldset class="opt-sec"><legend>神楽すずのメガネ、どっち？</legend>
+    <div class="pick" style="--c:var(--suzu)">
+      <label><input type="radio" name="opt-glasses" value="on" id="opt-glasses" checked><b>かける</b></label>
+      <span class="pick-vs" aria-hidden="true">どっち？</span>
+      <label><input type="radio" name="opt-glasses" value="off" data-lock="神楽すずのメガネは、はずせません。"><b>はずす</b></label>
+    </div>
     <small class="lock-msg" aria-live="polite"></small>
-    <label class="option-check"><input type="checkbox" id="opt-kinoko" checked data-lock="イオリンのキノコは、はずせません。">イオリンのキノコ</label>
+  </fieldset>
+  <fieldset class="opt-sec"><legend>イオリンのキノコ、どっち？</legend>
+    <div class="pick" style="--c:var(--iori)">
+      <label><input type="radio" name="opt-kinoko" value="on" id="opt-kinoko" checked><b>のせる</b></label>
+      <span class="pick-vs" aria-hidden="true">どっち？</span>
+      <label><input type="radio" name="opt-kinoko" value="off" data-lock="イオリンのキノコは、はずせません。"><b>とる</b></label>
+    </div>
     <small class="lock-msg" aria-live="polite"></small>
   </fieldset>
   <form method="dialog"><button class="btn" autofocus>閉じる</button></form>
@@ -372,10 +412,13 @@ setTimeout(function(){var b=document.getElementById('boot');if(b&&!b.dataset.ok)
   <form method="dialog"><button class="btn ghost" autofocus>閉じる</button></form>
 </dialog>
 <dialog class="options game-menu" id="return-dialog" aria-labelledby="return-title">
-  <h2 id="return-title">タイトルに戻りますか？</h2>
+  <h2 id="return-title">タイトルに戻る？</h2>
   <form method="dialog">
-    <button class="btn" value="return">戻る</button>
-    <button class="btn ghost" value="cancel" autofocus>キャンセル</button>
+    <div class="pick" style="--c:var(--chieri)">
+      <button class="pick-btn" value="return"><b>戻る</b></button>
+      <span class="pick-vs" aria-hidden="true">どっち？</span>
+      <button class="pick-btn" value="cancel" autofocus><b>戻らない</b></button>
+    </div>
   </form>
 </dialog>
 <dialog class="options share-dialog" id="share-dialog" aria-labelledby="share-title">
@@ -395,13 +438,14 @@ setTimeout(function(){var b=document.getElementById('boot');if(b&&!b.dataset.ok)
   <form method="dialog"><button class="btn ghost">とばす</button></form>
 </dialog>
 <div class="trend-tip" id="trend-tip" hidden></div>
+<script src="pop-motion.js" defer></script>
 <script type="module">
 {
 // ==== 登場人物 ====
 // faces：CSV の「表情」に書く名前 → 画像 img/<dir>/<ファイル名>.webp（tools/make_bust.py で書き出し）
 // 表情を増やすときは、画像を置いてここに1つ足す。CSV にはファイル名（niko など）を書いてもよい
 const CH={
-  C:{name:'ちえり',dir:'chieri',side:'L',color:'#f25c8a',faces:{'手をふる':'wave_niko','考える':'think','指さしドヤ':'point_doya','両手でびっくり':'hands_surprise','考えてウインク':'think_wink','手をふって大笑い':'wave_oowarai','笑顔':'niko','話す':'talk','困る':'trouble','驚く':'surprise'}},
+  C:{name:'ちえり',dir:'chieri',side:'L',color:'#f25c8a',faces:{'手をふる':'wave_niko','考える':'think','指さしドヤ':'point_doya','両手でびっくり':'hands_surprise','考えてウインク':'think_wink','手をふって大笑い':'wave_oowarai','笑顔':'niko','話す':'talk','困る':'trouble','驚く':'surprise'},talk:true},
   S:{name:'すず',dir:'suzu',side:'R',color:'#1fc08e',faces:{'ふつう':'base','笑顔':'niko','話す':'talk','驚く':'surprise','ドヤ':'doya','困る':'trouble','大笑い':'oowarai'}}
 };
 // CSV の「動き」→ CSS の .mv-◯◯（話している人の立ち絵が1回動く）
@@ -417,7 +461,7 @@ const EFFECTS={'なし':'','集中線':'speed','画面ゆれ':'shake','フラッ
 
 // OP 動画（YouTube の動画 ID。https://www.youtube.com/watch?v=XXXX の XXXX）。
 // 入れると「どんなゲーム？」の最後に流れる。空のときは流さずタイトルに戻る
-const OP_VIDEO='';
+const OP_VIDEO='z5umUx1c_eA';
 
 // ==== シナリオ：scenario/topics.csv（議題の一覧）と scenario/scenario.csv（掛け合い）から読む ====
 // 書き方は scenario/README.md。ページの URL に ?check を付けると、書き間違いの一覧が出る
@@ -519,7 +563,6 @@ try{
   const stored=JSON.parse(localStorage.getItem(settingsKey));
   if(stored&&typeof stored==='object'){
     if(stored.textSize==='normal'||stored.textSize==='large')settings.textSize=stored.textSize;
-    if(typeof stored.reduceMotion==='boolean')settings.reduceMotion=stored.reduceMotion;
     if(Number.isFinite(stored.bgm)&&stored.bgm>=0&&stored.bgm<=100)settings.bgm=Math.round(stored.bgm);
     if(Number.isFinite(stored.se)&&stored.se>=0&&stored.se<=100)settings.se=Math.round(stored.se);
   }
@@ -528,28 +571,49 @@ function applySettings(){
   document.documentElement.dataset.textSize=settings.textSize;
   document.documentElement.dataset.reduceMotion=String(settings.reduceMotion);
   $('text-normal').checked=settings.textSize==='normal';$('text-large').checked=settings.textSize==='large';
-  $('reduce-motion').checked=settings.reduceMotion;
   $('bgm-volume').value=settings.bgm;$('bgm-value').textContent=settings.bgm;
   $('se-volume').value=settings.se;$('se-value').textContent=settings.se;
+  paintRange($('bgm-volume'));paintRange($('se-volume'));
 }
+// 音量バーの塗り（区切りごと）を値に合わせる
+function paintRange(el){el.style.setProperty('--v',el.value+'%')}
 applySettings();
-// キャラクターの設定：オンオフの見た目はあるが、オフにはできない（押すと元に戻る）
+// キャラクターの設定：「はずす」「とる」も選べるが、選ぶと元に戻る（はずせません）。
+// 同じ項目で3回押すと、3回目からはメッセージが LOCK_MSG3 に変わる（回数はオプションを閉じると戻る）
+const LOCK_MSG3='そこにいるなぁ！命がなぁ！！！';
 function lockBack(el){
-  if(el.checked)return;
-  const label=el.closest('label'),msg=label.nextElementSibling;
+  if(!el.checked)return;
+  const pick=el.closest('.pick'),keep=pick.querySelector('input:not([data-lock])'),msg=pick.nextElementSibling;
+  const n=pick._nope=(pick._nope||0)+1;
   setTimeout(()=>{
-    el.checked=true;label.classList.remove('nope');void label.offsetWidth;label.classList.add('nope');
-    if(msg?.classList.contains('lock-msg'))msg.textContent=el.dataset.lock;
-  },220);
+    keep.checked=true;pick.classList.remove('nope');void pick.offsetWidth;pick.classList.add('nope');
+    const kinoko=el.name==='opt-kinoko';
+    if(msg?.classList.contains('lock-msg')){const shout=n>=3&&!kinoko;msg.textContent=shout?LOCK_MSG3:el.dataset.lock;msg.classList.toggle('lock-shout',shout)}
+    if(kinoko&&n>=3)kinokoSpill(n);
+  },260);
+}
+// キノコの名前を画面に散らす。3回目に3個、4回目に12個…と増え、KINOKO_MAX で止まる。オプションを閉じると消える。
+// モーダルの窓より上に出すため popover（最上層）に置く。popover がないブラウザでは窓の中に置く
+const KINOKO=['しいたけ','しめじ','えのき','まいたけ','エリンギ','なめこ','マッシュルーム','まつたけ','きくらげ','ひらたけ','ぶなしめじ','ほんしめじ','やまぶしたけ','はなびらたけ','たもぎたけ','あんずたけ','くりたけ','はつたけ','ポルチーニ','トリュフ'];
+const KINOKO_MAX=400;
+function kinokoSpill(n){
+  let layer=$('kinoko-spill');
+  if(!layer){layer=document.createElement('div');layer.id='kinoko-spill';layer.setAttribute('aria-hidden','true');
+    if(layer.showPopover){layer.setAttribute('popover','manual');document.body.append(layer)}else optionsDialog.append(layer)}
+  if(layer.showPopover&&!layer.matches(':popover-open'))try{layer.showPopover()}catch{}
+  const add=Math.min(KINOKO_MAX-layer.childElementCount,(n-2)*(n-2)*3),r=(a,b)=>a+Math.random()*(b-a);
+  for(let i=0;i<add;i++){const s=document.createElement('span');s.textContent=KINOKO[Math.random()*KINOKO.length|0];
+    s.style.cssText=`left:${r(-8,104).toFixed(1)}%;top:${r(-4,100).toFixed(1)}%;font-size:${r(12,38)|0}px;rotate:${r(-40,40)|0}deg;--d:${r(0,.35).toFixed(2)}s`;layer.append(s)}
 }
 // ==== 音：BGM と効果音 ====
 // 音量は Web Audio のゲインで決める（iPhone では audio.volume が効かないため）。
 // ブラウザは操作前の再生を止めるので、タップ・クリック・キー操作のたびに「鳴らしてよい」状態にして再生を試す
 // （スマホは指を置いた瞬間 pointerdown では許可されないので、click / touchend で行う）
 // BGM の名前 → ファイル。CSV の「BGM」には名前か audio/ から始まるパスを書く
-const BGMS={'メイン':'audio/bgm.m4a'};const BGM_DEFAULT='メイン';
-const bgm=new Audio(BGMS[BGM_DEFAULT]);bgm.loop=true;bgm.preload='none';
-let actx=null,bgmGain=null,seGain=null,audioOn=false,bgmTrack=BGM_DEFAULT;
+// タイトル曲はタイトルと議題一覧で、メインは掛け合いの間に流す
+const BGMS={'メイン':'audio/bgm.m4a','タイトル':'audio/title.m4a'};const BGM_DEFAULT='メイン',BGM_TITLE='タイトル';
+const bgm=new Audio(BGMS[BGM_TITLE]);bgm.loop=true;bgm.preload='none';
+let actx=null,bgmGain=null,seGain=null,audioOn=false,bgmTrack=BGM_TITLE;
 const vol01=(v,max)=>Math.max(0,Math.min(1,v/100*max));
 function audioInit(){
   if(!actx){
@@ -612,13 +676,14 @@ function playSe(name){
     .then(buf=>{const src=actx.createBufferSource();src.buffer=buf;src.connect(seGain);src.start()}).catch(e=>console.warn('SE',name,e));
 }
 optionsDialog.addEventListener('input',e=>{
+  if(e.target.type==='range')paintRange(e.target);
   if(e.target.id==='bgm-volume'){$('bgm-value').textContent=e.target.value;settings.bgm=+e.target.value;bgmUpdate()}
   if(e.target.id==='se-volume'){$('se-value').textContent=e.target.value;settings.se=+e.target.value}
 });
 optionsDialog.addEventListener('change',e=>{
   if(e.target.dataset.lock){lockBack(e.target);return}
+  if(e.target.name==='opt-glasses'||e.target.name==='opt-kinoko')return;
   if(e.target.name==='text-size'&&(e.target.value==='normal'||e.target.value==='large'))settings.textSize=e.target.value;
-  else if(e.target.id==='reduce-motion')settings.reduceMotion=e.target.checked;
   else if(e.target.id==='bgm-volume'){settings.bgm=+e.target.value;bgmUpdate()}
   else if(e.target.id==='se-volume'){settings.se=+e.target.value;playSe('ポン')}
   applySettings();
@@ -626,7 +691,9 @@ optionsDialog.addEventListener('change',e=>{
 });
 function showOptions(opener){optionsOpener=opener;if(!optionsDialog.open)optionsDialog.showModal()}
 optionsDialog.addEventListener('close',()=>{
-  for(const m of optionsDialog.querySelectorAll('.lock-msg'))m.textContent='';
+  for(const m of optionsDialog.querySelectorAll('.lock-msg')){m.textContent='';m.classList.remove('lock-shout')}
+  for(const p of optionsDialog.querySelectorAll('.pick'))p._nope=0;
+  $('kinoko-spill')?.remove();
   if(optionsOpener?.isConnected)optionsOpener.focus();
 });
 const gameMenu=$('game-menu'),returnDialog=$('return-dialog');
@@ -666,15 +733,27 @@ function dog(x,y,s,c){return `<g transform="translate(${x} ${y}) scale(${s})" fi
 function cat(x,y,s,c){return `<g transform="translate(${x} ${y}) scale(${s})" fill="${c}"><ellipse cx="0" cy="-22" rx="19" ry="24"/><circle cx="4" cy="-54" r="14"/><path d="M-9 -60 L-6 -78 L3 -67Z M7 -67 L16 -78 L17 -59Z"/><path d="M-16 -6 Q-44 -4 -36 -32" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round"/></g>`}
 // ---- タイトル画面（フラットデザイン。色はキャラのイメージカラー）----
 const MC={chieri:'#f25c8a',suzu:'#1fc08e',pino:'#c3a6f5',meme:'#e53945',iori:'#89cff0'};
-// ロゴ（透過画像、1532x1027）。cx,cy は中心、w は幅
-function LOGO(cx,cy,w){const h=w*1027/1532;return `<image href="img/title/logo.webp" x="${cx-w/2}" y="${cy-h/2}" width="${w}" height="${h}"/>`}
+// ロゴ（透過画像、1404x1024）。cx,cy は中心、w は幅
+function LOGO(cx,cy,w){const h=w*1024/1404;return `<image href="img/title/logo-n1.webp" x="${cx-w/2}" y="${cy-h/2}" width="${w}" height="${h}"/>`}
+// ロゴの飾り：2つの吹き出し（「どっち？」の会話）。色は文字が立つ白とクリーム。キャラの後ろに置く
+const LOGO_BUBBLE=['#fffdf7','#fff3c4'];
+function LOGO_DECO(){
+  const O='#17132c',[a,b]=LOGO_BUBBLE;
+  const spark=(x,y,r,f)=>`<path d="M${x} ${y-r}Q${x+r*.18} ${y-r*.18} ${x+r} ${y}Q${x+r*.18} ${y+r*.18} ${x} ${y+r}Q${x-r*.18} ${y+r*.18} ${x-r} ${y}Q${x-r*.18} ${y-r*.18} ${x} ${y-r}Z" fill="${f}"/>`;
+  return `<g class="logo-bubbles"><g transform="rotate(-4 178 118)">
+    <path d="M46 48h190a24 24 0 0 1 24 24v104a24 24 0 0 1-24 24H116l-34 28 6-28H46a24 24 0 0 1-24-24V72a24 24 0 0 1 24-24Z" fill="${a}" stroke="${O}" stroke-width="5"/>
+    <path d="M138 50h176a24 24 0 0 1 24 24v104a24 24 0 0 1-24 24h-28l6 30-36-30H138a24 24 0 0 1-24-24V74a24 24 0 0 1 24-24Z" fill="${b}" stroke="${O}" stroke-width="5"/></g>
+    <circle cx="300" cy="30" r="6" fill="#fff36a" stroke="${O}" stroke-width="3"/><circle cx="318" cy="18" r="4" fill="#fff36a" stroke="${O}" stroke-width="2.5"/>
+    ${spark(48,222,10,'#fff36a')}${spark(332,212,8,'#fffdf7')}</g>`;
+}
 function TITLE(){
   const B=(src,x,h,w,y=450)=>`<image href="img/${src}.webp" x="${x}" y="${y-h}" height="${h}" width="${w}"/>`;
   return `<image href="img/title/bg.webp" width="800" height="450" preserveAspectRatio="xMidYMid slice"/>
    <rect width="800" height="450" fill="#1b1640" opacity=".12"/>
+   ${LOGO_DECO()}
    ${B('iori/niko',598,212,253)}${B('suzu/niko',522,214,169)}
    ${B('pino/niko',415,206,170)}${B('chieri/wave_niko',268,228,208)}
-   ${LOGO(178,118,330)}`;
+   ${LOGO(176,120,312)}`;
 }
 // 部屋とホワイトボードは固定。800×450の図をボード内へ縮小して差し替える。
 // ボードの文字：図がなければ大きく真ん中に、図があれば下に帯で出す
@@ -819,15 +898,42 @@ function effect(list){
 function move(who,motion){
   const el=$('who'+CH[who].side);el.classList.remove('mv-jump','mv-shake','mv-nod','mv-pop');
   if(!motion||settings.reduceMotion)return;void el.offsetWidth;el.classList.add('mv-'+motion);
+  // 動き終わったら外す（付けたままだと、ちえりの揺れが止まったままになる）
+  el.addEventListener('animationend',()=>el.classList.remove('mv-'+motion),{once:true});
 }
 // 舞台いっぱいの画面（議題一覧 tp、サマリー rs）。立ち絵とセリフ欄は隠す
 function boardMode(on,kind){const st=$('stage');st.classList.toggle('tp',on);st.classList.toggle('rs',on&&kind==='rs');if(!on)$('board').innerHTML=''}
 // 立ち絵：話す人を明るく、もう一人を暗く。face を省いた人は前の表情のまま
+// 動く立ち絵（talk:true のキャラ）：<face>.webp＝待機（まばたき）、<face>_talk.webp＝口パク。
+// セリフの文字を出している間（文字数に合わせた時間、1〜5秒）だけ口パクにし、そのあと待機に戻す
+const talkTimers={};
+function setFace(k,face,talking){
+  const c=CH[k],el=$('who'+c.side);clearTimeout(talkTimers[k]);
+  el.dataset.face=face;el.classList.toggle('anim',!!c.talk);
+  const src=`img/${c.dir}/${face}${c.talk&&talking?'_talk':''}.webp`;
+  if(el.getAttribute('src')!==src)el.src=src;
+}
+function talkFor(k,text){
+  const c=CH[k];if(!c?.talk)return;
+  const el=$('who'+c.side),face=el.dataset.face;if(!face)return;
+  setFace(k,face,true);
+  // セリフのたびに1回跳ねる（動きを減らす設定では跳ねない）
+  // CSV の「動き」（.mv-◯◯）が付いているセリフでは跳ねない（二重に跳ねるため）
+  el.classList.remove('hop');clearTimeout(el._hopT);
+  if(!settings.reduceMotion&&!/\bmv-/.test(el.className)){void el.offsetWidth;el.classList.add('hop');el._hopT=setTimeout(()=>el.classList.remove('hop'),550)}
+  const ms=Math.min(5000,Math.max(1000,[...String(text||'')].length*110));
+  talkTimers[k]=setTimeout(()=>{if(el.dataset.face===face)setFace(k,face,false)},ms);
+}
+function preloadTalk(lines){
+  const seen=new Set();
+  for(const l of lines){const c=CH[l.who];if(c?.talk&&l.face&&!seen.has(l.face)){seen.add(l.face);const i=new Image();i.src=`img/${c.dir}/${l.face}_talk.webp`}}
+}
 function cast(speaker,face){
   for(const k in CH){
     const c=CH[k],el=$('who'+c.side);
-    if(k===speaker&&face){el.src=`img/${c.dir}/${face}.webp`;el.dataset.set=1}
-    else if(!el.dataset.set){const fs=Object.values(c.faces);el.src=`img/${c.dir}/${fs.includes('niko')?'niko':fs[0]}.webp`;el.dataset.set=1}
+    if(k===speaker&&face){setFace(k,face,false);el.dataset.set=1}
+    else if(!el.dataset.set){const fs=Object.values(c.faces);setFace(k,fs.includes('niko')?'niko':fs[0],false);el.dataset.set=1}
+    else if(k!==speaker&&el.dataset.face)setFace(k,el.dataset.face,false);
     el.classList.toggle('off',!!speaker&&k!==speaker);
     $('message-'+k).classList.toggle('is-speaking',k===speaker);
     $('message-'+k).classList.toggle('is-muted',!!speaker&&k!==speaker);
@@ -835,7 +941,7 @@ function cast(speaker,face){
 }
 function resetDialogue(){for(const k in CH){const p=$('text-'+k);p.textContent='';p.className='';p.style.color=''}effect([])}
 function say(who,text){
-  if(CH[who])$('text-'+who).textContent=text;
+  if(CH[who]){$('text-'+who).textContent=text;talkFor(who,text);document.dispatchEvent(new CustomEvent('whichlive:speech',{detail:{who}}))}
   else resetDialogue();
 }
 
@@ -862,24 +968,39 @@ document.addEventListener('pointerdown',e=>{
 // 起動画面：タイトルに要るもの（シナリオ・フォント・ロゴ・背景・立ち絵）を読み込むあいだバーを伸ばし、
 // そろったら（最短1.2秒）「タップしてスタート」。押すと消えて、タイトルと BGM が始まる
 const boot=$('boot');boot.dataset.ok=1;let bootReady=false;
+// ロゴの後ろの吹き出し（タイトルと同じ形）。viewBox はタイトルでのロゴの範囲（LOGO(176,120,312)）
+boot.querySelector('.boot-brand')?.insertAdjacentHTML('afterbegin',`<svg class="boot-bubbles" viewBox="20 6.2 312 227.6" aria-hidden="true">${LOGO_DECO()}</svg>`);
 function bootStart(){
   const t0=performance.now(),jobs=[scenarioReady,document.fonts?.ready,
-    ...['title/logo.webp','title/bg.webp','iori/niko.webp','suzu/niko.webp','pino/niko.webp','chieri/wave_niko.webp'].map(f=>loadImage('img/'+f))];
+    ...['title/logo-n1.webp','title/bg.webp','iori/niko.webp','suzu/niko.webp','pino/niko.webp','chieri/wave_niko.webp'].map(f=>loadImage('img/'+f))];
   let done=0;const step=()=>{done++;$('boot-fill').style.transform=`scaleX(${done/jobs.length})`};
   const all=Promise.allSettled(jobs.map(j=>Promise.resolve(j).finally(step)));
   Promise.race([all,new Promise(ok=>setTimeout(ok,8000))])
     .then(()=>new Promise(ok=>setTimeout(ok,Math.max(0,1200-(performance.now()-t0)))))
-    .then(()=>{bootReady=true;boot.classList.add('ready');$('boot-bar').hidden=true;$('boot-msg').hidden=true;$('boot-start').hidden=false});
+    .then(()=>{bootReady=true;boot.classList.add('ready');$('boot-bar').hidden=true;$('boot-msg').hidden=true;$('boot-start').hidden=false;});
 }
+// 最初の注意書き：タップするまで出したまま（読み込みがそろってから）。消えるとロゴと「スタートする？」の二択
+const caution=$('boot-caution');
+function cautionUp(){return caution&&!caution.classList.contains('done')}
+function cautionOff(){if(!cautionUp())return;caution.classList.add('done');if(boot.contains(document.activeElement)||document.activeElement===document.body)$('boot-go').focus({preventScroll:true})}
 function bootEnd(kb){
   if(!bootReady||!document.body.classList.contains('booting'))return;
+  if(cautionUp())return;
   document.body.classList.remove('booting');bgmUpdate();
+  document.dispatchEvent(new CustomEvent('whichlive:screen',{detail:{name:'title',force:true}}));
   const gone=()=>{boot.remove();if(kb)[$('t-cont'),$('b-cont')].find(b=>b?.offsetParent)?.focus({preventScroll:true})};
   if(document.body.classList.contains('has-motion')&&!settings.reduceMotion){boot.classList.add('out');setTimeout(gone,420)}else gone();
 }
-boot.addEventListener('click',()=>bootEnd(false));
+// やめる方は公式のお店のページへ
+const QUIT_URL='https://dotlive.booth.pm/';
+boot.addEventListener('click',e=>{
+  if(cautionUp()){if(bootReady)cautionOff();return}
+  if(e.target.closest('#boot-go'))bootEnd(e.detail===0);
+  else if(e.target.closest('#boot-quit'))location.href=QUIT_URL;
+});
 function showTitle(){
-  mode='title';topic=null;boardMode(false);art('title');cast(null);effect([]);setBgm(BGM_DEFAULT);
+  document.dispatchEvent(new CustomEvent('whichlive:screen',{detail:{name:'title'}}));
+  mode='title';topic=null;boardMode(false);art('title');cast(null);effect([]);setBgm(BGM_TITLE);
   $('tbox').classList.remove('talk');
   say(null,'ふたつの答えから、好きなほうを選ぶ。みんなの答えも、すぐにわかる。');
   panel(`<div class="menu mob"><button class="btn" id="b-new" style="--c:var(--chieri)">どんなゲーム？</button><button class="btn" id="b-cont" style="--c:var(--suzu)">いくぜ いくぜ いくぜ！</button><button class="btn" id="b-options" style="--c:var(--pino)" aria-haspopup="dialog" aria-controls="options">オプション</button></div>`);
@@ -888,17 +1009,19 @@ function showTitle(){
 // 議題一覧：舞台いっぱいに札を並べる。投票ずみは印をつける
 const CARD_COLORS=['var(--chieri)','var(--suzu)','var(--pino)','var(--meme)','var(--iori)'];
 function showTopics(){
+  document.dispatchEvent(new CustomEvent('whichlive:screen',{detail:{name:'topics'}}));
   const fresh=mode!=='topics';mode='topics';topic=null;resetDialogue();art('board');cast(null);
   $('tbox').classList.remove('talk');boardMode(true);
   const done=QS.filter(q=>mine[q.id]).length;
-  $('board').innerHTML=`<div class="board-head"><h2>議題をえらんでね</h2><span class="board-count">投票ずみ ${done} / ${QS.length}</span></div>
+  $('board').innerHTML=`<div class="board-head"><div class="board-title"><img class="board-logo" src="img/title/logo-n1-inline.webp" alt="どっちライブ！" draggable="false"><h2>議題をえらんでね</h2></div><span class="board-count">投票ずみ ${done} / ${QS.length}</span></div>
    <div class="board-grid${fresh?' enter':''}">${TOPICS.map((t,i)=>{const v=t.ready&&mine[t.q.id];
      return `<button class="bcard${v?' voted':''}" data-t="${i}"${t.ready?'':' disabled'} style="--c:${CARD_COLORS[i%CARD_COLORS.length]}${i<12?';--i:'+i:''}"><b>${esc(t.title)}</b><small>${esc(t.ready?t.sub:'準備中')}</small>${v?'<span class="stamp">投票ずみ</span>':''}</button>`}).join('')}</div>`;
   panel('');nav('');
 }
 function talk(lines,done){
-  mode='talk';script=lines;li=0;after=done;resetDialogue();boardMode(false);
-  $('tbox').classList.add('talk');panel('');nav('');
+  document.dispatchEvent(new CustomEvent('whichlive:screen',{detail:{name:'talk'}}));
+  mode='talk';script=lines;li=0;after=done;resetDialogue();boardMode(false);preloadTalk(lines);
+  $('tbox').classList.add('talk');panel('');nav('');setBgm(BGM_DEFAULT);
   line();
 }
 function line(){
@@ -920,12 +1043,14 @@ function voteFrame(q,body){
   return `<div class="vote-layout" role="group" aria-labelledby="vote-question"><div class="question-card"><span class="question-label">${esc(topic.title)}</span><span id="vote-question">${esc(q.text)}</span></div><div class="vote-options">${body}</div></div>`;
 }
 function showChoice(){
+  document.dispatchEvent(new CustomEvent('whichlive:screen',{detail:{name:'choice'}}));
   mode='choice';const q=topic.q;cast(null);
   panel(voteFrame(q,q.opts.map((o,i)=>`<button class="choice" data-o="${o.id}" style="--c:${COL[o.id]||'var(--a)'}"><kbd>${i+1}</kbd><span>${esc(o.label)}</span></button>`).join('')));
   nav('');
 }
 const fmtTime=d=>`${d.getMonth()+1}月${d.getDate()}日 ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;
 function showResult(){
+  document.dispatchEvent(new CustomEvent('whichlive:screen',{detail:{name:'result'}}));
   mode='result';const q=topic.q,my=mine[q.id],c=counts[q.id]||{};
   resetDialogue();cast(null);art('board');$('tbox').classList.remove('talk');boardMode(true,'rs');
   const live=hasData(),tot=q.opts.reduce((n,o)=>n+(c[o.id]||0),0);
@@ -1041,7 +1166,7 @@ async function makeShareImage(t){
   const W=1200,H=630,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
   const bg=x.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#1c1946');bg.addColorStop(1,'#2d2163');x.fillStyle=bg;x.fillRect(0,0,W,H);
   [MC.chieri,MC.suzu,MC.pino,MC.meme,MC.iori].forEach((col,i)=>{x.fillStyle=col;x.beginPath();const a=W-300+i*56;x.moveTo(a,0);x.lineTo(a+30,0);x.lineTo(a-90,180);x.lineTo(a-120,180);x.closePath();x.fill()});
-  try{const logo=await loadImage('img/title/logo-inline.webp');x.drawImage(logo,56,40,330,110)}catch{}
+  try{const logo=await loadImage('img/title/logo-n1-inline.webp');x.drawImage(logo,56,14,219,160)}catch{}
   const rr=(X,Y,w,h,r)=>{x.beginPath();x.roundRect(X,Y,w,h,r)};
   x.fillStyle='#00000033';rr(64,196,1080,330,22);x.fill();
   x.fillStyle='#f3edfc';rr(56,186,1080,330,22);x.fill();
@@ -1137,7 +1262,7 @@ const elOf=t=>t?.nodeType===1?t:t?.parentElement;
 document.addEventListener('dragstart',e=>{if(elOf(e.target)?.closest('.stage'))e.preventDefault()});
 document.addEventListener('selectstart',e=>{if(elOf(e.target)?.closest('.stage,.panel'))e.preventDefault()});
 document.addEventListener('keydown',e=>{
-  if(document.body.classList.contains('booting')){if(e.key==='Enter'||e.key===' '){e.preventDefault();bootEnd(true)}return}
+  if(document.body.classList.contains('booting')){if(cautionUp()&&bootReady&&(e.key==='Enter'||e.key===' ')){e.preventDefault();cautionOff()}return}
   if(document.querySelector('dialog[open]'))return;
   if(mode==='choice'&&(e.key==='1'||e.key==='2')){const o=topic.q.opts[+e.key-1];if(o)choose(o.id)}
   else if(mode==='talk'&&(e.key==='Enter'||e.key===' ')&&!(e.target instanceof HTMLButtonElement)){e.preventDefault();advance()}
@@ -1159,20 +1284,22 @@ function fitGameToWindow(){
   const messageWidth=Math.max(240,gamePicture.getBoundingClientRect().width-24);
   const measureKey=Math.round(messageWidth)+':'+settings.textSize+':'+document.fonts?.status;
   if(gameWrap.dataset.messageMeasure!==measureKey){
-    const probe=document.createElement('div');probe.className='tbox';
-    probe.style.cssText='position:fixed;left:-10000px;top:0;visibility:hidden;margin:0;min-height:0;padding:20px 20px 14px;width:'+messageWidth+'px';
-    const paragraph=document.createElement('p');probe.append(paragraph);document.body.append(probe);
+    const probe=document.createElement('div');probe.className='dialogue-stack';
+    probe.style.cssText='position:fixed;left:-10000px;top:0;visibility:hidden;margin:0;min-height:0;padding:0;gap:0;width:'+messageWidth+'px';
+    const card=document.createElement('section');card.className='tbox speaker-card is-speaking';card.style.minHeight='0';card.style.margin='0';
+    const paragraph=document.createElement('p');card.append(paragraph);probe.append(card);document.body.append(probe);
     const lines=[...INTRO.map(l=>l.text),...TOPICS.flatMap(t=>(t.lines||[]).map(l=>l.text))];
     let height=92;
     for(const text of lines){paragraph.textContent=text;height=Math.max(height,Math.ceil(probe.getBoundingClientRect().height)+4)}
     probe.remove();gameWrap.style.setProperty('--speaker-height',height+'px');
-    gameWrap.style.setProperty('--message-height',(height*2+50)+'px');gameWrap.dataset.messageMeasure=measureKey;
+    const stackStyle=getComputedStyle($('tbox'));
+    const stackSpace=(parseFloat(stackStyle.paddingTop)||0)+(parseFloat(stackStyle.paddingBottom)||0)+(parseFloat(stackStyle.rowGap)||0);
+    gameWrap.style.setProperty('--message-height',(height*2+stackSpace)+'px');gameWrap.dataset.messageMeasure=measureKey;
   }
   const messageHeight=parseFloat(gameWrap.style.getPropertyValue('--message-height'))||234;
-  const hiddenMessageReserve=$('tbox').getBoundingClientRect().height===0?messageHeight:0;
-  const ignored=[...document.querySelectorAll('.fit-ignore')].reduce((n,el)=>n+el.getBoundingClientRect().height+16,0);
-  const outside=gameWrap.getBoundingClientRect().height-gamePicture.getBoundingClientRect().height+hiddenMessageReserve-ignored;
-  const width=Math.min(1600,Math.max(640,Math.floor((window.innerHeight-outside-10)*16/9+2)));
+  // 舞台（16:9 の絵）とセリフ欄が画面の高さに収まる幅。下のボタン・注記はスクロールで見る
+  const fromHeight=Math.floor((window.innerHeight-messageHeight-28)*16/9);
+  const width=Math.min(1600,window.innerWidth-32,Math.max(Math.min(960,window.innerWidth-32),fromHeight));
   const value=width+'px';
   if(gameWrap.style.getPropertyValue('--game-max-width')!==value)gameWrap.style.setProperty('--game-max-width',value);
 }

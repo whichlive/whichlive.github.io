@@ -204,5 +204,37 @@
   #options>.opt-sec:nth-of-type(2){grid-row:3}#options>.opt-sec:nth-of-type(4){grid-row:3}
   #options>form{grid-row:4}
 }
-/* 3回目からの叫び：少し大きく太く、ピンク */
-#options .lock-msg.lock-shout{color:#ff7fc0;font:400 14px/1.5 "Mochiy Pop One",var(--el-text);letter-spacing:.02em}
+/* 3回目からの叫び：少し大きく太く、赤 */
+#options .lock-msg.lock-shout{color:#ff3b4f;font:400 14px/1.5 "Mochiy Pop One",var(--el-text);letter-spacing:.02em}
+
+/* 「どっち？」の二択をボタンで（起動画面の「スタートする？」、タイトルに戻る？） */
+.pick .pick-btn{position:relative;display:grid;place-items:center;gap:2px;min-height:50px;padding:8px 10px;border:2px solid #ffffff3d;border-radius:3px 12px 3px 3px;background:#ffffff0b;color:var(--el-ink);font:inherit;cursor:pointer;transform:skewX(-7deg);transition:background-color .15s ease,border-color .15s ease,color .15s ease}
+.pick .pick-btn b{display:block;transform:skewX(7deg);font:400 16px/1.2 "Mochiy Pop One",var(--el-text);letter-spacing:.04em;white-space:nowrap}
+.pick .pick-btn small{display:block;transform:skewX(7deg);font:700 11px/1.3 var(--el-text);opacity:.8}
+.pick .pick-btn:focus-visible{outline:2px solid #fff;outline-offset:4px}
+.pick .pick-btn:is(:hover,:focus-visible){border-color:var(--c);background:var(--c);color:#17132c}
+:root[data-reduce-motion=true] .pick .pick-btn{transition:none}
+.boot-ask{display:grid;gap:4px;justify-items:center;width:min(440px,88vw)}
+.boot-ask .pick{width:100%}
+.boot-ask-q{margin:0;color:#fff;font:400 clamp(18px,2.6vw,24px)/1.3 "Mochiy Pop One",sans-serif;letter-spacing:.06em}
+.boot-ask #boot-go{border-color:#fff36a;background:#fff36a;color:#17132c}
+.has-motion .boot-ask{animation:boot-in .3s ease-out backwards}
+#return-dialog .pick{margin-top:6px}
+
+/* 起動画面：ロゴの後ろの吹き出し */
+.boot-bubbles{position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:-1;pointer-events:none}
+
+/* 議題一覧：見出しの左にロゴ。上の小さいロゴは隠す。小さいロゴ横の吹き出しの飾り（へんな模様に見えた）は出さない */
+.brand-lockup .logo-emblem{display:none}
+.stage.tp .brand-lockup{visibility:hidden}
+.board-title{display:flex;align-items:center;gap:clamp(8px,1.2cqi,16px);min-width:0}
+.board-logo{display:block;height:clamp(52px,7.5cqi,96px);width:auto;flex:none;filter:drop-shadow(2px 3px 0 #17132c55)}
+.stage.tp .board{padding-top:clamp(52px,5cqi,70px)}
+
+/* イオリンのキノコ（3回目から押すたびに増える） */
+#kinoko-spill{position:fixed;inset:0;width:auto;height:auto;max-width:none;max-height:none;margin:0;padding:0;border:0;background:none;overflow:hidden;pointer-events:none;z-index:300}
+#kinoko-spill span{position:absolute;white-space:nowrap;color:#89cff0;font:400 1em/1 "Mochiy Pop One",sans-serif;text-shadow:2px 2px 0 #17132c,-1px -1px 0 #17132c,1px -1px 0 #17132c,-1px 1px 0 #17132c;animation:kinoko-pop .25s ease-out backwards;animation-delay:var(--d)}
+#kinoko-spill span:nth-child(3n){color:#ffcf8a}#kinoko-spill span:nth-child(5n){color:#f25c8a}
+@keyframes kinoko-pop{from{scale:0;opacity:0}}
+:root[data-reduce-motion=true] #kinoko-spill span{animation:none}
+@media(prefers-reduced-motion:reduce){#kinoko-spill span{animation:none}}
