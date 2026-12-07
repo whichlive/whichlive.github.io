@@ -326,8 +326,7 @@ body.booting{overflow:hidden}
 @media(prefers-reduced-motion:reduce){.has-motion .boot-logo,.has-motion .boot-start{animation-name:vt-fade}}
 </style>
 <link rel="stylesheet" href="pop-theme.css">
-<link rel="stylesheet" href="ui-elegant.css?v=2">
-<script>/* 窓の配色：既定は黒系。?ui=light で白系（比べる用） */if(/[?&]ui=light(&|$)/.test(location.search))document.documentElement.dataset.ui='light'</script>
+<link rel="stylesheet" href="ui-elegant.css?v=4">
 </head>
 <body class="booting">
 <div style="position:fixed;z-index:200;left:0;right:0;bottom:0;padding:4px 8px;background:#ff4aa7;color:#fff;font:12px sans-serif;text-align:center;pointer-events:none">確認用ページ：投票はこの端末の中だけに保存され、本番の集計には入りません</div>
@@ -372,22 +371,32 @@ setTimeout(function(){var b=document.getElementById('boot');if(b&&!b.dataset.ok)
 </div>
 <dialog class="options" id="options" aria-labelledby="options-title">
   <h2 id="options-title">オプション</h2>
-  <p class="opt-lead">ゲームの見え方と音を変えられます</p>
-  <fieldset class="opt-sec"><legend>文字サイズ</legend><div class="option-sizes">
-    <label><input type="radio" name="text-size" value="normal" id="text-normal">標準</label>
-    <label><input type="radio" name="text-size" value="large" id="text-large">大きい</label>
-  </div></fieldset>
+  <!-- 設定はゲームと同じ「どっち？」の二択で選ぶ。.pick の中の2つのラジオが選択肢 -->
+  <fieldset class="opt-sec"><legend>文字サイズ、どっち？</legend>
+    <div class="pick" style="--c:var(--pino)">
+      <label><input type="radio" name="text-size" value="normal" id="text-normal"><b>ふつう</b></label>
+      <span class="pick-vs" aria-hidden="true">どっち？</span>
+      <label><input type="radio" name="text-size" value="large" id="text-large"><b class="pick-big">大きい</b></label>
+    </div>
+  </fieldset>
   <fieldset class="opt-sec"><legend>音量</legend>
     <label class="option-range"><span>BGM</span><input type="range" id="bgm-volume" min="0" max="100" step="5" aria-label="BGMの音量"><output id="bgm-value" for="bgm-volume"></output></label>
     <label class="option-range"><span>効果音</span><input type="range" id="se-volume" min="0" max="100" step="5" aria-label="効果音の音量"><output id="se-value" for="se-volume"></output></label>
   </fieldset>
-  <fieldset class="opt-sec"><legend>演出</legend>
-    <label class="option-check"><input type="checkbox" id="reduce-motion">動きを減らす</label>
-  </fieldset>
-  <fieldset class="opt-sec option-chars"><legend>キャラクター</legend>
-    <label class="option-check"><input type="checkbox" id="opt-glasses" checked data-lock="神楽すずのメガネは、はずせません。">神楽すずのメガネ</label>
+  <fieldset class="opt-sec"><legend>神楽すずのメガネ、どっち？</legend>
+    <div class="pick" style="--c:var(--suzu)">
+      <label><input type="radio" name="opt-glasses" value="on" id="opt-glasses" checked><b>かける</b></label>
+      <span class="pick-vs" aria-hidden="true">どっち？</span>
+      <label><input type="radio" name="opt-glasses" value="off" data-lock="神楽すずのメガネは、はずせません。"><b>はずす</b></label>
+    </div>
     <small class="lock-msg" aria-live="polite"></small>
-    <label class="option-check"><input type="checkbox" id="opt-kinoko" checked data-lock="イオリンのキノコは、はずせません。">イオリンのキノコ</label>
+  </fieldset>
+  <fieldset class="opt-sec"><legend>イオリンのキノコ、どっち？</legend>
+    <div class="pick" style="--c:var(--iori)">
+      <label><input type="radio" name="opt-kinoko" value="on" id="opt-kinoko" checked><b>のせる</b></label>
+      <span class="pick-vs" aria-hidden="true">どっち？</span>
+      <label><input type="radio" name="opt-kinoko" value="off" data-lock="イオリンのキノコは、はずせません。"><b>とる</b></label>
+    </div>
     <small class="lock-msg" aria-live="polite"></small>
   </fieldset>
   <form method="dialog"><button class="btn" autofocus>閉じる</button></form>
@@ -547,7 +556,6 @@ try{
   const stored=JSON.parse(localStorage.getItem(settingsKey));
   if(stored&&typeof stored==='object'){
     if(stored.textSize==='normal'||stored.textSize==='large')settings.textSize=stored.textSize;
-    if(typeof stored.reduceMotion==='boolean')settings.reduceMotion=stored.reduceMotion;
     if(Number.isFinite(stored.bgm)&&stored.bgm>=0&&stored.bgm<=100)settings.bgm=Math.round(stored.bgm);
     if(Number.isFinite(stored.se)&&stored.se>=0&&stored.se<=100)settings.se=Math.round(stored.se);
   }
@@ -556,7 +564,6 @@ function applySettings(){
   document.documentElement.dataset.textSize=settings.textSize;
   document.documentElement.dataset.reduceMotion=String(settings.reduceMotion);
   $('text-normal').checked=settings.textSize==='normal';$('text-large').checked=settings.textSize==='large';
-  $('reduce-motion').checked=settings.reduceMotion;
   $('bgm-volume').value=settings.bgm;$('bgm-value').textContent=settings.bgm;
   $('se-volume').value=settings.se;$('se-value').textContent=settings.se;
   paintRange($('bgm-volume'));paintRange($('se-volume'));
@@ -564,14 +571,17 @@ function applySettings(){
 // 音量バーの塗り（区切りごと）を値に合わせる
 function paintRange(el){el.style.setProperty('--v',el.value+'%')}
 applySettings();
-// キャラクターの設定：オンオフの見た目はあるが、オフにはできない（押すと元に戻る）
+// キャラクターの設定：「はずす」「とる」も選べるが、選ぶと元に戻る（はずせません）。
+// 同じ項目で3回押すと、3回目からはメッセージが LOCK_MSG3 に変わる（回数はオプションを閉じると戻る）
+const LOCK_MSG3='そこにあるよなぁ！命がなぁ！！！';
 function lockBack(el){
-  if(el.checked)return;
-  const label=el.closest('label'),msg=label.nextElementSibling;
+  if(!el.checked)return;
+  const pick=el.closest('.pick'),keep=pick.querySelector('input:not([data-lock])'),msg=pick.nextElementSibling;
+  const n=pick._nope=(pick._nope||0)+1;
   setTimeout(()=>{
-    el.checked=true;label.classList.remove('nope');void label.offsetWidth;label.classList.add('nope');
-    if(msg?.classList.contains('lock-msg'))msg.textContent=el.dataset.lock;
-  },220);
+    keep.checked=true;pick.classList.remove('nope');void pick.offsetWidth;pick.classList.add('nope');
+    if(msg?.classList.contains('lock-msg')){msg.textContent=n>=3?LOCK_MSG3:el.dataset.lock;msg.classList.toggle('lock-shout',n>=3)}
+  },260);
 }
 // ==== 音：BGM と効果音 ====
 // 音量は Web Audio のゲインで決める（iPhone では audio.volume が効かないため）。
@@ -650,8 +660,8 @@ optionsDialog.addEventListener('input',e=>{
 });
 optionsDialog.addEventListener('change',e=>{
   if(e.target.dataset.lock){lockBack(e.target);return}
+  if(e.target.name==='opt-glasses'||e.target.name==='opt-kinoko')return;
   if(e.target.name==='text-size'&&(e.target.value==='normal'||e.target.value==='large'))settings.textSize=e.target.value;
-  else if(e.target.id==='reduce-motion')settings.reduceMotion=e.target.checked;
   else if(e.target.id==='bgm-volume'){settings.bgm=+e.target.value;bgmUpdate()}
   else if(e.target.id==='se-volume'){settings.se=+e.target.value;playSe('ポン')}
   applySettings();
@@ -659,7 +669,8 @@ optionsDialog.addEventListener('change',e=>{
 });
 function showOptions(opener){optionsOpener=opener;if(!optionsDialog.open)optionsDialog.showModal()}
 optionsDialog.addEventListener('close',()=>{
-  for(const m of optionsDialog.querySelectorAll('.lock-msg'))m.textContent='';
+  for(const m of optionsDialog.querySelectorAll('.lock-msg')){m.textContent='';m.classList.remove('lock-shout')}
+  for(const p of optionsDialog.querySelectorAll('.pick'))p._nope=0;
   if(optionsOpener?.isConnected)optionsOpener.focus();
 });
 const gameMenu=$('game-menu'),returnDialog=$('return-dialog');

@@ -1,7 +1,8 @@
 /*
  * ウィンドウ類（オプション・メニュー・確認・投稿）と、起動時の注意書きの見た目。
- * 方針：ゲーム画面の濃い紺とポップな札に対して、窓は「白い便箋」。
- *   紙の白・すみれ色の文字・ミントの印。細い罫線と隅の飾り、区切りのある音量バー。
+ * 方針：窓は濃い紺（黒系、ユーザー決定 12/7）。細い罫と区切りのある音量バー。
+ *   設定はゲームと同じ「どっち？」の二択で選ぶ（.pick）。
+ *   下の方にある白系の値（:root の --el-*）は、黒系の上書き（:root:not([data-ui=light])）の土台として残している。
  *   見出しは英字の細い字（Poiret One）＋日本語のゴシック（Zen Kaku Gothic New）。
  * pop-theme.css の後に読み込み、同じ要素を上書きする。
  */
@@ -176,3 +177,32 @@
 :root:not([data-ui=light]) .caution-card::after{border-color:#ffffff26}
 :root:not([data-ui=light]) .caution-text span:nth-child(odd){color:var(--el-mint)}
 @media(max-width:600px){:root:not([data-ui=light]) .boot-caution{background:repeating-linear-gradient(90deg,#1a153a 0 28px,#201a45 28px 56px)}}
+
+/* ==== 12/7 午後：隅の飾りと説明文をなくし、設定を「どっち？」の二択にした ==== */
+.options::before,.options::after{content:none}
+#options h2{margin-bottom:22px;padding-bottom:14px;border-bottom:1px solid var(--el-rule)}
+@media(min-width:720px){#options[open]{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+/* 二択：ゲームの投票札のように斜めの札を2枚、真ん中に「どっち？」。選んだ札はキャラの色で塗って「これ！」 */
+.pick{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;padding:8px 4px 2px}
+.pick label{position:relative;display:grid;place-items:center;min-height:50px;padding:8px 10px;border:2px solid #ffffff3d;border-radius:3px 12px 3px 3px;background:#ffffff0b;color:var(--el-ink);cursor:pointer;transform:skewX(-7deg);transition:background-color .15s ease,border-color .15s ease,color .15s ease,box-shadow .15s ease}
+.pick label b{display:block;transform:skewX(7deg);font:400 16px/1.2 "Mochiy Pop One",var(--el-text);letter-spacing:.04em;white-space:nowrap}
+.pick label b.pick-big{font-size:20px}
+.pick input{position:absolute;opacity:0;pointer-events:none}
+.pick label:has(input:checked){border-color:var(--c);background:var(--c);color:#17132c;box-shadow:3px 3px 0 #0009}
+.pick label:has(input:checked)::after{content:"これ！";position:absolute;right:-8px;top:-12px;padding:1px 7px;border:2px solid #17132c;border-radius:2px;background:#fff36a;color:#17132c;font:400 10px/1.4 "Mochiy Pop One",sans-serif;transform:skewX(7deg) rotate(6deg)}
+.pick label:has(input:focus-visible){outline:2px solid #fff;outline-offset:4px}
+@media(hover:hover) and (pointer:fine){.pick label:hover{border-color:var(--c)}}
+.pick-vs{display:grid;place-items:center;width:48px;height:48px;white-space:nowrap;letter-spacing:-.04em;border:2px solid #17132c;border-radius:50%;background:#ff4aa7;color:#fff;box-shadow:2px 2px 0 #17132c;font:400 10px/1 "Mochiy Pop One",sans-serif;rotate:-8deg}
+.pick.nope{animation:nope .45s}
+:root[data-reduce-motion=true] .pick.nope{animation:none}
+@media(prefers-reduced-motion:reduce){.pick.nope{animation:none}.pick label{transition:none}}
+#options .lock-msg{margin:8px 0 0;text-align:center}
+#options .lock-msg:empty{margin:0}
+@media(max-width:600px){.pick{gap:8px}.pick label b{font-size:15px}.pick label b.pick-big{font-size:18px}.pick-vs{width:46px;height:46px;font-size:9px}}
+@media(min-width:720px){
+  #options>.opt-sec:nth-of-type(1){grid-row:2}#options>.opt-sec:nth-of-type(3){grid-row:2}
+  #options>.opt-sec:nth-of-type(2){grid-row:3}#options>.opt-sec:nth-of-type(4){grid-row:3}
+  #options>form{grid-row:4}
+}
+/* 3回目からの叫び：少し大きく太く、ピンク */
+#options .lock-msg.lock-shout{color:#ff7fc0;font:400 14px/1.5 "Mochiy Pop One",var(--el-text);letter-spacing:.02em}
