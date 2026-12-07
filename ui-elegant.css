@@ -252,3 +252,28 @@
 /* ロゴの後ろの吹き出し：どこのロゴにも同じ2つの吹き出しを付ける */
 .logo-wrap{position:relative;display:inline-block;flex:none;isolation:isolate;line-height:0}
 .logo-wrap>.logo-bubbles-svg{z-index:-1}
+
+/* テーマ一覧：札の高さをそろえ、左の帯を話す二人の色（上と下）に、下に二人の名前 */
+.board-grid{grid-auto-rows:1fr}
+.bcard::before{background:linear-gradient(var(--c) 50%,var(--c2,var(--c)) 50%)!important}
+.bcard-who{display:flex;gap:6px;margin-top:2px}
+.bcard-who i{font:700 11px/1.5 "Zen Kaku Gothic New",sans-serif;font-style:normal;padding:0 7px;border:2px solid #17132c;border-radius:2px;background:var(--w);color:#17132c}
+.bcard:disabled .bcard-who{opacity:.6}
+@media(max-width:600px){.bcard b{font-size:16px}.bcard{min-height:96px}}
+/* テーマトークの最後：舞台いっぱいの「どっち？」 */
+.choice-stage{display:grid;gap:clamp(14px,2.4cqi,28px);max-width:980px;margin:0 auto}
+.choice-stage .question-card{min-height:0;text-align:center}
+.choice-pick{gap:clamp(10px,2cqi,26px);padding:6px 4px 10px}
+.choice-pick .pick-btn{min-height:clamp(96px,15cqi,170px);border:3px solid var(--c);background:color-mix(in srgb,var(--c) 22%,#17132c);color:#fff;box-shadow:4px 4px 0 #17132c}
+.choice-pick .pick-btn b{font-size:clamp(18px,2.8cqi,32px);white-space:normal;text-align:center}
+.choice-pick .pick-btn small{font:400 12px/1 "Mochiy Pop One",sans-serif;opacity:.7}
+.choice-pick .pick-btn:is(:hover,:focus-visible){background:var(--c);color:#17132c}
+.choice-pick .pick-vs{width:clamp(58px,8cqi,86px);height:clamp(58px,8cqi,86px);font-size:clamp(12px,1.5cqi,16px)}
+@media(max-width:600px){.choice-pick{grid-template-columns:minmax(0,1fr);justify-items:stretch}.choice-pick .pick-vs{justify-self:center;margin:-6px 0}.choice-pick .pick-btn{min-height:84px}}
+/* スマホのタイトルメニュー：PC と同じ、斜めの札を少しずつずらして並べる */
+@media(max-width:760px){
+  .menu.mob{justify-items:start;gap:12px;padding:2px 18px 0 8px}
+  .menu.mob .btn{width:auto;min-width:78%;min-height:52px;padding:8px 30px 8px 24px;font-size:18px;text-align:left;transform:skewX(-8deg);box-shadow:5px 5px 0 #17132c}
+  .menu.mob .btn:nth-child(2){margin-left:12px}
+  .menu.mob .btn:nth-child(3){margin-left:24px;background:#f0e6ff}
+}

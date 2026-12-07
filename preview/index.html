@@ -6,6 +6,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>どっちライブ！</title>
+<link rel="icon" href="img/icon-48.png" type="image/png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=Poiret+One&family=Zen+Old+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -13,7 +15,7 @@
    IDEA: 紙芝居の舞台。左右にふたり、真ん中に一枚絵、下にセリフの帯、最後に二つの札。
    COLOUR and TYPE: 深い藍の夜、琥珀と青緑が二つの選択肢。セリフは明朝、操作はゴシック。
    LAYOUT: 上に舞台、下に操作と集計。狭い画面では縦に積む。 */
-:root{color-scheme:dark;--chieri:#f25c8a;--suzu:#1fc08e;--pino:#c3a6f5;--meme:#e53945;--iori:#89cff0;--bg:#12102e;--bg2:#1c1946;--ink:#f3ecdf;--mute:#b9b2d6;--a:#ffb347;--b:#5cc8c0;--line:#ffffff22}
+:root{color-scheme:dark;--chieri:#f25c8a;--suzu:#1fc08e;--pino:#c3a6f5;--meme:#e53945;--iori:#89cff0;--bg:#12102e;--bg2:#1c1946;--ink:#f3ecdf;--mute:#b9b2d6;--a:#ff7eb6;--b:#5cc8c0;--line:#ffffff22}
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
@@ -333,7 +335,7 @@ body.booting{overflow:hidden}
 :root[data-reduce-motion=true] .boot-logo,:root[data-reduce-motion=true] .boot-start{animation-name:vt-fade}
 </style>
 <link rel="stylesheet" href="pop-theme.css?v=2">
-<link rel="stylesheet" href="ui-elegant.css?v=8">
+<link rel="stylesheet" href="ui-elegant.css?v=9">
 </head>
 <body class="booting">
 <div style="position:fixed;z-index:200;left:0;right:0;bottom:0;padding:4px 8px;background:#ff4aa7;color:#fff;font:12px sans-serif;text-align:center;pointer-events:none">確認用ページ：投票はこの端末の中だけに保存され、本番の集計には入りません</div>
@@ -379,7 +381,7 @@ setTimeout(function(){var b=document.getElementById('boot');if(b&&!b.dataset.ok)
   <div class="foot"><span class="status" id="status" role="status">参加人数：確認中…</span><span id="nav"></span></div>
   <footer class="note">
     <p>これは非公式のパロディ企画です。ご本人・所属先とは関係ありません。</p>
-    <p>議題提供や要望やアイデアや問い合わせは<a id="contact-link" href="https://forms.gle/pR6gyRTbH4GxE2nq7" target="_blank" rel="noopener">こちら</a>から。</p>
+    <p>テーマ提供や要望やアイデアや問い合わせは<a id="contact-link" href="https://forms.gle/pR6gyRTbH4GxE2nq7" target="_blank" rel="noopener">こちら</a>から。</p>
   </footer>
 </div>
 <dialog class="options" id="options" aria-labelledby="options-title">
@@ -443,7 +445,7 @@ setTimeout(function(){var b=document.getElementById('boot');if(b&&!b.dataset.ok)
 </dialog>
 <dialog class="options share-dialog" id="share-dialog" aria-labelledby="share-title">
   <h2 id="share-title">投稿</h2>
-  <img id="share-preview" alt="議題の画像">
+  <img id="share-preview" alt="テーマの画像">
   <p class="share-msg" id="share-msg" aria-live="polite"></p>
   <div class="share-btns">
     <button class="btn" id="share-go">Tweet</button>
@@ -457,7 +459,6 @@ setTimeout(function(){var b=document.getElementById('boot');if(b&&!b.dataset.ok)
   <div class="op-frame" id="op-frame"></div>
   <form method="dialog"><button class="btn ghost">とばす</button></form>
 </dialog>
-<div class="trend-tip" id="trend-tip" hidden></div>
 <script src="pop-motion.js?v=2" defer></script>
 <script type="module">
 {
@@ -857,20 +858,6 @@ async function save(sid,oid){
     try{await commit(false);console.warn('hist は記録できなかった（ルール未反映？）',e)}
     catch(e2){uncounted[sid]=true;console.warn(e2);refresh();return}
   }
-  histAt[sid]=0;loadHist(sid);
-}
-// 1時間ごとの記録：文書 ID は「場面ID_1970年からの時間数」、中身は {選択肢: 票数}
-async function loadHist(sid){
-  if(!fb||Date.now()-(histAt[sid]||0)<30000)return;
-  histAt[sid]=Date.now();
-  const {db,f}=fb;
-  try{
-    const snap=await f.getDocs(f.query(f.collection(db,'hist'),f.where(f.documentId(),'>=',sid+'_'),f.where(f.documentId(),'<=',sid+'_~')));
-    const rows=[];
-    snap.forEach(d=>{const h=Number(d.id.slice(sid.length+1)),v=d.data()||{};if(Number.isInteger(h))rows.push({h,v})});
-    hist[sid]=rows.sort((a,b)=>a.h-b.h);
-  }catch(e){console.warn(e);hist[sid]=hist[sid]||[]}
-  if(mode==='result'&&topic?.q.id===sid)renderTrend();
 }
 
 // ==== 表示 ====
@@ -1012,7 +999,7 @@ boot.querySelector('.boot-brand')?.insertAdjacentHTML('afterbegin',LOGO_BUBBLES_
 for(const w of document.querySelectorAll('.logo-wrap'))w.insertAdjacentHTML('afterbegin',LOGO_BUBBLES_SVG());
 function bootStart(){
   const t0=performance.now(),jobs=[scenarioReady,document.fonts?.ready,
-    ...['title/logo-n1.webp','title/bg.webp','iori/niko.webp','suzu/niko.webp','pino/niko.webp','chieri/wave_niko.webp'].map(f=>loadImage('img/'+f))];
+    ...['title/logo-n1.webp','title/bg.webp','room/bg.webp','iori/niko.webp','suzu/niko.webp','pino/niko.webp','chieri/wave_niko.webp'].map(f=>loadImage('img/'+f))];
   let done=0;const step=()=>{done++;$('boot-fill').style.transform=`scaleX(${done/jobs.length})`};
   const all=Promise.allSettled(jobs.map(j=>Promise.resolve(j).finally(step)));
   Promise.race([all,new Promise(ok=>setTimeout(ok,8000))])
@@ -1047,15 +1034,18 @@ function showTitle(){
   nav('');
 }
 // 議題一覧：舞台いっぱいに札を並べる。投票ずみは印をつける
-const CARD_COLORS=['var(--chieri)','var(--suzu)','var(--pino)','var(--meme)','var(--iori)'];
+// テーマで話す二人（scenario.csv で話す人を、出てくる順に2人まで）。札の左の帯を2色にして名前も出す
+const pairOf=t=>[...new Set((t.lines||[]).map(l=>l.who))].filter(k=>CH[k]).slice(0,2);
 function showTopics(){
   document.dispatchEvent(new CustomEvent('whichlive:screen',{detail:{name:'topics'}}));
   const fresh=mode!=='topics';mode='topics';topic=null;resetDialogue();art('board');cast(null);
   $('tbox').classList.remove('talk');boardMode(true);
   const done=QS.filter(q=>mine[q.id]).length;
-  $('board').innerHTML=`<div class="board-head"><div class="board-title"><span class="logo-wrap">${LOGO_BUBBLES_SVG()}<img class="board-logo" src="img/title/logo-n1-inline.webp" alt="どっちライブ！" draggable="false"></span><h2>議題をえらんでね</h2></div><span class="board-count">投票ずみ ${done} / ${QS.length}</span></div>
+  $('board').innerHTML=`<div class="board-head"><div class="board-title"><span class="logo-wrap">${LOGO_BUBBLES_SVG()}<img class="board-logo" src="img/title/logo-n1-inline.webp" alt="どっちライブ！" draggable="false"></span><h2>テーマ</h2></div><span class="board-count">投票ずみ ${done} / ${QS.length}</span></div>
    <div class="board-grid${fresh?' enter':''}">${TOPICS.map((t,i)=>{const v=t.ready&&mine[t.q.id];
-     return `<button class="bcard${v?' voted':''}" data-t="${i}"${t.ready?'':' disabled'} style="--c:${CARD_COLORS[i%CARD_COLORS.length]}${i<12?';--i:'+i:''}"><b>${esc(t.title)}</b><small>${esc(t.ready?t.sub:'準備中')}</small>${v?'<span class="stamp">投票ずみ</span>':''}</button>`}).join('')}</div>`;
+     const two=pairOf(t),c1=two[0]?CH[two[0]].color:'#8a83a8',c2=two[1]?CH[two[1]].color:c1;
+     const who=two.length?`<span class="bcard-who">${two.map(k=>`<i style="--w:${CH[k].color}">${esc(CH[k].name)}</i>`).join('')}</span>`:'';
+     return `<button class="bcard${v?' voted':''}" data-t="${i}"${t.ready?'':' disabled'} style="--c:${c1};--c2:${c2}${i<12?';--i:'+i:''}"><b>${esc(t.title)}</b><small>${esc(t.ready?t.sub:'準備中')}</small>${who}${v?'<span class="stamp">投票ずみ</span>':''}</button>`}).join('')}</div>`;
   panel('');nav('');
 }
 function talk(lines,done){
@@ -1084,9 +1074,13 @@ function voteFrame(q,body){
 }
 function showChoice(){
   document.dispatchEvent(new CustomEvent('whichlive:screen',{detail:{name:'choice'}}));
-  mode='choice';const q=topic.q;cast(null);
-  panel(voteFrame(q,q.opts.map((o,i)=>`<button class="choice" data-o="${o.id}" style="--c:${COL[o.id]||'var(--a)'}"><kbd>${i+1}</kbd><span>${esc(o.label)}</span></button>`).join('')));
-  nav('');
+  mode='choice';const q=topic.q;
+  resetDialogue();cast(null);art('board');$('tbox').classList.remove('talk');boardMode(true,'rs');
+  const [a,b]=q.opts.map((o,i)=>`<button class="pick-btn" data-o="${o.id}" style="--c:${COL[o.id]||'var(--a)'}"><b>${esc(o.label)}</b><small>${i+1}</small></button>`);
+  $('board').innerHTML=`<div class="board-head"><h2>どっち？</h2></div>
+   <div class="choice-stage" role="group" aria-labelledby="vote-question"><div class="question-card"><span class="question-label">${esc(topic.title)}</span><span id="vote-question">${esc(q.text)}</span></div>
+   <div class="pick choice-pick">${a}<span class="pick-vs" aria-hidden="true">どっち？</span>${b}</div></div>`;
+  panel('');nav('');
 }
 const fmtTime=d=>`${d.getMonth()+1}月${d.getDate()}日 ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;
 function showResult(){
@@ -1102,68 +1096,11 @@ function showResult(){
   if(live&&!tot)message='<p class="status vote-status">まだ集計された票がありません。</p>';
   if(uncounted[q.id])message+='<p class="status warn vote-status">あなたの選択はこの集計に入っていません（通信エラー）。</p>';
   const when=live&&countsAt?`<span class="board-count">${fmtTime(countsAt)} 時点</span>`:'';
-  $('board').innerHTML=`<div class="board-head"><h2>結果</h2>${when}</div>`+voteFrame(q,body)+message+`<section class="trend" id="trend" aria-label="時間ごとの推移"></section>
+  $('board').innerHTML=`<div class="board-head"><h2>結果</h2>${when}</div>`+voteFrame(q,body)+message+`
    <div class="res-actions"><button class="btn share-x" id="share-x">Tweet</button><button class="btn share-bs" id="share-bs">Bluesky</button><button class="btn ghost" id="b-replay">もう一度見る</button><button class="btn ghost" id="b-topics">もどる</button></div>`;
   panel('');
   requestAnimationFrame(()=>requestAnimationFrame(()=>{for(const i of document.querySelectorAll('.bar i'))i.style.width=i.dataset.w+'%'}));
   nav('');
-  renderTrend();loadHist(q.id);
-}
-
-// ==== 時間ごとの推移（1時間ごとの累計で、各選択肢の割合を線で描く）====
-function trendPoints(q){
-  const rows=hist[q.id];if(!rows||!rows.length)return [];
-  const c=counts[q.id]||{},ids=q.opts.map(o=>o.id),cum={};
-  // hist を始める前の票（tally にはあるが hist にない分）は、最初の点に含める
-  for(const k of ids)cum[k]=Math.max(0,(c[k]||0)-rows.reduce((n,r)=>n+(r.v[k]||0),0));
-  return rows.map(r=>{
-    for(const k of ids)cum[k]+=Math.max(0,r.v[k]||0);
-    const tot=ids.reduce((n,k)=>n+cum[k],0);
-    return {h:r.h,tot,n:{...cum},p:Object.fromEntries(ids.map(k=>[k,tot?cum[k]/tot*100:0]))};
-  });
-}
-const hourLabel=h=>{const d=new Date((h+1)*3600000);return `${d.getMonth()+1}/${d.getDate()} ${d.getHours()}時`};
-function renderTrend(){
-  const el=$('trend');if(!el||!topic)return;
-  const q=topic.q;
-  if(!hasData()){el.innerHTML='';return}
-  const pts=trendPoints(q);
-  if(!pts.length){el.innerHTML=`<h3>時間ごとの推移</h3><p class="status">${hist[q.id]?'まだ記録がありません。これからの投票で、1時間ごとの移り変わりがここに出ます。':'読み込み中…'}</p>`;return}
-  const W=Math.round(Math.min(760,Math.max(300,(el.clientWidth||640)-34))),H=W<480?200:220,L=40,R=W<480?112:140,T=16,B=34,iw=W-L-R,ih=H-T-B;
-  const h0=pts[0].h,h1=pts[pts.length-1].h,span=Math.max(1,h1-h0);
-  const X=h=>pts.length===1?L+iw/2:L+(h-h0)/span*iw,Y=p=>T+(100-p)/100*ih;
-  let g='';
-  for(const p of [0,50,100])g+=`<line x1="${L}" x2="${L+iw}" y1="${Y(p)}" y2="${Y(p)}" class="grid"/><text x="${L-8}" y="${Y(p)+4}" class="ax" text-anchor="end">${p}%</text>`;
-  const ticks=pts.length===1?[pts[0]]:[pts[0],pts[pts.length-1]];
-  for(const t of ticks)g+=`<text x="${X(t.h)}" y="${H-10}" class="ax" text-anchor="middle">${hourLabel(t.h)}</text>`;
-  const last=pts[pts.length-1],ends=q.opts.map(o=>({o,y:Y(last.p[o.id])}));
-  // 右端のラベルが重ならないよう、近すぎるときは離す
-  if(ends.length===2&&Math.abs(ends[0].y-ends[1].y)<18){const m=(ends[0].y+ends[1].y)/2,s=ends[0].y<=ends[1].y?-1:1;ends[0].y=m+s*9;ends[1].y=m-s*9}
-  for(const o of q.opts){
-    const d=pts.map((p,i)=>`${i?'L':'M'}${X(p.h).toFixed(1)} ${Y(p.p[o.id]).toFixed(1)}`).join(' ');
-    g+=`<path d="${d}" class="ln" style="stroke:${COL[o.id]}"/>`;
-    g+=pts.map(p=>`<circle cx="${X(p.h).toFixed(1)}" cy="${Y(p.p[o.id]).toFixed(1)}" r="4" class="dot" style="fill:${COL[o.id]}"/>`).join('');
-  }
-  for(const e of ends)g+=`<text x="${X(last.h)+10}" y="${e.y+4}" class="lb">${esc(e.o.label)} ${Math.round(last.p[e.o.id])}%</text>`;
-  // ホバー用の当たり判定（点ごとの縦の帯）
-  const half=pts.length===1?iw/2:iw/span/2;
-  g+=pts.map((p,i)=>`<rect x="${X(p.h)-half}" y="${T}" width="${half*2}" height="${ih}" class="hit" data-i="${i}"/>`).join('');
-  el.innerHTML=`<h3>時間ごとの推移</h3>
-   <div class="legend">${q.opts.map(o=>`<span><i style="background:${COL[o.id]}"></i>${esc(o.label)}</span>`).join('')}</div>
-   <svg viewBox="0 0 ${W} ${H}" class="trend-svg" role="img" aria-label="選択肢ごとの割合の推移">${g}<line class="cross" x1="0" x2="0" y1="${T}" y2="${T+ih}" visibility="hidden"/></svg>
-   <details><summary>表で見る</summary><table><thead><tr><th>時刻</th>${q.opts.map(o=>`<th>${esc(o.label)}</th>`).join('')}<th>合計</th></tr></thead>
-   <tbody>${pts.map(p=>`<tr><td>${hourLabel(p.h)}</td>${q.opts.map(o=>`<td>${Math.round(p.p[o.id])}%（${p.n[o.id]}人）</td>`).join('')}<td>${p.tot}人</td></tr>`).join('')}</tbody></table></details>
-   <p class="trend-note">各時刻までの合計で計算しています。1時間ごとに更新されます。</p>`;
-  const svg=el.querySelector('svg'),tip=$('trend-tip'),cross=svg.querySelector('.cross');
-  svg.addEventListener('pointermove',e=>{
-    const r=e.target.closest?.('.hit');if(!r){tip.hidden=true;cross.setAttribute('visibility','hidden');return}
-    const p=pts[+r.dataset.i],x=X(p.h);
-    cross.setAttribute('x1',x);cross.setAttribute('x2',x);cross.setAttribute('visibility','visible');
-    tip.innerHTML=`<b>${hourLabel(p.h)}まで</b>${q.opts.map(o=>`<span><i style="background:${COL[o.id]}"></i>${esc(o.label)} ${Math.round(p.p[o.id])}%（${p.n[o.id]}人）</span>`).join('')}`;
-    tip.hidden=false;
-    const tw=tip.offsetWidth;tip.style.left=Math.min(innerWidth-tw-8,e.clientX+14)+'px';tip.style.top=(e.clientY+14)+'px';
-  });
-  svg.addEventListener('pointerleave',()=>{tip.hidden=true;cross.setAttribute('visibility','hidden')});
 }
 
 // ==== OP 動画：YouTube の IFrame API で流し、終わったら（または「とばす」で）タイトルへ ====
@@ -1211,7 +1148,7 @@ async function makeShareImage(t){
   const rr=(X,Y,w,h,r)=>{x.beginPath();x.roundRect(X,Y,w,h,r)};
   x.fillStyle='#00000033';rr(64,196,1080,330,22);x.fill();
   x.fillStyle='#f3edfc';rr(56,186,1080,330,22);x.fill();
-  x.fillStyle='#775a9b';x.font='700 26px "Zen Kaku Gothic New",sans-serif';x.fillText('議題：'+t.title,96,238);
+  x.fillStyle='#775a9b';x.font='700 26px "Zen Kaku Gothic New",sans-serif';x.fillText('テーマ：'+t.title,96,238);
   x.fillStyle='#382857';x.font='52px "Mochiy Pop One","Zen Kaku Gothic New",sans-serif';
   wrapText(x,t.q.text,1000).slice(0,2).forEach((l,i)=>x.fillText(l,96,312+i*70));
   const [oa,ob]=t.q.opts;x.font='32px "Mochiy Pop One","Zen Kaku Gothic New",sans-serif';
