@@ -149,12 +149,23 @@ body{background-color:var(--bg);background-image:radial-gradient(circle,#c3a6f52
 body{background-color:#0c1029;background-image:radial-gradient(ellipse at 20% 15%,#56408b55,transparent 55%),radial-gradient(ellipse at 85% 75%,#164f6655,transparent 55%),radial-gradient(circle at 13px 19px,#ffffffdb 0 1px,transparent 1.8px),radial-gradient(circle at 61px 43px,#a9d9ffbf 0 .8px,transparent 1.5px),radial-gradient(circle at 37px 71px,#ffffff80 0 .6px,transparent 1.3px);background-size:auto,auto,173px 157px,239px 211px,101px 131px;background-attachment:fixed}
 .dialogue-stack{display:grid;gap:18px;padding:20px 12px 12px}
 .dialogue-stack .speaker-card{margin:0;min-height:var(--speaker-height,92px);padding:20px 20px 14px;background:#eeedf4;color:#746e85;border-color:#d4d0df;box-shadow:none}
-.dialogue-stack .speaker-card p{min-height:1.85em}
+.dialogue-stack .speaker-card p{min-height:calc(3em*1.75)} /* 3行分（行の高さ 1.75）で固定。3行になっても欄が伸びない */
 .dialogue-stack .speaker-card .name{opacity:.65}
 .dialogue-stack .speaker-card.is-speaking{background:#fff;color:#302b45;border-color:var(--nc);box-shadow:0 0 0 1px var(--nc),0 3px 12px #0002}
 .dialogue-stack .speaker-card.is-speaking .name{opacity:1}
 .dialogue-stack .speaker-card.is-muted{background:#dcdbe6;color:#8b859b}
 .stage.tt .dialogue-stack{display:none}
+/* 画面切り替えの帯（swap） */
+.stage{position:relative}
+.wipe{position:absolute;inset:0;z-index:60;overflow:hidden;pointer-events:none}
+.wipe i{position:absolute;top:-10%;bottom:-10%;left:-25%;width:150%;transform:translateX(-125%) skewX(-16deg);animation:wipe-in .3s cubic-bezier(.65,0,.35,1) forwards}
+.wipe i:nth-child(1){background:#ff4aa7}
+.wipe i:nth-child(2){background:#fff36a;animation-delay:.04s}
+.wipe i:nth-child(3){background:#211b41;animation-delay:.08s}
+.wipe.out i{transform:translateX(0) skewX(-16deg);animation:wipe-out .34s cubic-bezier(.65,0,.35,1) forwards}
+.wipe.out i:nth-child(3){animation-delay:0s}.wipe.out i:nth-child(2){animation-delay:.04s}.wipe.out i:nth-child(1){animation-delay:.08s}
+@keyframes wipe-in{to{transform:translateX(0) skewX(-16deg)}}
+@keyframes wipe-out{to{transform:translateX(125%) skewX(-16deg)}}
 @media(min-width:900px){.panel,.panel:empty{min-height:208px}}
 @media(max-width:600px){.dialogue-stack{padding:18px 8px 8px;gap:18px}.dialogue-stack .speaker-card{padding:20px 12px 12px}}
 /* 議題一覧：舞台いっぱいに札を並べる（札が多いときは舞台が縦にのびる） */
@@ -324,7 +335,7 @@ body.booting{overflow:hidden}
 @media(prefers-reduced-motion:reduce){.has-motion .boot-logo,.has-motion .boot-start{animation-name:vt-fade}}
 </style>
 <link rel="stylesheet" href="pop-theme.css">
-<link rel="stylesheet" href="ui-elegant.css?v=5">
+<link rel="stylesheet" href="ui-elegant.css?v=6">
 </head>
 <body class="booting">
 <div class="boot" id="boot" aria-label="起動画面">
@@ -342,7 +353,6 @@ body.booting{overflow:hidden}
       <div class="boot-bar" id="boot-bar"><i id="boot-fill"></i></div>
       <span class="boot-msg" id="boot-msg" role="status">よみこみ中…</span>
       <div class="boot-ask" id="boot-start" hidden>
-        <p class="boot-ask-q">スタートする？</p>
         <div class="pick" style="--c:var(--pino)">
           <button class="pick-btn" id="boot-go"><b>スタート</b><small>♪ 音が出ます</small></button>
           <span class="pick-vs" aria-hidden="true">どっち？</span>
@@ -370,7 +380,7 @@ setTimeout(function(){var b=document.getElementById('boot');if(b&&!b.dataset.ok)
   <div class="foot"><span class="status" id="status" role="status">参加人数：確認中…</span><span id="nav"></span></div>
   <footer class="note">
     <p>これは非公式のパロディ企画です。ご本人・所属先とは関係ありません。</p>
-    <p>話題や感想や問い合わせは<a id="contact-link" href="https://forms.gle/pR6gyRTbH4GxE2nq7" target="_blank" rel="noopener">こちら</a>から。</p>
+    <p>議題提供や要望やアイデアや問い合わせは<a id="contact-link" href="https://forms.gle/pR6gyRTbH4GxE2nq7" target="_blank" rel="noopener">こちら</a>から。</p>
   </footer>
 </div>
 <dialog class="options" id="options" aria-labelledby="options-title">
@@ -588,11 +598,13 @@ function lockBack(el){
   setTimeout(()=>{
     keep.checked=true;pick.classList.remove('nope');void pick.offsetWidth;pick.classList.add('nope');
     const kinoko=el.name==='opt-kinoko';
-    if(msg?.classList.contains('lock-msg')){const shout=n>=3&&!kinoko;msg.textContent=shout?LOCK_MSG3:el.dataset.lock;msg.classList.toggle('lock-shout',shout)}
+    if(msg?.classList.contains('lock-msg')){const shout=n>=3&&!kinoko;msg.textContent=shout?LOCK_MSG3:el.dataset.lock;msg.classList.toggle('lock-shout',shout);
+      // 叫びは押すたびに文字が大きくなる（3回目 14px、そこから 1回ごとに +5px、最大 54px）
+      msg.style.fontSize=shout?Math.min(54,14+(n-3)*5)+'px':''}
     if(kinoko&&n>=3)kinokoSpill(n);
   },260);
 }
-// キノコの名前を画面に散らす。3回目に3個、4回目に12個…と増え、KINOKO_MAX で止まる。オプションを閉じると消える。
+// キノコの名前を画面に散らす。3・4回目は1つずつ、5回目から 27個・48個…と一気に増え、KINOKO_MAX で止まる。オプションを閉じると消える。
 // モーダルの窓より上に出すため popover（最上層）に置く。popover がないブラウザでは窓の中に置く
 const KINOKO=['しいたけ','しめじ','えのき','まいたけ','エリンギ','なめこ','マッシュルーム','まつたけ','きくらげ','ひらたけ','ぶなしめじ','ほんしめじ','やまぶしたけ','はなびらたけ','たもぎたけ','あんずたけ','くりたけ','はつたけ','ポルチーニ','トリュフ'];
 const KINOKO_MAX=400;
@@ -601,7 +613,7 @@ function kinokoSpill(n){
   if(!layer){layer=document.createElement('div');layer.id='kinoko-spill';layer.setAttribute('aria-hidden','true');
     if(layer.showPopover){layer.setAttribute('popover','manual');document.body.append(layer)}else optionsDialog.append(layer)}
   if(layer.showPopover&&!layer.matches(':popover-open'))try{layer.showPopover()}catch{}
-  const add=Math.min(KINOKO_MAX-layer.childElementCount,(n-2)*(n-2)*3),r=(a,b)=>a+Math.random()*(b-a);
+  const add=Math.min(KINOKO_MAX-layer.childElementCount,n<5?1:(n-2)*(n-2)*3),r=(a,b)=>a+Math.random()*(b-a);
   for(let i=0;i<add;i++){const s=document.createElement('span');s.textContent=KINOKO[Math.random()*KINOKO.length|0];
     s.style.cssText=`left:${r(-8,104).toFixed(1)}%;top:${r(-4,100).toFixed(1)}%;font-size:${r(12,38)|0}px;rotate:${r(-40,40)|0}deg;--d:${r(0,.35).toFixed(2)}s`;layer.append(s)}
 }
@@ -665,7 +677,8 @@ const SES={
   'ブブー':t=>{tone(t,{type:'square',f0:190,dur:.22,vol:.16});tone(t,{type:'square',f0:150,dur:.4,vol:.16,delay:.26})},
   'キラーン':t=>[1568,2093,2637,3136].forEach((f,i)=>tone(t,{type:'triangle',f0:f,dur:.35,vol:.18,delay:i*.06})),
   'ジャーン':t=>[262,330,392,523].forEach(f=>tone(t,{type:'sawtooth',f0:f,dur:.9,vol:.07})),
-  'シュッ':t=>noise(t,{dur:.18,vol:.5,freq:4500})
+  'シュッ':t=>noise(t,{dur:.18,vol:.5,freq:4500}),
+  'ピッ':t=>tone(t,{f0:1320,dur:.05,vol:.22})
 };
 const seFiles={};
 function playSe(name){
@@ -691,7 +704,7 @@ optionsDialog.addEventListener('change',e=>{
 });
 function showOptions(opener){optionsOpener=opener;if(!optionsDialog.open)optionsDialog.showModal()}
 optionsDialog.addEventListener('close',()=>{
-  for(const m of optionsDialog.querySelectorAll('.lock-msg')){m.textContent='';m.classList.remove('lock-shout')}
+  for(const m of optionsDialog.querySelectorAll('.lock-msg')){m.textContent='';m.classList.remove('lock-shout');m.style.fontSize=''}
   for(const p of optionsDialog.querySelectorAll('.pick'))p._nope=0;
   $('kinoko-spill')?.remove();
   if(optionsOpener?.isConnected)optionsOpener.focus();
@@ -735,8 +748,8 @@ function cat(x,y,s,c){return `<g transform="translate(${x} ${y}) scale(${s})" fi
 const MC={chieri:'#f25c8a',suzu:'#1fc08e',pino:'#c3a6f5',meme:'#e53945',iori:'#89cff0'};
 // ロゴ（透過画像、1404x1024）。cx,cy は中心、w は幅
 function LOGO(cx,cy,w){const h=w*1024/1404;return `<image href="img/title/logo-n1.webp" x="${cx-w/2}" y="${cy-h/2}" width="${w}" height="${h}"/>`}
-// ロゴの飾り：2つの吹き出し（「どっち？」の会話）。色は文字が立つ白とクリーム。キャラの後ろに置く
-const LOGO_BUBBLE=['#fffdf7','#fff3c4'];
+// ロゴの飾り：2つの吹き出し（「どっち？」の会話）。左はクリーム、右は水色で、2つの違いがはっきりわかるように。キャラの後ろに置く
+const LOGO_BUBBLE=['#fff4c2','#8fd3ff'];
 function LOGO_DECO(){
   const O='#17132c',[a,b]=LOGO_BUBBLE;
   const spark=(x,y,r,f)=>`<path d="M${x} ${y-r}Q${x+r*.18} ${y-r*.18} ${x+r} ${y}Q${x+r*.18} ${y+r*.18} ${x} ${y+r}Q${x-r*.18} ${y+r*.18} ${x-r} ${y}Q${x-r*.18} ${y-r*.18} ${x} ${y-r}Z" fill="${f}"/>`;
@@ -945,14 +958,26 @@ function say(who,text){
   else resetDialogue();
 }
 
-// 画面の切り替え：対応ブラウザでは View Transition でフェード（古い画面 0.16秒で消え、新しい画面 0.3秒で下から6px）。
-// 非対応・JS の動きなしでは、そのまま切り替わる。入れ子にはしない
+// 画面の切り替え：ピンク・レモン・紺の斜めの帯が舞台を左から覆い（0.38秒）、その陰で画面を差し替えて右へ抜ける（0.42秒）。
+// 動きを減らす設定・JS の動きなしでは、そのまま切り替わる。切り替えの途中に呼ばれたらすぐ差し替える
 let inSwap=false;
 function swap(fn){
-  if(inSwap||!document.body.classList.contains('has-motion')||!document.startViewTransition)return fn();
-  inSwap=true;
-  try{document.startViewTransition(()=>{try{fn()}finally{inSwap=false}})}catch(e){inSwap=false;fn()}
+  const st=$('stage');
+  if(inSwap||settings.reduceMotion||!document.body.classList.contains('has-motion')||!st)return fn();
+  inSwap=true;playSe('シュッ');
+  const w=document.createElement('div');w.className='wipe';w.setAttribute('aria-hidden','true');w.innerHTML='<i></i><i></i><i></i>';st.append(w);
+  setTimeout(()=>{
+    try{fn()}finally{w.classList.add('out');setTimeout(()=>{w.remove();inSwap=false},440)}
+  },380);
 }
+// タップの音：ボタン・札・二択を押したら「ポン」、セリフを送るタップは小さく「ピッ」
+// （ラジオの札はラベルと中の input の両方に click が来るので、input の方は鳴らさない）
+document.addEventListener('click',e=>{
+  const t=e.target instanceof Element?e.target:null;
+  if(!t||t.matches('input'))return;
+  if(t.closest('button,.pick label,a.btn'))playSe('ポン');
+  else if(mode==='talk'&&t.closest('#tbox,.pic'))playSe('ピッ');
+},true);
 // ボタンの波紋：押した位置から広げ、終わったら消す。ボタンの大きさは変えない
 document.addEventListener('pointerdown',e=>{
   if(!document.body.classList.contains('has-motion')||e.button>0)return;
