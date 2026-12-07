@@ -76,9 +76,9 @@
 .boot-start small{color:#61546f}
 .boot-bar{height:8px;border:2px solid var(--pop-outline);border-radius:0;background:#ffffff24;box-shadow:3px 3px 0 var(--pop-outline)}
 .boot-bar i{background:var(--pop-pink)}
-.boot-brand{position:relative;display:block;width:min(520px,78vw);isolation:isolate}
+.boot-brand{position:relative;display:block;width:min(480px,72vw);isolation:isolate}
 .boot-brand .boot-logo{display:block;width:100%;height:auto}
-.boot-brand .logo-emblem{position:absolute;top:11%;right:-5%;width:23%;height:auto;transform:rotate(9deg);filter:drop-shadow(3px 4px 0 var(--pop-outline));pointer-events:none}
+.boot-brand .logo-emblem{display:none;position:absolute;top:11%;right:-5%;width:23%;height:auto;transform:rotate(9deg);filter:drop-shadow(3px 4px 0 var(--pop-outline));pointer-events:none}
 .title-emblem{filter:drop-shadow(2px 3px 0 #17132c66);transform-box:fill-box;transform-origin:center}
 .logo-emblem{pointer-events:none}
 .brand-lockup{display:flex;align-items:center;gap:2px;pointer-events:none}
