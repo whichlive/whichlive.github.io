@@ -246,3 +246,9 @@
 @keyframes pick-vs-spin{0%{rotate:-18deg}25%{rotate:18deg}50%{rotate:-18deg}75%{rotate:342deg}100%{rotate:342deg}}
 :root[data-reduce-motion=true] :is(.pick label,.pick .pick-btn,.pick-vs){animation:none!important}
 @media(prefers-reduced-motion:reduce){:is(.pick label,.pick .pick-btn,.pick-vs){animation:none!important}}
+
+/* メガネの叫び：改行せず、真ん中から左右へはみ出して大きくなる */
+#options .lock-msg.lock-shout{display:flex;justify-content:center;white-space:nowrap;line-height:1.1}
+#options.shouting{overflow:visible}
+/* 投票の確認：選んだ答えを大きく、その色で */
+.vote-confirm-q{margin:4px 0 8px;text-align:center;color:var(--c,#fff);font:400 clamp(20px,3vw,28px)/1.4 "Mochiy Pop One",sans-serif;text-shadow:2px 2px 0 #17132c}

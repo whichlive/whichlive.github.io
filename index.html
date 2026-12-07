@@ -335,7 +335,7 @@ body.booting{overflow:hidden}
 @media(prefers-reduced-motion:reduce){.has-motion .boot-logo,.has-motion .boot-start{animation-name:vt-fade}}
 </style>
 <link rel="stylesheet" href="pop-theme.css">
-<link rel="stylesheet" href="ui-elegant.css?v=6">
+<link rel="stylesheet" href="ui-elegant.css?v=7">
 </head>
 <body class="booting">
 <div class="boot" id="boot" aria-label="起動画面">
@@ -428,6 +428,17 @@ setTimeout(function(){var b=document.getElementById('boot');if(b&&!b.dataset.ok)
       <button class="pick-btn" value="return"><b>戻る</b></button>
       <span class="pick-vs" aria-hidden="true">どっち？</span>
       <button class="pick-btn" value="cancel" autofocus><b>戻らない</b></button>
+    </div>
+  </form>
+</dialog>
+<dialog class="options game-menu" id="vote-dialog" aria-labelledby="vote-confirm-title">
+  <h2 id="vote-confirm-title">このまま投票する？</h2>
+  <p class="vote-confirm-q" id="vote-confirm-q"></p>
+  <form method="dialog">
+    <div class="pick" style="--c:var(--suzu)">
+      <button class="pick-btn" value="vote" autofocus><b>投票する</b></button>
+      <span class="pick-vs" aria-hidden="true">どっち？</span>
+      <button class="pick-btn" value="cancel"><b>選びなおす</b></button>
     </div>
   </form>
 </dialog>
@@ -599,8 +610,8 @@ function lockBack(el){
     keep.checked=true;pick.classList.remove('nope');void pick.offsetWidth;pick.classList.add('nope');
     const kinoko=el.name==='opt-kinoko';
     if(msg?.classList.contains('lock-msg')){const shout=n>=3&&!kinoko;msg.textContent=shout?LOCK_MSG3:el.dataset.lock;msg.classList.toggle('lock-shout',shout);
-      // 叫びは押すたびに文字が大きくなる（3回目 14px、そこから 1回ごとに +5px、最大 54px）
-      msg.style.fontSize=shout?Math.min(54,14+(n-3)*5)+'px':''}
+      // 叫びは押すたびに文字が大きくなる（3回目 16px、そこから 1回ごとに +10px、最大 320px）。改行せず、窓からはみ出してよい
+      msg.style.fontSize=shout?Math.min(320,16+(n-3)*10)+'px':'';if(shout)optionsDialog.classList.add('shouting')}
     if(kinoko&&n>=3)kinokoSpill(n);
   },260);
 }
@@ -705,6 +716,7 @@ optionsDialog.addEventListener('change',e=>{
 function showOptions(opener){optionsOpener=opener;if(!optionsDialog.open)optionsDialog.showModal()}
 optionsDialog.addEventListener('close',()=>{
   for(const m of optionsDialog.querySelectorAll('.lock-msg')){m.textContent='';m.classList.remove('lock-shout');m.style.fontSize=''}
+  optionsDialog.classList.remove('shouting');
   for(const p of optionsDialog.querySelectorAll('.pick'))p._nope=0;
   $('kinoko-spill')?.remove();
   if(optionsOpener?.isConnected)optionsOpener.focus();
@@ -1255,11 +1267,20 @@ shareDialog.addEventListener('click',async e=>{
     try{await navigator.share({files:[file],text:shareText(topic)+'\n'+SITE})}catch(err){if(err.name!=='AbortError')$('share-msg').textContent='共有失敗'}
   }
 });
+// 投票：選んだら「このまま投票する？」の確認を出し、「投票する」で送る。「選びなおす」なら何もしない
+const voteDialog=$('vote-dialog');let voteOid=null;
 function choose(oid){
   const q=topic&&topic.q;if(mode!=='choice'||busy||!q||mine[q.id]||!q.opts.some(o=>o.id===oid))return;
+  const o=q.opts.find(o=>o.id===oid),line=$('vote-confirm-q');
+  voteOid=oid;line.textContent=`「${o.label}」`;line.style.setProperty('--c',COL[oid]||'var(--a)');
+  voteDialog.returnValue='cancel';if(!voteDialog.open)voteDialog.showModal();
+}
+voteDialog.addEventListener('close',()=>{
+  const q=topic&&topic.q,oid=voteOid;voteOid=null;
+  if(voteDialog.returnValue!=='vote'||mode!=='choice'||busy||!q||!oid||mine[q.id])return;
   mine[q.id]=oid;swap(showResult);
   busy=true;save(q.id,oid).finally(()=>{busy=false});
-}
+});
 function refresh(){
   status();
   if(mode==='result'){if(!shareDialog.open)showResult()}
