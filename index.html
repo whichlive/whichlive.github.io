@@ -333,7 +333,7 @@ body.booting{overflow:hidden}
 :root[data-reduce-motion=true] .boot-logo,:root[data-reduce-motion=true] .boot-start{animation-name:vt-fade}
 </style>
 <link rel="stylesheet" href="pop-theme.css?v=2">
-<link rel="stylesheet" href="ui-elegant.css?v=9">
+<link rel="stylesheet" href="ui-elegant.css?v=10">
 </head>
 <body class="booting">
 <div class="boot" id="boot" aria-label="起動画面">
@@ -483,7 +483,7 @@ const OP_VIDEO='z5umUx1c_eA';
 
 // ==== シナリオ：scenario/topics.csv（議題の一覧）と scenario/scenario.csv（掛け合い）から読む ====
 // 書き方は scenario/README.md。ページの URL に ?check を付けると、書き間違いの一覧が出る
-const INTRO_SCENE='はじめに';
+const INTRO_SCENE='はじめに',INTRO_FILE='intro.csv';
 let INTRO=[],TOPICS=[],QS=[];const scenarioIssues=[],scenarioRequests=[];
 function parseCSV(text){
   text=text.replace(/^\uFEFF/,'');const rows=[];let row=[],cell='',q=false;
@@ -500,15 +500,28 @@ function parseCSV(text){
   return body.map((r,i)=>({row:i+2,r})).filter(x=>x.r.some(c=>c.trim()))
     .map(x=>({__row:x.row,...Object.fromEntries(h.map((k,j)=>[k,(x.r[j]??'').trim()]))}));
 }
+function parseRefs(v){
+  return String(v||'').split(/\n|／/).map(x=>x.trim()).filter(Boolean).map(x=>{
+    const m=x.match(/https?:\/\/\S+/);const url=m?m[0]:'';
+    return {label:(url?x.replace(url,'').trim():x)||url,url};
+  });
+}
 async function loadScenario(){
   const get=async f=>{const res=await fetch(`scenario/${f}`,{cache:'no-cache'});if(!res.ok)throw new Error(`${f}（${res.status}）`);return parseCSV(await res.text())};
-  const [tp,sc]=await Promise.all([get('topics.csv'),get('scenario.csv')]);
   const warn=(f,row,msg)=>scenarioIssues.push(`${f} ${row}行目：${msg}`);
+  const tp=await get('topics.csv');
+  const isReady=r=>['○','〇','◯','o','O'].includes(r['公開']);
+  // 掛け合いはテーマごとのファイル。公開するテーマ（○）の分と intro.csv だけ読む
+  const files=[[INTRO_SCENE,INTRO_FILE],...tp.filter(r=>/^[\w-]+$/.test(r['議題キー']||'')&&isReady(r)).map(r=>[r['議題キー'],r['議題キー']+'.csv'])];
+  const sc=(await Promise.all(files.map(async([scene,f])=>{
+    try{return (await get(f)).map(r=>({...r,__scene:scene,__file:f}))}
+    catch(e){warn(f,'-',`ファイルを読み込めませんでした（${e.message}）`);return []}
+  }))).flat();
   const whoOf={};for(const k in CH){whoOf[CH[k].name]=k;whoOf[k]=k}
   const lines={},boardNow={};
   for(const r of sc){
-    const W=m=>warn('scenario.csv',r.__row,m);
-    const scene=r['場面'];if(!scene){W('「場面」が空です');continue}
+    const W=m=>warn(r.__file,r.__row,m);
+    const scene=r.__scene;
     const who=whoOf[r['話す人']];if(!who){W(`「話す人」の「${r['話す人']}」がわかりません（${Object.values(CH).map(c=>c.name).join('・')}）`);continue}
     const c=CH[who];let face='';
     if(r['表情']){face=c.faces[r['表情']]||(Object.values(c.faces).includes(r['表情'])?r['表情']:'');if(!face)W(`${c.name}の表情「${r['表情']}」はありません（${Object.keys(c.faces).join('・')}）`)}
@@ -532,7 +545,7 @@ async function loadScenario(){
     if(r['BGM']){const v=r['BGM'];if(v==='なし')music='';else if(v in BGMS||/^audio\/[\w\-\/.]+\.(m4a|mp3|ogg|wav)$/i.test(v))music=v;else W(`BGM「${v}」はありません（${['なし',...Object.keys(BGMS)].join('・')}、または audio/ から始まるパス）`)}
     let sound='';
     if(r['SE']){const v=r['SE'];if(v in SES||/^audio\/[\w\-\/.]+\.(m4a|mp3|ogg|wav)$/i.test(v))sound=v;else W(`SE「${v}」はありません（${Object.keys(SES).join('・')}、または audio/ から始まるパス）`)}
-    if(r['Claudeへの依頼'])scenarioRequests.push(`scenario.csv ${r.__row}行目（${scene}）：${r['Claudeへの依頼']}`);
+    if(r['Claudeへの依頼'])scenarioRequests.push(`${r.__file} ${r.__row}行目：${r['Claudeへの依頼']}`);
     (lines[scene]||(lines[scene]=[])).push({who,face,motion,text:r['セリフ']||'',diagram:st.diagram,boardText:st.text,size,font,color,effects,music,sound});
   }
   const ids=new Set(),keys=new Set();
@@ -541,21 +554,20 @@ async function loadScenario(){
     if(r['Claudeへの依頼'])scenarioRequests.push(`topics.csv ${r.__row}行目（${r['議題キー']||'?'}）：${r['Claudeへの依頼']}`);
     const key=r['議題キー'];if(!key){W('「議題キー」が空です');continue}
     if(keys.has(key)){W(`議題キー「${key}」が重複しています`);continue}keys.add(key);
-    const t={key,title:r['タイトル']||key,sub:r['サブタイトル']||'',ready:['○','〇','◯','o','O'].includes(r['公開']),lines:lines[key]||[]};
+    const t={key,title:r['タイトル']||key,sub:r['サブタイトル']||'',ready:isReady(r),lines:lines[key]||[],refs:parseRefs(r['参考文献'])};
     if(t.ready){
       const id=r['問いID'];
       if(!/^s[0-9]{1,3}$/.test(id)){W('「問いID」は s と数字で書いてください（例：s21）');t.ready=false}
       else if(ids.has(id)){W(`問いID ${id} がほかの議題と重複しています`);t.ready=false}
       if(!r['問い']||!r['選択肢A']||!r['選択肢B']){W('公開する議題は「問い」「選択肢A」「選択肢B」を書いてください');t.ready=false}
-      if(!t.lines.length){W(`scenario.csv に場面「${key}」の行がありません`);t.ready=false}
+      if(!t.lines.length){W(`scenario/${key}.csv がないか、セリフの行がありません`);t.ready=false}
       if(t.ready){ids.add(id);t.q={id,text:r['問い'],opts:[{id:'a',label:r['選択肢A']},{id:'b',label:r['選択肢B']}]}}
       else W('この議題は「準備中」として表示します');
     }
     TOPICS.push(t);
   }
   INTRO=lines[INTRO_SCENE]||[];
-  if(!INTRO.length)warn('scenario.csv','-',`場面「${INTRO_SCENE}」（どんなゲーム？）の行がありません`);
-  for(const k in lines)if(k!==INTRO_SCENE&&!keys.has(k))warn('scenario.csv','-',`場面「${k}」は topics.csv にありません`);
+  if(!INTRO.length)warn(INTRO_FILE,'-','「どんなゲーム？」のセリフがありません');
   QS=TOPICS.filter(t=>t.ready).map(t=>t.q);
 }
 const scenarioReady=loadScenario().catch(e=>{scenarioIssues.push('シナリオを読み込めませんでした：'+e.message);console.error(e)});
@@ -1080,6 +1092,10 @@ function showChoice(){
   panel('');nav('');
 }
 const fmtTime=d=>`${d.getMonth()+1}月${d.getDate()}日 ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;
+function refsHtml(t){
+  if(!t?.refs?.length)return '';
+  return `<section class="refs" aria-label="参考文献"><h3>参考文献</h3><ul>${t.refs.map(r=>`<li>${r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.label)}</a>`:esc(r.label)}</li>`).join('')}</ul></section>`;
+}
 function showResult(){
   document.dispatchEvent(new CustomEvent('whichlive:screen',{detail:{name:'result'}}));
   mode='result';const q=topic.q,my=mine[q.id],c=counts[q.id]||{};
@@ -1093,7 +1109,7 @@ function showResult(){
   if(live&&!tot)message='<p class="status vote-status">まだ集計された票がありません。</p>';
   if(uncounted[q.id])message+='<p class="status warn vote-status">あなたの選択はこの集計に入っていません（通信エラー）。</p>';
   const when=live&&countsAt?`<span class="board-count">${fmtTime(countsAt)} 時点</span>`:'';
-  $('board').innerHTML=`<div class="board-head"><h2>結果</h2>${when}</div>`+voteFrame(q,body)+message+`
+  $('board').innerHTML=`<div class="board-head"><h2>結果</h2>${when}</div>`+voteFrame(q,body)+message+refsHtml(topic)+`
    <div class="res-actions"><button class="btn share-x" id="share-x">Tweet</button><button class="btn share-bs" id="share-bs">Bluesky</button><button class="btn ghost" id="b-replay">もう一度見る</button><button class="btn ghost" id="b-topics">もどる</button></div>`;
   panel('');
   requestAnimationFrame(()=>requestAnimationFrame(()=>{for(const i of document.querySelectorAll('.bar i'))i.style.width=i.dataset.w+'%'}));
@@ -1283,7 +1299,7 @@ function fitGameToWindow(){
   const messageHeight=parseFloat(gameWrap.style.getPropertyValue('--message-height'))||234;
   // 舞台（16:9 の絵）とセリフ欄が画面の高さに収まる幅。下のボタン・注記はスクロールで見る
   const fromHeight=Math.floor((window.innerHeight-messageHeight-28)*16/9);
-  const width=Math.min(1600,window.innerWidth-32,Math.max(Math.min(960,window.innerWidth-32),fromHeight));
+  const width=Math.min(1600,window.innerWidth-32,Math.max(Math.min(480,window.innerWidth-32),fromHeight));
   const value=width+'px';
   if(gameWrap.style.getPropertyValue('--game-max-width')!==value)gameWrap.style.setProperty('--game-max-width',value);
 }

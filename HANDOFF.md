@@ -71,7 +71,7 @@
 
 ### 画面側の処理（`index.html` の `<script type="module">`）
 
-- **シナリオは CSV（2026-12-06〜）**：`scenario/topics.csv`（議題の一覧）と `scenario/scenario.csv`（掛け合い）を、起動時に `fetch` で読む（`loadScenario`、`cache:'no-cache'`）。書き方はオーナー向けに `scenario/README.md`。表情・動き・ボードは日本語の名前で書き、`CH[].faces`・`MOTIONS`・`BOARDS` で画像やキーに変える。書き間違いは飛ばしてコンソールに出し、URL に `?check` を付けるとページ上に一覧が出る。CSV は Excel 向けに UTF-8（BOM 付き）・CRLF。`file://` で開くと CSV を読めないので、確認はローカルサーバーで。
+- **シナリオは CSV（2026-12-06〜）**：`scenario/topics.csv`（テーマの一覧）と、テーマごとの掛け合い `scenario/<議題キー>.csv`（公開 ○ のテーマだけ）・`scenario/intro.csv`（どんなゲーム？）を、起動時に `fetch` で読む（`loadScenario`、`cache:'no-cache'`）。2026-12-07 に `scenario.csv` 1つからテーマごとのファイルに分けた（「場面」列はなくなった）。topics.csv の「参考文献」は結果ページに出す（`parseRefs`・`refsHtml`）。書き方はオーナー向けに `scenario/README.md`。表情・動き・ボードは日本語の名前で書き、`CH[].faces`・`MOTIONS`・`BOARDS` で画像やキーに変える。書き間違いは飛ばしてコンソールに出し、URL に `?check` を付けるとページ上に一覧が出る。CSV は Excel 向けに UTF-8（BOM 付き）・CRLF。`file://` で開くと CSV を読めないので、確認はローカルサーバーで。
   - 行ごとの演出列（2026-12-06〜）：文字サイズ（`SIZES`→`fs-*`）・フォント（`FONTS`→`ff-*`）・文字の色（`COLORS`）はその行だけ。エフェクト（`EFFECTS`、`、` 区切りで複数）は `effect()` が `.pic` 内の `#fx` に描く（集中線＝`speedLines` の SVG、キラキラ＝`sparkles`、フラッシュ＝`.fx-flash`、画面ゆれ＝`.pic.fx-shake`）。BGM（`BGMS` の名前か `audio/…` のパス、`なし` で停止、空なら継続、掛け合いの終わりで `BGM_DEFAULT` に戻す）。SE（`SES` の名前＝Web Audio の合成音、または `audio/…` のパスを `decodeAudioData`）。
   - 「Claudeへの依頼」列：ゲームは使わず、`?check` の画面に一覧で出す（`scenarioRequests`）。オーナーが表にない演出を頼む欄なので、頼まれたら `EFFECTS`・`SES` などに名前を足して実装し、`scenario/README.md` の表も更新する。
 

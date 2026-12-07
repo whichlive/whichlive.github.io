@@ -277,3 +277,9 @@
   .menu.mob .btn:nth-child(2){margin-left:12px}
   .menu.mob .btn:nth-child(3){margin-left:24px;background:#f0e6ff}
 }
+
+/* 結果の参考文献 */
+.refs{margin-top:14px;padding:12px 16px;border:2px solid #ffffff55;border-radius:3px 15px 3px 3px;background:#211b3ded;color:#f3ecdf}
+.refs h3{display:inline-block;margin:0 0 6px;padding-left:10px;border-left:6px solid #8fd3ff;font:400 15px/1.4 "Mochiy Pop One",sans-serif}
+.refs ul{margin:0;padding-left:1.2em;font-size:14px;line-height:1.7}
+.refs a{color:#8fd3ff;word-break:break-all}
