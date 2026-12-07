@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>どっちライブ！</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=Zen+Old+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=Poiret+One&family=Zen+Old+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: 夜の教室で、ふたりが話しながら教えてくれる。押しつけない。
    IDEA: 紙芝居の舞台。左右にふたり、真ん中に一枚絵、下にセリフの帯、最後に二つの札。
@@ -323,10 +323,19 @@ body.booting{overflow:hidden}
 @media(prefers-reduced-motion:reduce){.has-motion .boot-logo,.has-motion .boot-start{animation-name:vt-fade}}
 </style>
 <link rel="stylesheet" href="pop-theme.css">
+<link rel="stylesheet" href="ui-elegant.css">
 </head>
 <body class="booting">
 <div style="position:fixed;z-index:200;left:0;right:0;bottom:0;padding:4px 8px;background:#ff4aa7;color:#fff;font:12px sans-serif;text-align:center;pointer-events:none">確認用ページ：投票はこの端末の中だけに保存され、本番の集計には入りません</div>
 <div class="boot" id="boot" aria-label="起動画面">
+  <!-- 最初の注意書き。文章はあとで差し替える（ユーザー指定待ち）。span 1つが1行 -->
+  <section class="boot-caution" id="boot-caution" aria-label="注意書き">
+    <div class="caution-card">
+      <p class="caution-en" aria-hidden="true">Notice</p>
+      <p class="caution-text"><span>これは非公式のパロディ企画です。</span><span>登場する人物・団体・名前は</span><span>ご本人・所属先とは関係ありません。</span></p>
+      <p class="caution-skip" aria-hidden="true">― タップで進む ―</p>
+    </div>
+  </section>
   <div class="boot-main">
     <div class="boot-brand"><img class="boot-logo" src="img/title/logo-n1.webp" alt="どっちライブ！" draggable="false" fetchpriority="high"><img class="logo-emblem" src="img/title/chat-spark.svg" alt="" aria-hidden="true" draggable="false"></div>
     <div class="boot-load">
@@ -359,14 +368,19 @@ setTimeout(function(){var b=document.getElementById('boot');if(b&&!b.dataset.ok)
 </div>
 <dialog class="options" id="options" aria-labelledby="options-title">
   <h2 id="options-title">オプション</h2>
-  <fieldset><legend>文字サイズ</legend><div class="option-sizes">
+  <p class="opt-lead">ゲームの見え方と音を変えられます</p>
+  <fieldset class="opt-sec"><legend>文字サイズ</legend><div class="option-sizes">
     <label><input type="radio" name="text-size" value="normal" id="text-normal">標準</label>
     <label><input type="radio" name="text-size" value="large" id="text-large">大きい</label>
   </div></fieldset>
-  <label class="option-range"><span>BGMの音量</span><input type="range" id="bgm-volume" min="0" max="100" step="5"><output id="bgm-value" for="bgm-volume"></output></label>
-  <label class="option-range"><span>効果音の音量</span><input type="range" id="se-volume" min="0" max="100" step="5"><output id="se-value" for="se-volume"></output></label>
-  <label class="option-check"><input type="checkbox" id="reduce-motion">動きを減らす</label>
-  <fieldset class="option-chars"><legend>キャラクター</legend>
+  <fieldset class="opt-sec"><legend>音量</legend>
+    <label class="option-range"><span>BGM</span><input type="range" id="bgm-volume" min="0" max="100" step="5" aria-label="BGMの音量"><output id="bgm-value" for="bgm-volume"></output></label>
+    <label class="option-range"><span>効果音</span><input type="range" id="se-volume" min="0" max="100" step="5" aria-label="効果音の音量"><output id="se-value" for="se-volume"></output></label>
+  </fieldset>
+  <fieldset class="opt-sec"><legend>演出</legend>
+    <label class="option-check"><input type="checkbox" id="reduce-motion">動きを減らす</label>
+  </fieldset>
+  <fieldset class="opt-sec option-chars"><legend>キャラクター</legend>
     <label class="option-check"><input type="checkbox" id="opt-glasses" checked data-lock="神楽すずのメガネは、はずせません。">神楽すずのメガネ</label>
     <small class="lock-msg" aria-live="polite"></small>
     <label class="option-check"><input type="checkbox" id="opt-kinoko" checked data-lock="イオリンのキノコは、はずせません。">イオリンのキノコ</label>
@@ -541,7 +555,10 @@ function applySettings(){
   $('reduce-motion').checked=settings.reduceMotion;
   $('bgm-volume').value=settings.bgm;$('bgm-value').textContent=settings.bgm;
   $('se-volume').value=settings.se;$('se-value').textContent=settings.se;
+  paintRange($('bgm-volume'));paintRange($('se-volume'));
 }
+// 音量バーの塗り（区切りごと）を値に合わせる
+function paintRange(el){el.style.setProperty('--v',el.value+'%')}
 applySettings();
 // キャラクターの設定：オンオフの見た目はあるが、オフにはできない（押すと元に戻る）
 function lockBack(el){
@@ -623,6 +640,7 @@ function playSe(name){
     .then(buf=>{const src=actx.createBufferSource();src.buffer=buf;src.connect(seGain);src.start()}).catch(e=>console.warn('SE',name,e));
 }
 optionsDialog.addEventListener('input',e=>{
+  if(e.target.type==='range')paintRange(e.target);
   if(e.target.id==='bgm-volume'){$('bgm-value').textContent=e.target.value;settings.bgm=+e.target.value;bgmUpdate()}
   if(e.target.id==='se-volume'){$('se-value').textContent=e.target.value;settings.se=+e.target.value}
 });
@@ -915,10 +933,16 @@ function bootStart(){
   const all=Promise.allSettled(jobs.map(j=>Promise.resolve(j).finally(step)));
   Promise.race([all,new Promise(ok=>setTimeout(ok,8000))])
     .then(()=>new Promise(ok=>setTimeout(ok,Math.max(0,1200-(performance.now()-t0)))))
-    .then(()=>{bootReady=true;boot.classList.add('ready');$('boot-bar').hidden=true;$('boot-msg').hidden=true;$('boot-start').hidden=false});
+    .then(()=>{bootReady=true;boot.classList.add('ready');$('boot-bar').hidden=true;$('boot-msg').hidden=true;$('boot-start').hidden=false;
+      setTimeout(cautionOff,Math.max(0,CAUTION_MS-(performance.now()-t0)))});
 }
+// 最初の注意書き：読み込みのあいだ見せ、そろってから最短 CAUTION_MS で消す（タップで先へ）。消えるとロゴと「タップしてスタート」
+const CAUTION_MS=3800,caution=$('boot-caution');
+function cautionUp(){return caution&&!caution.classList.contains('done')}
+function cautionOff(){if(!cautionUp())return;caution.classList.add('done');if(boot.contains(document.activeElement)||document.activeElement===document.body)$('boot-start').focus({preventScroll:true})}
 function bootEnd(kb){
   if(!bootReady||!document.body.classList.contains('booting'))return;
+  if(cautionUp()){cautionOff();return}
   document.body.classList.remove('booting');bgmUpdate();
   document.dispatchEvent(new CustomEvent('whichlive:screen',{detail:{name:'title',force:true}}));
   const gone=()=>{boot.remove();if(kb)[$('t-cont'),$('b-cont')].find(b=>b?.offsetParent)?.focus({preventScroll:true})};

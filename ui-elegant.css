@@ -1,0 +1,144 @@
+/*
+ * ウィンドウ類（オプション・メニュー・確認・投稿）と、起動時の注意書きの見た目。
+ * 方針：ゲーム画面の濃い紺とポップな札に対して、窓は「白い便箋」。
+ *   紙の白・すみれ色の文字・ミントの印。細い罫線と隅の飾り、区切りのある音量バー。
+ *   見出しは英字の細い字（Poiret One）＋日本語のゴシック（Zen Kaku Gothic New）。
+ * pop-theme.css の後に読み込み、同じ要素を上書きする。
+ */
+:root{
+  --el-paper:#fdfbf7;--el-paper2:#f6f2fb;--el-ink:#4b4066;--el-mute:#8a83a0;
+  --el-lav:#9b82d0;--el-lav-soft:#e6def3;--el-mint:#6fbfac;--el-mint-soft:#dcefe9;--el-rule:#d8cfe8;--el-warn:#c2577f;
+  --el-display:"Poiret One","Zen Kaku Gothic New",sans-serif;--el-text:"Zen Kaku Gothic New",system-ui,sans-serif;
+  /* 隅の飾り（つる草）。左上用。右下は回して使う */
+  --el-corner:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 72' fill='none' stroke='%239b82d0' stroke-width='1.3' stroke-linecap='round'%3E%3Cpath d='M6 66C6 32 32 6 66 6'/%3E%3Cpath d='M14 50c0-10 4-18 12-24'/%3E%3Cpath d='M50 14c-10 0-18 4-24 12'/%3E%3Cpath d='M26 26c-6-2-9 3-6 6s8 0 5-4'/%3E%3Cpath d='M20 38c-6 0-9 5-6 9' /%3E%3Cpath d='M38 20c0-6 5-9 9-6'/%3E%3Cpath d='M12 40q-7-4-5-12 7 3 5 12z' fill='%23d9cdee'/%3E%3Cpath d='M40 12q-4-7-12-5 3 7 12 5z' fill='%23cdeae2' stroke='%236fbfac'/%3E%3Ccircle cx='6' cy='6' r='2.4' fill='%239b82d0' stroke='none'/%3E%3Ccircle cx='58' cy='12' r='1.4' fill='%236fbfac' stroke='none'/%3E%3Ccircle cx='12' cy='58' r='1.4' fill='%236fbfac' stroke='none'/%3E%3C/svg%3E");
+}
+
+/* ---- ウィンドウの枠 ---- */
+.options{
+  position:relative;width:min(520px,calc(100% - 28px));padding:clamp(26px,4.5vw,40px) clamp(22px,5vw,44px) clamp(24px,4vw,34px);
+  border:1px solid var(--el-rule);border-radius:3px;outline:1px solid var(--el-rule);outline-offset:-9px;
+  background:radial-gradient(circle at 0 0,var(--el-mint-soft),transparent 42%),radial-gradient(circle at 100% 100%,var(--el-lav-soft),transparent 46%),var(--el-paper);
+  color:var(--el-ink);box-shadow:0 30px 80px #05031499,0 0 0 1px #ffffff40;font-family:var(--el-text)
+}
+.options::before,.options::after{content:"";position:absolute;width:64px;height:64px;background:var(--el-corner) center/contain no-repeat;pointer-events:none}
+.options::before{left:4px;top:4px}
+.options::after{right:4px;bottom:4px;rotate:180deg}
+.options::backdrop{background:#120d2acc;backdrop-filter:blur(6px)}
+
+/* 見出し：英字の大きな細字＋日本語の小見出し */
+.options h2{display:block;max-width:none;margin:0 0 6px;padding:0;border:0;background:none;box-shadow:none;transform:none;color:var(--el-ink);font:500 15px/1.5 var(--el-text);letter-spacing:.12em}
+.options h2::before{display:block;margin-bottom:2px;color:var(--el-lav);font:400 clamp(38px,8vw,54px)/1 var(--el-display);letter-spacing:.06em}
+#options h2::before{content:"Option"}
+#game-menu h2::before{content:"Menu"}
+#share-dialog h2::before{content:"Share"}
+.opt-lead{margin:0 0 22px;padding-bottom:14px;border-bottom:1px solid var(--el-rule);color:var(--el-mute);font-size:13px;letter-spacing:.06em}
+
+/* 区切り：■ の付いた見出し */
+.options fieldset{margin:0 0 20px;padding:0;border:0;min-width:0}
+.options fieldset legend,.options .opt-sec>legend{display:flex;align-items:center;gap:9px;margin:0 0 8px;padding:0;color:var(--el-ink);font:700 15px/1.5 var(--el-text);letter-spacing:.1em}
+.options legend::before{content:"";width:9px;height:9px;background:var(--el-mint);flex:none}
+.opt-sec>:not(legend){margin-left:18px}
+
+/* 文字サイズ：2つ並びの切り替え */
+.option-sizes{gap:0;border:1px solid var(--el-lav);border-radius:2px;overflow:hidden}
+.option-sizes label{position:relative;min-height:44px;border:0;border-radius:0;color:var(--el-lav);font:500 15px/1 var(--el-text);letter-spacing:.12em;transition:background-color .15s ease,color .15s ease}
+.option-sizes label+label{border-left:1px solid var(--el-lav)}
+.option-sizes input{position:absolute;opacity:0;pointer-events:none}
+.option-sizes label:has(input:checked){border-color:var(--el-lav);background:var(--el-lav);color:#fff}
+.option-sizes label:has(input:focus-visible){outline:2px solid var(--el-mint);outline-offset:-5px}
+
+/* 音量：ラベル・バー・数字の列をそろえる（バーの長さを同じにする） */
+.option-range{grid-template-columns:4.5em minmax(0,1fr) 2.2em;gap:14px;min-height:40px;margin-bottom:2px;font:500 14px/1.4 var(--el-text);letter-spacing:.06em}
+.option-range output{color:var(--el-lav);font:400 18px/1 var(--el-display);font-variant-numeric:tabular-nums;text-align:right}
+.options input[type=range]{-webkit-appearance:none;appearance:none;display:block;width:100%;height:24px;margin:0;background:transparent;cursor:pointer;--v:50%}
+/* 20 区切りのバー。塗りは値（5 刻み）に合わせて区切りごとに埋まる */
+.options input[type=range]::-webkit-slider-runnable-track{height:16px;border:0;background:repeating-linear-gradient(90deg,transparent 0 calc(5% - 2px),var(--el-paper) calc(5% - 2px) 5%),linear-gradient(90deg,var(--el-lav) var(--v),var(--el-lav-soft) var(--v))}
+.options input[type=range]::-moz-range-track{height:16px;border:0;background:repeating-linear-gradient(90deg,transparent 0 calc(5% - 2px),var(--el-paper) calc(5% - 2px) 5%),linear-gradient(90deg,var(--el-lav) var(--v),var(--el-lav-soft) var(--v))}
+.options input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:4px;height:24px;margin-top:-4px;border:0;border-radius:1px;background:var(--el-ink)}
+.options input[type=range]::-moz-range-thumb{width:4px;height:24px;border:0;border-radius:1px;background:var(--el-ink)}
+.options input[type=range]:focus-visible{outline:2px solid var(--el-mint);outline-offset:4px}
+
+/* チェック：細い四角に ✓ */
+.option-check{gap:12px;min-height:42px;font:500 15px/1.5 var(--el-text);letter-spacing:.06em}
+.options input[type=checkbox]{-webkit-appearance:none;appearance:none;display:grid;place-content:center;width:20px;height:20px;margin:0;border:1.5px solid var(--el-mint);border-radius:2px;background:#fff;cursor:pointer}
+.options input[type=checkbox]:checked{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%234b4066' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 10.5l4 4 8-10'/%3E%3C/svg%3E") center/16px no-repeat}
+.options input[type=checkbox]:focus-visible{outline:2px solid var(--el-lav);outline-offset:3px}
+.option-chars{margin-top:0}
+.options .lock-msg{margin:-6px 0 4px 32px;color:var(--el-warn);font-size:12px}
+
+/* ボタン：細い罫の札。主の操作だけ塗る */
+.options .btn,.options .btn.ghost{display:flex;align-items:center;justify-content:center;min-height:46px;padding:10px 22px;border:1px solid var(--el-ink);border-radius:2px;background:transparent;color:var(--el-ink);box-shadow:none;transform:none;font:500 16px/1.2 var(--el-text);letter-spacing:.14em;text-decoration:none;transition:background-color .15s ease,color .15s ease,border-color .15s ease}
+.options .btn:not(.ghost){background:var(--el-ink);color:var(--el-paper)}
+.options .btn.share-x{border-color:#17132c;background:#17132c;color:#fff}
+.options .btn.share-bs{border-color:#0879de;background:#0879de;color:#fff}
+@media(hover:hover) and (pointer:fine){
+  .options .btn:hover,.options .btn.ghost:hover{transform:none;box-shadow:none;border-color:var(--el-lav);background:var(--el-lav);color:#fff}
+}
+.has-motion .options .btn:active:not(:disabled){translate:0 1px;scale:1}
+.options :focus-visible{outline-color:var(--el-mint)}
+.options form .btn{margin-top:22px}
+.game-menu .btn{margin-top:10px}
+.game-menu h2{margin-bottom:20px;padding-bottom:14px;border-bottom:1px solid var(--el-rule)}
+.share-dialog{width:min(640px,calc(100% - 28px))}
+.share-dialog h2{margin-bottom:14px}
+#share-preview{border-radius:2px;outline:1px solid var(--el-rule);background:var(--el-paper2)}
+.share-msg{color:var(--el-mute)}
+.share-btns .btn{flex:1 1 auto}
+
+/* 確認（タイトルに戻りますか？）：丸い札。■ 問い ■ と、はい・いいえの横並び */
+#return-dialog{width:min(440px,calc(100% - 28px));padding:34px 40px 30px;border-radius:60px;outline-offset:-8px;text-align:center}
+#return-dialog::before{left:14px;top:2px}
+#return-dialog::after{right:14px;bottom:2px}
+#return-dialog h2{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 0 20px;font-size:17px;letter-spacing:.08em}
+#return-dialog h2::before,#return-dialog h2::after{content:"";display:block;width:8px;height:8px;margin:0;background:var(--el-mint)}
+#return-dialog form{display:flex;justify-content:center;gap:16px}
+#return-dialog form .btn{flex:0 1 9em;margin-top:0;padding-inline:14px}
+
+@media(max-width:600px){
+  .options{padding:28px 22px 24px;outline-offset:-7px}
+  .options::before,.options::after{width:50px;height:50px}
+  .opt-sec>:not(legend){margin-left:0}
+  .option-range{grid-template-columns:4.2em minmax(0,1fr) 2em;gap:10px}
+  #return-dialog{padding:30px 26px 26px;border-radius:44px}
+}
+
+/* ---- 起動時の注意書き：縞の地に、レースの縁の便箋 ---- */
+.boot-caution{position:absolute;inset:0;z-index:2;display:grid;place-items:center;padding:clamp(16px,4vw,48px);
+  background:repeating-linear-gradient(90deg,#efeaf7 0 44px,#f8f5ee 44px 88px);color:var(--el-ink);font-family:var(--el-text);cursor:default}
+.boot.ready .boot-caution{cursor:pointer}
+.boot-caution.done{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .6s ease-out,visibility 0s linear .6s}
+/* レースの縁：白い円を敷き詰め、内側を白で塗る → 外周だけ波形に残る。内側にはと目（点線）と細い罫 */
+.caution-card{--s:13px;position:relative;display:grid;justify-items:center;align-content:center;gap:clamp(14px,2.4vh,22px);width:min(760px,100%);min-height:min(400px,70dvh);padding:clamp(56px,8vh,84px) clamp(44px,7vw,96px);
+  background:linear-gradient(#fff,#fff) center/calc(100% - 2*var(--s)) calc(100% - 2*var(--s)) no-repeat,radial-gradient(circle closest-side,#fff 94%,#fff0) 0 0/calc(2*var(--s)) calc(2*var(--s)) round;
+  filter:drop-shadow(0 10px 26px #6b5a902e);text-align:center}
+.caution-card::before,.caution-card::after{content:"";position:absolute;pointer-events:none}
+.caution-card::before{inset:calc(var(--s) + 6px);border:4px dotted #ddd3f0}
+.caution-card::after{inset:calc(var(--s) + 18px);border:1px solid var(--el-rule)}
+.caution-en{margin:0;color:var(--el-lav);font:400 clamp(28px,5vw,40px)/1 var(--el-display);letter-spacing:.2em}
+.caution-text{margin:0;word-break:auto-phrase;font-size:clamp(15px,2vw,20px);line-height:2.1;letter-spacing:.14em;text-wrap:balance}
+.caution-text span{display:block}
+.caution-text span:nth-child(odd){color:var(--el-mint)}
+.caution-text span:nth-child(even){color:var(--el-ink)}
+.caution-sub{margin:0;color:var(--el-mute);font-size:11px;line-height:1.7;letter-spacing:.04em}
+.caution-skip{margin:0;min-height:1.6em;color:var(--el-mute);font-size:12px;letter-spacing:.14em}
+.boot:not(.ready) .caution-skip{visibility:hidden}
+.has-motion .caution-card{animation:caution-in .8s ease-out backwards}
+@keyframes caution-in{from{opacity:0;transform:translateY(8px)}}
+:root[data-reduce-motion=true] .caution-card{animation-name:vt-fade}
+:root[data-reduce-motion=true] .boot-caution.done{transition-duration:.2s}
+@media(prefers-reduced-motion:reduce){.has-motion .caution-card{animation-name:vt-fade}.boot-caution.done{transition-duration:.2s}}
+@media(max-width:600px){.caution-card{--s:10px;min-height:52dvh;padding:48px 30px}.caution-text{font-size:14px;letter-spacing:.06em}.boot-caution{background:repeating-linear-gradient(90deg,#efeaf7 0 28px,#f8f5ee 28px 56px)}}
+
+/* オプション：広い画面では2列（左：文字サイズ・音量／右：演出・キャラクター）にして、縦にはみ出さない */
+@media(min-width:720px){
+  #options{width:min(720px,calc(100% - 40px))}
+  #options[open]{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);column-gap:40px;align-items:start}
+  #options>:is(h2,.opt-lead,form){grid-column:1/-1}
+  #options>.opt-sec:nth-of-type(1){grid-column:1;grid-row:3}
+  #options>.opt-sec:nth-of-type(2){grid-column:1;grid-row:4}
+  #options>.opt-sec:nth-of-type(3){grid-column:2;grid-row:3}
+  #options>.opt-sec:nth-of-type(4){grid-column:2;grid-row:4}
+  #options form .btn{width:min(280px,100%);margin-inline:auto}
+}
+#options .lock-msg{min-height:0}
+#options .lock-msg:empty{margin:0}
