@@ -1,0 +1,158 @@
+/*
+ * デザイン方針：どちらを選ぶかが楽しくなる、斜めの投票札と会話のコミックパネル。
+ * 色：輪郭 #17132c／白 #fffdf7／ピンク #ff4aa7／レモン #fff36a／水色 #64dcf0。
+ * 字体：Mochiy Pop Oneは見出しと名前、Zen Kaku Gothic Newは操作と補足。
+ * 配置：二人の会話は縦、投票は左の問い＋右の上下二択を維持。
+ * 動き：操作に応える短いバウンスを使い、キャラクターを常時揺らさない。
+ */
+:root{--pop-outline:#17132c;--pop-paper:#fffdf7;--pop-pink:#ff4aa7;--pop-lemon:#fff36a;--pop-cyan:#64dcf0;--pop-shadow:5px 5px 0 var(--pop-outline)}
+.stage{border:3px solid var(--pop-outline);border-radius:8px;box-shadow:0 0 0 2px #ffffff36,8px 9px 0 #09071f,0 18px 42px #0006;background:#211b41}
+.dialogue-stack{background:radial-gradient(circle,#ffffff12 1px,transparent 1.5px) 0 0/10px 10px,#211b41;gap:20px;padding-top:22px}
+.dialogue-stack .speaker-card{isolation:isolate;border:3px solid var(--pop-outline);border-radius:3px 16px 3px 3px;padding-left:25px;padding-right:25px;background:#e7e5ef;color:#645e77;box-shadow:4px 4px 0 #100c24;transition:background-color .18s ease,color .18s ease,box-shadow .18s ease}
+.dialogue-stack .speaker-card::before{content:"";position:absolute;z-index:-1;left:0;top:0;bottom:0;width:9px;background:var(--nc);opacity:.4;clip-path:polygon(0 0,100% 0,60% 100%,0 100%)}
+.dialogue-stack .speaker-card::after{content:"";position:absolute;right:8px;bottom:6px;width:38px;height:13px;background:repeating-linear-gradient(135deg,var(--nc) 0 3px,transparent 3px 7px);opacity:.25;pointer-events:none}
+.dialogue-stack .speaker-card .name{left:14px;top:-16px;z-index:1;min-width:100px;padding:3px 17px;border:3px solid var(--pop-outline);border-radius:1px;background:var(--nc);box-shadow:3px 3px 0 var(--pop-outline);opacity:.75;transform:skewX(-7deg);color:#fff;text-shadow:0 1px 1px #17132c44}
+.dialogue-stack .speaker-card p{position:relative;z-index:1;line-height:1.75}
+.dialogue-stack .speaker-card.is-speaking{border-color:var(--pop-outline);background:var(--pop-paper);color:var(--pop-outline);box-shadow:4px 4px 0 var(--nc),6px 6px 0 var(--pop-outline)}
+.dialogue-stack .speaker-card.is-speaking::before{opacity:1}
+.dialogue-stack .speaker-card.is-speaking::after{opacity:.75}
+.dialogue-stack .speaker-card.is-speaking .name{opacity:1}
+.dialogue-stack .speaker-card.is-muted{background:#d3d0df;color:#756f87;box-shadow:3px 3px 0 #100c24}
+.dialogue-stack.talk .speaker-card{cursor:pointer}
+
+/* 札は上下に積む。画面内の位置と当たり判定は変えない。 */
+.tmenu .tag{border:3px solid var(--pop-outline);border-radius:2px;background:var(--pop-paper);box-shadow:5px 5px 0 var(--pop-outline);transform:skewX(-8deg);font-size:clamp(18px,2.4cqi,30px);padding-right:clamp(24px,3cqi,42px);transition:transform .15s ease,box-shadow .15s ease,background-color .15s ease}
+.tmenu .tag::before{width:13px;border-radius:0;box-shadow:2px 0 0 var(--pop-outline)}
+.tmenu .tag:nth-child(2){background:var(--pop-lemon)}
+.tmenu .tag:nth-child(3){background:#f0e6ff}
+.tmenu .tag::after{content:"";position:absolute;right:7px;bottom:5px;width:22px;height:10px;background:repeating-linear-gradient(135deg,var(--c) 0 3px,transparent 3px 6px);opacity:.8;pointer-events:none}
+.menu.mob .btn{border:3px solid var(--pop-outline);border-radius:2px;box-shadow:4px 4px 0 var(--pop-outline);min-height:60px}
+.menu.mob .btn:nth-child(2){background:var(--pop-lemon)}
+.menu.mob .btn::before{width:12px;box-shadow:2px 0 0 var(--pop-outline)}
+/* 歯車は控えめに：舞台の濃紺になじむ色。アイコンは枠の真ん中に（余白を0にして、絵の大きさを枠の内側に収める） */
+.game-toolbar .gear{padding:0;border:3px solid var(--pop-outline);border-radius:3px 12px 3px 3px;background:#2b2452e6;color:#d8d2ee;box-shadow:3px 3px 0 var(--pop-outline);transition:background-color .16s ease,color .16s ease,transform .16s ease,box-shadow .16s ease}
+.pic .game-toolbar .gear svg{width:70%;height:70%;transition:rotate .22s ease}
+.game-toolbar .brand-logo{filter:drop-shadow(2px 3px 0 #17132c55)}
+
+/* 議題一覧と投票の見出しは斜めの帯、本文は水平に保つ。 */
+.board-head{padding-bottom:8px;border-bottom:3px solid #ffffff40}
+.board-head h2{display:inline-block;padding:7px 20px 8px 16px;background:var(--pop-lemon);color:var(--pop-outline);border:3px solid var(--pop-outline);box-shadow:4px 4px 0 var(--pop-outline);transform:skewX(-7deg);font-size:clamp(20px,2.5cqi,32px)}
+.board-count{border:2px solid var(--pop-outline);border-radius:3px;background:var(--pop-paper);color:var(--pop-outline);box-shadow:2px 2px 0 var(--pop-outline)}
+.board-grid{gap:clamp(12px,1.5cqi,20px)}
+.bcard{border:3px solid var(--pop-outline);border-radius:2px 16px 2px 2px;background:radial-gradient(circle,#17132c0c 1px,transparent 1.5px) 0 0/8px 8px,var(--pop-paper);box-shadow:4px 4px 0 var(--pop-outline);padding-left:25px;transition:transform .16s ease,box-shadow .16s ease,background-color .16s ease}
+.bcard::before{width:12px;box-shadow:2px 0 0 var(--pop-outline)}
+.bcard b{color:var(--pop-outline)}
+.bcard small{color:#655b80}
+.bcard:disabled{border-color:#ffffff24;border-radius:2px 16px 2px 2px;background:#17132c7a;box-shadow:none}
+.bcard:disabled b,.bcard:disabled small{color:#c0b9d1}
+.bcard.voted{background:#ede7f8}
+.bcard .stamp{border:2px solid var(--pop-outline);border-radius:2px;background:var(--chieri);color:#fff;box-shadow:2px 2px 0 var(--pop-outline)}
+.vote-layout .question-card{border:3px solid var(--pop-outline);border-radius:2px 18px 2px 2px;background:radial-gradient(circle,#17132c0d 1px,transparent 1.5px) 0 0/9px 9px,var(--pop-lemon);color:var(--pop-outline);box-shadow:4px 4px 0 var(--pop-outline);padding:18px 22px}
+.question-label{color:#5d526f;font-weight:700}
+.vote-options .choice{border:3px solid var(--pop-outline);border-radius:3px 18px 3px 3px;background:color-mix(in srgb,var(--c) 26%,var(--pop-paper));color:var(--pop-outline);box-shadow:4px 4px 0 var(--pop-outline);transition:transform .16s ease,box-shadow .16s ease,background-color .16s ease}
+.vote-options .choice kbd{border:2px solid var(--pop-outline);border-radius:3px;background:var(--c);box-shadow:2px 2px 0 var(--pop-outline);font-weight:900}
+.vote-options .row,.stage.rs .row{border:3px solid var(--pop-outline);border-radius:3px 15px 3px 3px;background:#292144;color:#fff;box-shadow:4px 4px 0 var(--pop-outline)}
+.vote-options .row.me{border-color:var(--c);box-shadow:4px 4px 0 var(--pop-outline),inset 0 0 0 1px var(--c)}
+.selection-mark{border:2px solid var(--pop-outline);border-radius:2px;background:var(--c);color:var(--pop-outline);box-shadow:2px 2px 0 var(--pop-outline);padding:2px 8px}
+.bar{height:13px;border:1px solid #ffffff22;border-radius:2px;background:#ffffff16}
+.bar i{border-radius:0;background-image:repeating-linear-gradient(135deg,transparent 0 9px,#ffffff22 9px 13px)}
+.trend,.stage.rs .trend{border:2px solid #ffffff55;border-radius:3px 15px 3px 3px;background:#211b3ded}
+.trend h3{display:inline-block;margin-bottom:8px;border-left:6px solid var(--pop-cyan);padding-left:10px}
+
+/* メニューと確認は同じパネルで統一。入力欄・グラフの読みやすさを優先。 */
+.options{border:3px solid var(--pop-outline);border-radius:4px 24px 4px 4px;background:radial-gradient(circle,#ffffff0b 1px,transparent 1.5px) 0 0/10px 10px,#261f45;box-shadow:8px 8px 0 var(--pop-outline),0 0 0 2px #ffffff6b,0 24px 80px #0009;overflow: auto}
+.options::backdrop{background:#09071bd4;backdrop-filter:blur(5px)}
+.options h2{display:table;max-width:100%;padding:7px 15px 9px;margin-bottom:26px;border:3px solid var(--pop-outline);background:var(--pop-lemon);box-shadow:4px 4px 0 var(--pop-outline);color:var(--pop-outline);transform:skewX(-5deg);font-size:clamp(20px,4vw,25px)}
+.options fieldset legend{color:var(--pop-paper)}
+.option-sizes label{border:2px solid #ffffff55;border-radius:3px 10px 3px 3px}
+.option-sizes label:has(input:checked){border-color:var(--pop-cyan);background:#64dcf018}
+.options input{accent-color:var(--pop-pink)}
+.options input[type=range]{accent-color:var(--pop-cyan)}
+.btn,.boot-start{border:3px solid var(--pop-outline);border-radius:2px 12px 2px 2px;background:var(--pop-pink);color:#fff;box-shadow:4px 4px 0 var(--pop-outline);transition:transform .15s ease,box-shadow .15s ease,background-color .15s ease}
+.btn.ghost{border:2px solid #b5a8db;background:#33294f;color:var(--pop-paper);box-shadow:3px 3px 0 var(--pop-outline)}
+.btn.share-x{border:3px solid var(--pop-outline);background:#17132c;color:#fff}
+.btn.share-bs{border:3px solid var(--pop-outline);background:#0879de;color:#fff}
+.boot-start{background:var(--pop-lemon);color:var(--pop-outline);font-size:clamp(18px,3.2vw,24px)}
+.boot-start small{color:#61546f}
+.boot-bar{height:8px;border:2px solid var(--pop-outline);border-radius:0;background:#ffffff24;box-shadow:3px 3px 0 var(--pop-outline)}
+.boot-bar i{background:var(--pop-pink)}
+.boot-brand{position:relative;display:block;width:min(520px,78vw);isolation:isolate}
+.boot-brand .boot-logo{display:block;width:100%;height:auto}
+.boot-brand .logo-emblem{position:absolute;top:11%;right:-5%;width:23%;height:auto;transform:rotate(9deg);filter:drop-shadow(3px 4px 0 var(--pop-outline));pointer-events:none}
+.title-emblem{filter:drop-shadow(2px 3px 0 #17132c66);transform-box:fill-box;transform-origin:center}
+.logo-emblem{pointer-events:none}
+.brand-lockup{display:flex;align-items:center;gap:2px;pointer-events:none}
+.brand-lockup .logo-emblem{width:clamp(22px,2.5cqi,34px);height:auto;filter:drop-shadow(1px 2px 0 #17132c66)}
+.stage.tt .brand-lockup{visibility:hidden}
+/* 「いくぜ いくぜ いくぜ！」を途中で折り返さない。札の幅はいちばん長い札に合わせる */
+.tmenu{width:max-content;min-width:28cqi;bottom:5.5%}
+.tmenu .tag{display:flex;align-items:center;gap:8px;width:100%;min-width:0;font-size:clamp(15px,1.75cqi,23px);padding:clamp(8px,.9cqi,13px) clamp(28px,3cqi,40px) clamp(8px,.9cqi,13px) clamp(19px,1.8cqi,26px);white-space:nowrap;text-align:left}
+.tmenu .tag:nth-child(2){margin-left:6px}
+.tmenu .tag:nth-child(3){margin-left:12px}
+.menu-icon{display:inline-flex;align-items:center;justify-content:center;flex:none;width:1.1em;height:1.1em;color:var(--pop-outline)}
+.menu-icon svg{display:block;position:static;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.menu.mob .btn .menu-icon{vertical-align:middle;margin-right:10px}
+
+/* キーボードでも操作対象がはっきり分かる。 */
+:is(.btn,.tag,.bcard,.choice,.gear,.boot-start):focus-visible{outline:3px solid var(--pop-cyan);outline-offset:5px}
+.vote-options .choice:focus-visible{outline-color:var(--pop-pink)}
+.options :focus-visible{outline-color:var(--pop-cyan)}
+@media(hover:hover) and (pointer:fine){
+  .tmenu .tag:hover{transform:skewX(-8deg) translate(3px,-2px);box-shadow:8px 8px 0 var(--pop-outline)}
+  .bcard:hover:not(:disabled){transform:translate(2px,-3px);box-shadow:6px 7px 0 var(--c)}
+  .vote-options .choice:hover{transform:translate(2px,-2px);box-shadow:6px 6px 0 var(--pop-outline);background:color-mix(in srgb,var(--c) 45%,var(--pop-paper))}
+  .game-toolbar .gear:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--pop-outline);background:#3a3168;color:#fff}
+  .game-toolbar .gear:hover svg{rotate:35deg}
+  .btn:hover,.boot-start:hover{transform:translate(1px,-2px);box-shadow:5px 6px 0 var(--pop-outline)}
+}
+.has-motion :is(.btn,.tag,.bcard,.choice,.gear,.boot-start):active:not(:disabled){translate:2px 3px;scale:.98}
+
+/* 各クラスはユーザー操作時に一度だけ付ける。 */
+.pop-speech-enter{animation:pop-speech .3s cubic-bezier(.2,.8,.2,1) both}
+.pop-board-enter{animation:pop-board .36s cubic-bezier(.18,.8,.25,1) both}
+.pop-title-enter .tmenu .tag{animation:pop-tag .4s cubic-bezier(.15,.85,.25,1) backwards}
+.pop-title-enter .tmenu .tag:nth-child(2){animation-delay:.07s}
+.pop-title-enter .tmenu .tag:nth-child(3){animation-delay:.14s}
+.pop-title-enter .title-emblem{animation:pop-emblem .55s cubic-bezier(.2,.9,.3,1) both}
+.pop-picked{animation:pop-pick .3s ease-out both}
+dialog[open].pop-board-enter{animation:pop-dialog .26s cubic-bezier(.2,.8,.2,1) both}
+@keyframes pop-speech{0%{translate:7px 0;opacity:.4}65%{translate:-2px 0;opacity:1}100%{translate:0 0;opacity:1}}
+@keyframes pop-board{0%{translate:10px 0;opacity:.3}100%{translate:0 0;opacity:1}}
+@keyframes pop-tag{0%{translate:-30px 0;opacity:0}70%{translate:4px 0;opacity:1}100%{translate:0 0;opacity:1}}
+@keyframes pop-emblem{0%{scale:.45;rotate:-16deg;opacity:0}65%{scale:1.12;rotate:5deg;opacity:1}100%{scale:1;rotate:0deg;opacity:1}}
+@keyframes pop-pick{0%,100%{scale:1}50%{scale:.97}}
+@keyframes pop-dialog{0%{scale:.94;opacity:0}75%{scale:1.015;opacity:1}100%{scale:1;opacity:1}}
+@media(max-width:760px){
+  .stage{border-width:2px;box-shadow:0 0 0 1px #ffffff36,4px 5px 0 #09071f}
+  .dialogue-stack .speaker-card{padding-left:19px;padding-right:16px}
+  .dialogue-stack .speaker-card .name{min-width:86px;font-size:13px;padding:3px 12px}
+  .board-head h2{padding:5px 12px 7px}
+  .bcard{padding-left:20px;border-width:2px}
+  .vote-layout .question-card{padding:16px;border-width:2px}
+  .vote-options .choice,.vote-options .row{border-width:2px;padding:12px 14px}
+  .options{padding:22px 20px;border-width:3px;box-shadow:5px 5px 0 var(--pop-outline),0 0 0 1px #ffffff6b}
+  .options h2{max-width:calc(100% - 4px)}
+  .game-toolbar .gear{border-width:2px}
+  .boot-brand .logo-emblem{right:-1%;width:22%}
+}
+@media(hover:none),(pointer:coarse){
+  .tmenu .tag:hover{transform:skewX(-8deg);box-shadow:5px 5px 0 var(--pop-outline)}
+  .bcard:hover:not(:disabled){transform:none;box-shadow:4px 4px 0 var(--pop-outline)}
+  .vote-options .choice:hover{transform:none;box-shadow:4px 4px 0 var(--pop-outline)}
+}
+/* 新しい動きは端末設定・ゲーム内設定のどちらでも完全に止める。 */
+:root[data-reduce-motion=true] :is(.pop-speech-enter,.pop-board-enter,.pop-picked,.title-emblem,.logo-emblem),
+:root[data-reduce-motion=true] .pop-title-enter .tmenu .tag{animation:none!important}
+:root[data-reduce-motion=true] :is(.speaker-card,.btn,.tag,.bcard,.choice,.gear,.gear svg,.boot-start){transition:none!important}
+:root[data-reduce-motion=true] .has-motion :is(.btn,.tag,.bcard,.choice,.gear,.boot-start):active{translate:none;scale:1}
+:root[data-reduce-motion=true] :is(.bcard,.choice,.gear,.btn,.boot-start):hover{transform:none}
+:root[data-reduce-motion=true] .tmenu .tag:hover{transform:skewX(-8deg)}
+:root[data-reduce-motion=true] .gear:hover svg{rotate:none}
+@media(prefers-reduced-motion:reduce){
+  :is(.pop-speech-enter,.pop-board-enter,.pop-picked,.title-emblem,.logo-emblem),.pop-title-enter .tmenu .tag{animation:none!important}
+  :is(.speaker-card,.btn,.tag,.bcard,.choice,.gear,.gear svg,.boot-start){transition:none!important}
+  .has-motion :is(.btn,.tag,.bcard,.choice,.gear,.boot-start):active{translate:none;scale:1}
+  :is(.bcard,.choice,.gear,.btn,.boot-start):hover{transform:none}
+  .tmenu .tag:hover{transform:skewX(-8deg)}
+  .gear:hover svg{rotate:none}
+}
