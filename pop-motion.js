@@ -2,9 +2,9 @@
 (() => {
   'use strict';
   const root=document.documentElement;
-  const media=window.matchMedia('(prefers-reduced-motion: reduce)');
   const timers=new Map();
-  const reduced=()=>root.dataset.reduceMotion==='true'||media.matches;
+  // 端末の「動きを減らす」設定は見ない（ユーザー指示 12/7：動きはいつも出す）
+  const reduced=()=>root.dataset.reduceMotion==='true';
   let screen='',frame=0;
   function cue(el,name,duration=500){
     if(!el||reduced())return;
@@ -65,5 +65,4 @@
     document.querySelectorAll('.pop-speech-enter,.pop-board-enter,.pop-title-enter,.pop-picked').forEach(el=>el.classList.remove('pop-speech-enter','pop-board-enter','pop-title-enter','pop-picked'));
   };
   new MutationObserver(stop).observe(root,{attributes:true,attributeFilter:['data-reduce-motion']});
-  media.addEventListener?.('change',stop);
 })();

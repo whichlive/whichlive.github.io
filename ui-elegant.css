@@ -127,7 +127,6 @@
 @keyframes caution-in{from{opacity:0;transform:translateY(8px)}}
 :root[data-reduce-motion=true] .caution-card{animation-name:vt-fade}
 :root[data-reduce-motion=true] .boot-caution.done{transition-duration:.2s}
-@media(prefers-reduced-motion:reduce){.has-motion .caution-card{animation-name:vt-fade}.boot-caution.done{transition-duration:.2s}}
 @media(max-width:600px){.caution-card{--s:10px;min-height:52dvh;padding:48px 30px}.caution-text{font-size:14px;letter-spacing:.06em}.boot-caution{background:repeating-linear-gradient(90deg,#efeaf7 0 28px,#f8f5ee 28px 56px)}}
 
 /* オプション：広い画面では2列（左：文字サイズ・音量／右：演出・キャラクター）にして、縦にはみ出さない */
@@ -195,7 +194,6 @@
 .pick-vs{display:grid;place-items:center;width:48px;height:48px;white-space:nowrap;letter-spacing:-.04em;border:2px solid #17132c;border-radius:50%;background:#ff4aa7;color:#fff;box-shadow:2px 2px 0 #17132c;font:400 10px/1 "Mochiy Pop One",sans-serif;rotate:-8deg}
 .pick.nope{animation:nope .45s}
 :root[data-reduce-motion=true] .pick.nope{animation:none}
-@media(prefers-reduced-motion:reduce){.pick.nope{animation:none}.pick label{transition:none}}
 #options .lock-msg{margin:8px 0 0;text-align:center}
 #options .lock-msg:empty{margin:0}
 @media(max-width:600px){.pick{gap:8px}.pick label b{font-size:15px}.pick label b.pick-big{font-size:18px}.pick-vs{width:46px;height:46px;font-size:9px}}
@@ -222,7 +220,7 @@
 #return-dialog .pick{margin-top:6px}
 
 /* 起動画面：ロゴの後ろの吹き出し */
-.boot-bubbles{position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:-1;pointer-events:none}
+.logo-bubbles-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:-1;pointer-events:none}
 
 /* 議題一覧：見出しの左にロゴ。上の小さいロゴは隠す。小さいロゴ横の吹き出しの飾り（へんな模様に見えた）は出さない */
 .brand-lockup .logo-emblem{display:none}
@@ -237,7 +235,6 @@
 #kinoko-spill span:nth-child(3n){color:#ffcf8a}#kinoko-spill span:nth-child(5n){color:#f25c8a}
 @keyframes kinoko-pop{from{scale:0;opacity:0}}
 :root[data-reduce-motion=true] #kinoko-spill span{animation:none}
-@media(prefers-reduced-motion:reduce){#kinoko-spill span{animation:none}}
 
 /* 二択：選ばれている方は上下に跳ね続け、真ん中の「どっち？」は左右に傾きながら回り続ける。動きを減らす設定では止める */
 .has-motion .pick label:has(input:checked),.has-motion .pick .pick-btn:is(:hover,:focus-visible){animation:pick-hop 1.1s ease-in-out infinite}
@@ -245,10 +242,13 @@
 .has-motion .pick-vs{animation:pick-vs-spin 2.4s ease-in-out infinite}
 @keyframes pick-vs-spin{0%{rotate:-18deg}25%{rotate:18deg}50%{rotate:-18deg}75%{rotate:342deg}100%{rotate:342deg}}
 :root[data-reduce-motion=true] :is(.pick label,.pick .pick-btn,.pick-vs){animation:none!important}
-@media(prefers-reduced-motion:reduce){:is(.pick label,.pick .pick-btn,.pick-vs){animation:none!important}}
 
 /* メガネの叫び：改行せず、真ん中から左右へはみ出して大きくなる */
 #options .lock-msg.lock-shout{display:flex;justify-content:center;white-space:nowrap;line-height:1.1}
 #options.shouting{overflow:visible}
 /* 投票の確認：選んだ答えを大きく、その色で */
 .vote-confirm-q{margin:4px 0 8px;text-align:center;color:var(--c,#fff);font:400 clamp(20px,3vw,28px)/1.4 "Mochiy Pop One",sans-serif;text-shadow:2px 2px 0 #17132c}
+
+/* ロゴの後ろの吹き出し：どこのロゴにも同じ2つの吹き出しを付ける */
+.logo-wrap{position:relative;display:inline-block;flex:none;isolation:isolate;line-height:0}
+.logo-wrap>.logo-bubbles-svg{z-index:-1}

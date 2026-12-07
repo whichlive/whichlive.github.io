@@ -148,11 +148,3 @@ dialog[open].pop-board-enter{animation:pop-dialog .26s cubic-bezier(.2,.8,.2,1) 
 :root[data-reduce-motion=true] :is(.bcard,.choice,.gear,.btn,.boot-start):hover{transform:none}
 :root[data-reduce-motion=true] .tmenu .tag:hover{transform:skewX(-8deg)}
 :root[data-reduce-motion=true] .gear:hover svg{rotate:none}
-@media(prefers-reduced-motion:reduce){
-  :is(.pop-speech-enter,.pop-board-enter,.pop-picked,.title-emblem,.logo-emblem),.pop-title-enter .tmenu .tag{animation:none!important}
-  :is(.speaker-card,.btn,.tag,.bcard,.choice,.gear,.gear svg,.boot-start){transition:none!important}
-  .has-motion :is(.btn,.tag,.bcard,.choice,.gear,.boot-start):active{translate:none;scale:1}
-  :is(.bcard,.choice,.gear,.btn,.boot-start):hover{transform:none}
-  .tmenu .tag:hover{transform:skewX(-8deg)}
-  .gear:hover svg{rotate:none}
-}
