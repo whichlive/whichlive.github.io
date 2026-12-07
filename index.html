@@ -975,7 +975,8 @@ function say(who,text){
 let inSwap=false;
 function swap(fn){
   const st=$('stage');
-  if(inSwap||settings.reduceMotion||!document.body.classList.contains('has-motion')||!st)return fn();
+  // 端末の「動きを減らす」（Windows のアニメーション効果オフなど）でも、画面の切り替えの帯は出す（ユーザー指示 12/7）
+  if(inSwap||!st)return fn();
   inSwap=true;playSe('シュッ');
   const w=document.createElement('div');w.className='wipe';w.setAttribute('aria-hidden','true');w.innerHTML='<i></i><i></i><i></i>';st.append(w);
   setTimeout(()=>{
