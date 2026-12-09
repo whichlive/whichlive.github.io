@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ちえり Live2D風 試作</title>
+<title>Live2D風 試作（ちえり・イオリ）</title>
 <style>
 body{margin:0;background:#12102e;color:#f3ecdf;font:14px/1.6 "Zen Kaku Gothic New",sans-serif}
 .wrap{display:flex;gap:24px;justify-content:center;align-items:flex-end;padding:16px;flex-wrap:wrap;background:url(../img/room/bg.webp) center/cover}
 figure{margin:0;text-align:center}
-canvas{width:600px;height:400px;display:block;margin:0 -114px}img.old{width:372px;height:400px;display:block}
+canvas{height:400px;display:block}img.old{height:400px;display:block}
 img.old{object-fit:contain}
 figcaption{background:#000a;padding:2px 8px;border-radius:6px;display:inline-block}
 .ctl{padding:12px 16px;display:flex;flex-wrap:wrap;gap:6px}
@@ -16,16 +16,20 @@ figcaption{background:#000a;padding:2px 8px;border-radius:6px;display:inline-blo
   <figure><img class="old" id="old" src="../img/chieri/niko.webp" alt=""><figcaption>今（まばたき・口パクの画像）</figcaption></figure>
   <figure><canvas id="cv"></canvas><figcaption>試作（部品を動かす）</figcaption></figure>
 </div>
+<div class="ctl" id="chars"><a href="?c=chieri" style="color:inherit">ちえり</a>／<a href="?c=iori" style="color:inherit">イオリ</a></div>
 <div class="ctl" id="faces"></div>
 <div class="ctl"><button id="talk">口パク：切</button><button id="wind">髪のなびき：中</button></div>
-<script src="../chieri-live.js?v=5"></script>
+<script src="../chieri-live.js?v=6"></script>
 <script>
-const FILE={'手をふる':'wave_niko','考える':'think','指さしドヤ':'point_doya','両手でびっくり':'hands_surprise','考えてウインク':'think_wink','手をふって大笑い':'wave_oowarai','笑顔':'niko','話す':'talk','困る':'trouble','驚く':'surprise'};
+const C=new URLSearchParams(location.search).get('c')==='iori'?'iori':'chieri';
 (async()=>{
-  const live=await ChieriLive.create(document.getElementById('cv'),'../img/chieri-rig/');
+  const cv=document.getElementById('cv'),live=await ChieriLive.create(cv,`../img/${C}-rig/`);
+  // 今の画像と同じ大きさ・立ち位置に並べる（canvas は描く範囲の広さ。前の画像より広いぶん左右にはみ出させる）
+  const V=live.view,w=400*V[2]/V[3];cv.style.width=w+'px';cv.style.margin=`0 ${-(w-400*live.imgW/V[3])/2}px`;
+  const FILE=Object.fromEntries(Object.entries(live.BY_FILE).map(([f,n])=>[n,f]));document.title=(C==='iori'?'イオリ':'ちえり')+' Live2D風 試作';document.getElementById('old').src=`../img/${C}/niko.webp`;
   window.live=live;
   const box=document.getElementById('faces');
-  for(const f of Object.keys(live.FACES)){const b=document.createElement('button');b.textContent=f;b.onclick=()=>{live.set({face:f});if(f==='話す'&&!live.state.talking)document.getElementById('talk').click();document.getElementById('old').src=`../img/chieri/${FILE[f]}${live.state.talking?'_talk':''}.webp`;box.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))};box.append(b);if(f==='笑顔')b.classList.add('on')}
+  for(const f of Object.keys(live.FACES)){const b=document.createElement('button');b.textContent=f;b.onclick=()=>{live.set({face:f});if(f==='話す'&&!live.state.talking)document.getElementById('talk').click();document.getElementById('old').src=`../img/${C}/${FILE[f]}${live.state.talking?'_talk':''}.webp`;box.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))};box.append(b);if(f==='笑顔')b.classList.add('on')}
   const tb=document.getElementById('talk');tb.onclick=()=>{const on=!live.state.talking;live.set({talking:on});tb.textContent='口パク：'+(on?'入':'切');const o=document.getElementById('old');o.src=o.src.replace(/(_talk)?\.webp$/,on?'_talk.webp':'.webp')};
   const W=[['弱',0.4],['中',1],['強',2.2]];let wi=1;const wb=document.getElementById('wind');wb.onclick=()=>{wi=(wi+1)%3;live.set({wind:W[wi][1]});wb.textContent='髪のなびき：'+W[wi][0]};
 })().catch(e=>{document.body.insertAdjacentHTML('beforeend','<pre style="color:#f88">'+e+'</pre>');console.error(e)});

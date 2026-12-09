@@ -1,4 +1,4 @@
-// Live2D 風の立ち絵：部品（img/chieri-rig/）を WebGL のメッシュで動かす。
+// Live2D 風の立ち絵：部品（img/chieri-rig/・img/iori-rig/）を WebGL のメッシュで動かす。キャラは rig.json の char で決まる（表情・動きの表は CHARS）。
 // 呼吸（胸が上下）・頭のゆれと傾き・髪のなびき（頭の動きに遅れてついてくる）・腕の関節・まばたき・口パク。
 // 使い方：const live = await ChieriLive.create(canvas, 'img/chieri-rig/');
 //         live.set({ face:'笑顔' })            // WhichLive の表情名（FACES のキー）
@@ -28,7 +28,7 @@
     cheer: { L: t => ({ u: 118 + 5 * Math.sin(t * 6), f: 160 + 8 * Math.sin(t * 6 - 0.6), h: 0, hand: 'open', over: 1 }),
       R: t => ({ u: 118 + 5 * Math.sin(t * 6 + 0.4), f: 160 + 8 * Math.sin(t * 6 - 0.2), h: 0, hand: 'open', over: 1 }) },
   };
-  // 表情：目・閉じた口・眉
+  // 表情：目・閉じた口・眉（patch：目・口をまとめた絵、イオリの特別な表情）
   const EXPRS = {
     niko: { eye: 'eye_open', mouth: 'mouth_n', brow: 'base', blink: true },
     smile: { eye: 'eye_smile', mouth: 'mouth_n', brow: 'base' },
@@ -55,11 +55,38 @@
   // 立ち絵の画像名（img/chieri/<名前>.webp）→ 表情名
   const BY_FILE = { wave_niko: '手をふる', think: '考える', point_doya: '指さしドヤ', hands_surprise: '両手でびっくり', think_wink: '考えてウインク',
     wave_oowarai: '手をふって大笑い', niko: '笑顔', talk: '話す', trouble: '困る', surprise: '驚く' };
+  // イオリ：手の絵は1種（正面の A ポーズ）なので、腕は下ろしたまま。驚くだけ腕を少し開く
+  const IORI = {
+    MOTIONS: { idle: MOTIONS.idle,
+      open: { L: (t, R) => ({ u: R.u + 14 + 2 * Math.sin(t * 5), f: R.f + 22, h: 6 }), R: (t, R) => ({ u: R.u + 14 + 2 * Math.sin(t * 5 + 0.6), f: R.f + 22, h: 6 }) } },
+    EXPRS: {
+      base: { eye: 'eye_open', mouth: 'mouth_n', brow: 'base', blink: true },
+      niko: { eye: 'eye_smile', mouth: 'mouth_smile', brow: null },   // 笑った目は眉も描いてある（browsInEyes）
+      surprise: { eye: 'eye_surprise', mouth: 'mouth_surprise', brow: 'expr_surprise', blink: true },
+      trouble: { eye: 'eye_trouble', mouth: 'mouth_trouble', brow: 'expr_trouble', blink: true },
+      doya: { patch: 'doya' }, itazura: { patch: 'itazura' }, itazura_close: { patch: 'itazura_close' }, niyari: { patch: 'niyari' }, tehepero: { patch: 'tehepero' },
+    },
+    FACES: {
+      'ふつう': { motion: 'idle', expr: 'base', tilt: -1 },
+      '笑顔': { motion: 'idle', expr: 'niko', tilt: -3 },
+      '驚く': { motion: 'open', expr: 'surprise', tilt: 0 },
+      '困る': { motion: 'idle', expr: 'trouble', tilt: 5 },
+      'ドヤ': { motion: 'idle', expr: 'doya', tilt: -6, chin: -5 },
+      'いたずら': { motion: 'idle', expr: 'itazura', tilt: 4 },
+      'いたずら口閉じ': { motion: 'idle', expr: 'itazura_close', tilt: 4 },
+      'にやり': { motion: 'idle', expr: 'niyari', tilt: -4, chin: -3 },
+      'てへぺろ': { motion: 'idle', expr: 'tehepero', tilt: 8 },
+    },
+    BY_FILE: { base: 'ふつう', niko: '笑顔', surprise: '驚く', trouble: '困る', doya: 'ドヤ', itazura: 'いたずら', itazura_close: 'いたずら口閉じ', niyari: 'にやり', tehepero: 'てへぺろ' },
+    start: { expr: 'base', tilt: -1 },
+  };
+  const CHARS = { chieri: { MOTIONS, EXPRS, FACES, BY_FILE, start: { expr: 'niko', tilt: -2 } }, iori: IORI };
   const TALK = ['mouth_a', 'mouth_i', 'mouth_u', 'mouth_e', 'mouth_o', 'mouth_a', 'mouth_n'];
 
   async function create(canvas, base = 'img/chieri-rig/', opt = {}) {
     const R = await (await fetch(base + 'rig.json')).json();
-    const view = opt.view || [-88, 0, 1200, 800];   // 腕を横に伸ばした手まで入る幅（中心 512）
+    const CH = CHARS[R.char] || CHARS.chieri, { MOTIONS, EXPRS, FACES, BY_FILE } = CH;
+    const view = opt.view || R.view || [-88, 0, 1200, 800];   // ちえり：腕を横に伸ばした手まで入る幅（中心 512）
     const gl = canvas.getContext('webgl', { premultipliedAlpha: true, antialias: true, alpha: true, preserveDrawingBuffer: !!opt.keep });
     if (!gl) throw new Error('WebGL が使えません');
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
@@ -114,7 +141,7 @@
     }
 
     // ─ 状態 ─
-    const st = { motion: 'idle', expr: 'niko', tilt: -2, chin: 0, talking: false, wind: 1 };
+    const st = { motion: 'idle', chin: 0, talking: false, wind: 1, ...CH.start };
     const sp = { tilt: { x: st.tilt, v: 0 }, yaw: { x: 0, v: 0 }, nod: { x: 0, v: 0 }, hairL: { x: 0, v: 0 }, hairR: { x: 0, v: 0 }, front: { x: 0, v: 0 } };
     let blinkAt = 1.5, blinkT = -1, mouthT = 0, mouthI = 0, yawGoal = 0, yawAt = 2, nodKick = 0;
     const [NX, NY] = R.neck, [F0, F1] = R.fade;
@@ -183,7 +210,7 @@
       for (const s of ['L', 'R']) { const tg = mo[s](t, REST[s]), a = arm[s]; a.hand = tg.hand || 'base'; a.over = !!tg.over; a.handTop = !!tg.handTop;
         spring(a.u, tg.u, dt, 90, 13); spring(a.f, tg.f, dt, 70, 10); spring(a.h, tg.h, dt, 120, 14); }
       // まばたき・口
-      const ex = EXPRS[st.expr] || EXPRS.niko;
+      const ex = EXPRS[st.expr] || Object.values(EXPRS)[0];
       if (t > blinkAt) { blinkT = 0; blinkAt = t + 2.2 + Math.random() * 3.5 + (Math.random() < 0.15 ? -1.8 : 0); }
       let eye = ex.eye;
       if (blinkT >= 0) { blinkT += dt; if (ex.blink) eye = blinkT < 0.05 ? 'eye_half' : blinkT < 0.12 ? 'eye_closed' : blinkT < 0.17 ? 'eye_half' : eye; if (blinkT > 0.17) blinkT = -1; }
@@ -199,8 +226,10 @@
       rigid(L.hair_front, H, yw * 5, sp.nod.x * 0.1);
       { const P = L.hair_front, rr = P.rest, oo = P.out;                     // 前髪の毛先も少し揺らす
         for (let i = 0; i < P.n; i++) oo[2 * i] += sp.front.x * smooth(150, 360, rr[2 * i + 1]) * 3; }
-      const Fe = F[eye], Fm = F[mouth], Bw = BR[ex.brow] || BR.base;
-      rigid(Fe, H, yw * 7, sp.nod.x * 0.6); rigid(Fm, H, yw * 6.5, sp.nod.x * 0.7); rigid(Bw, H, yw * 6, sp.nod.x * 0.5);
+      // patch：目・口をまとめた絵。話す時は口のまわりを素の肌に戻した絵（_nm）に口パクの口を重ねる
+      const Fp = ex.patch ? F[ex.patch + (st.talking ? '_nm' : '')] : null;
+      const Fe = Fp ? null : F[eye], Fm = Fp && !st.talking ? null : F[mouth], Bw = ex.brow === null || ex.patch ? null : BR[ex.brow] || BR.base;
+      for (const [P, k, n] of [[Fp, 7, 0.6], [Fe, 7, 0.6], [Fm, 6.5, 0.7], [Bw, 6, 0.5]]) if (P) rigid(P, H, yw * k, sp.nod.x * n);
       const hL = poseArm(arm.L, br), hR = poseArm(arm.R, br);
 
       // 描く
@@ -216,16 +245,16 @@
           if (h && !top) draw(h); draw(arm[s].P, arm[s].front, arm[s].P.count); if (h && top) draw(h); } };
       const under = ['L', 'R'].filter(s => !arm[s].over), over = ['L', 'R'].filter(s => arm[s].over);
       draw(L.hair_back); draw(L.body); arms(under);
-      draw(L.head); draw(Fe); draw(Fm); draw(L.hair_side); draw(L.hair_front); draw(Bw); arms(over);
+      draw(L.head); for (const P of [Fp, Fe, Fm]) if (P) draw(P); draw(L.hair_side); draw(L.hair_front); if (Bw) draw(Bw); arms(over);
       raf = requestAnimationFrame(frame);
     }
     const api = {
-      FACES, BY_FILE, view, MOTION_DEFS: MOTIONS, MOTIONS: Object.keys(MOTIONS), EXPRS: Object.keys(EXPRS), state: st,
-      set(o) { if (o.file && BY_FILE[o.file]) o = { ...o, face: BY_FILE[o.file] }; delete o.file; if (o.face && FACES[o.face]) Object.assign(st, { chin: 0 }, FACES[o.face]); const { face, ...rest } = o; Object.assign(st, rest); if (o.talking) nodKick = 1; return api; },
+      char: R.char || 'chieri', imgW: R.img_w || 744, FACES, BY_FILE, view, MOTION_DEFS: MOTIONS, MOTIONS: Object.keys(MOTIONS), EXPRS: Object.keys(EXPRS), state: st,
+      set(o) { if (o.file && BY_FILE[o.file]) o = { ...o, face: BY_FILE[o.file] }; delete o.file; if (o.face && FACES[o.face]) Object.assign(st, { chin: 0, motion: 'idle' }, FACES[o.face]); const { face, ...rest } = o; Object.assign(st, rest); if (o.talking) nodKick = 1; return api; },
       start() { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } return api; },
       stop() { cancelAnimationFrame(raf); raf = 0; return api; },
     };
     return api.start();
   }
-  window.ChieriLive = { create };
+  window.ChieriLive = { create, CHARS: Object.keys(CHARS) };
 })();

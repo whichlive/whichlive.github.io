@@ -457,7 +457,7 @@ setTimeout(function(){var b=document.getElementById('boot');if(b&&!b.dataset.ok)
   <form method="dialog"><button class="btn ghost">とばす</button></form>
 </dialog>
 <script src="pop-motion.js?v=3" defer></script>
-<script src="chieri-live.js?v=5" defer></script>
+<script src="chieri-live.js?v=6" defer></script>
 <script type="module">
 {
 // ==== 登場人物 ====
@@ -943,35 +943,38 @@ function setCast(keys){
     const el=$('who'+sl);delete el.dataset.set;delete el.dataset.face;clearTimeout(talkTimers[k]);
   });
 }
-// ちえりは Live2D 風（chieri-live.js：部品をメッシュで動かす canvas）。読み込めたら、ちえりのいる枠の img を canvas に入れ替える。
+// ちえり・イオリは Live2D 風（chieri-live.js：部品をメッシュで動かす canvas）。読み込めたら、そのキャラのいる枠の img を canvas に入れ替える。
 // ほかの人がその枠に入る時は img に戻す。$('who'+枠) はどちらか今入っている方を返す
-const LIVE={cv:null,api:null,img:{}},LIVE_VIEW=[-88,0,1200,800];
-function liveSwap(sl,on){
-  const el=$('who'+sl),cv=LIVE.cv;if(!el||!cv)return el;
-  if(on&&el!==cv){
-    if(cv.isConnected)liveSwap(cv.id.slice(3),false);
-    LIVE.img[sl]=el;cv.className=el.className.replace(/\banim\b/,'');Object.assign(cv.dataset,el.dataset);
-    el.replaceWith(cv);cv.id='who'+sl;el.id='';LIVE.api.start();return cv;
-  }
-  if(!on&&el===cv){
-    const im=LIVE.img[sl];im.className=cv.className;for(const d of ['face','set'])if(cv.dataset[d]!=null)im.dataset[d]=cv.dataset[d];else delete im.dataset[d];
-    cv.replaceWith(im);im.id='who'+sl;cv.id='';for(const d of ['face','set'])delete cv.dataset[d];LIVE.api.stop();return im;
-  }
-  return el;
+const LIVE={C:{dir:'chieri'},I:{dir:'iori'}},LIVE_IMG={};
+function liveOff(sl){   // 枠に canvas が入っていたら img に戻す
+  const cv=$('who'+sl),L=cv&&Object.values(LIVE).find(L=>L.cv===cv);if(!L)return cv;
+  const im=LIVE_IMG[sl];im.className=cv.className;for(const d of ['face','set'])if(cv.dataset[d]!=null)im.dataset[d]=cv.dataset[d];else delete im.dataset[d];
+  cv.replaceWith(im);im.id='who'+sl;cv.id='';for(const d of ['face','set'])delete cv.dataset[d];L.api.stop();return im;
+}
+function liveSwap(sl,k){   // 枠 sl を k の canvas にする（k が Live2D 風でなければ img に戻す）
+  const L=LIVE[k],el=$('who'+sl);if(!el)return el;
+  if(!L?.api)return liveOff(sl);
+  if(el===L.cv)return el;
+  const im=liveOff(sl);if(L.cv.isConnected)liveOff(L.cv.id.slice(3));
+  LIVE_IMG[sl]=im;L.cv.className=im.className.replace(/\banim\b/,'');Object.assign(L.cv.dataset,im.dataset);
+  im.replaceWith(L.cv);L.cv.id='who'+sl;im.id='';L.api.start();return L.cv;
 }
 const liveReady=Promise.resolve().then(async()=>{
   if(!window.ChieriLive)return;
-  const cv=document.createElement('canvas');cv.setAttribute('aria-hidden','true');const V=LIVE_VIEW;cv.style.aspectRatio=V[2]+'/'+V[3];
-  // canvas は腕を伸ばした手まで入る広さ。そのぶん外へずらし、立ち位置は前の画像（幅 744）と同じにする
-  new ResizeObserver(()=>cv.style.setProperty('--lm',-(cv.clientHeight*(V[2]/2-372)/V[3])+'px')).observe(cv);
-  LIVE.api=(await ChieriLive.create(cv,'img/chieri-rig/',{view:LIVE_VIEW})).stop();LIVE.cv=cv;
-  const sl=slotOf.C,el=sl&&$('who'+sl);if(el?.dataset.face)setFace('C',el.dataset.face,false);   // 読み込み中に出ていたら差し替える
-}).catch(e=>console.warn('chieri-live',e));
+  await Promise.all(Object.entries(LIVE).map(async([k,L])=>{
+    const cv=document.createElement('canvas');cv.setAttribute('aria-hidden','true');
+    const api=(await ChieriLive.create(cv,`img/${L.dir}-rig/`)).stop(),V=api.view;cv.style.aspectRatio=V[2]+'/'+V[3];
+    // canvas は描く範囲の広さ（ちえりは腕を伸ばした手まで入る）。前の画像より広いぶん外へずらし、立ち位置は前の画像と同じにする
+    new ResizeObserver(()=>cv.style.setProperty('--lm',-(cv.clientHeight*(V[2]-api.imgW)/2/V[3])+'px')).observe(cv);
+    L.api=api;L.cv=cv;
+    const sl=slotOf[k],el=sl&&$('who'+sl);if(el?.dataset.face)setFace(k,el.dataset.face,false);   // 読み込み中に出ていたら差し替える
+  }).map(p=>p.catch(e=>console.warn('chieri-live',e))));
+});
 function setFace(k,face,talking){
   const c=CH[k];clearTimeout(talkTimers[k]);
-  const el=liveSwap(slotOf[k],k==='C'&&!!LIVE.api);if(!el)return;
+  const el=liveSwap(slotOf[k],k);if(!el)return;
   el.dataset.face=face;
-  if(el===LIVE.cv){LIVE.api.set({file:face,talking:!!talking});return}
+  if(el===LIVE[k]?.cv){LIVE[k].api.set({file:face,talking:!!talking});return}
   el.classList.toggle('anim',!!c.talk);
   const src=`img/${c.dir}/${face}${c.talk&&talking?'_talk':''}.webp`;
   if(el.getAttribute('src')!==src)el.src=src;
@@ -989,7 +992,7 @@ function talkFor(k,text){
 }
 function preloadTalk(lines){
   const seen=new Set();
-  for(const l of lines){const c=CH[l.who];if(c?.talk&&l.face&&!seen.has(l.face)){seen.add(l.face);const i=new Image();i.src=`img/${c.dir}/${l.face}_talk.webp`}}
+  for(const l of lines){const c=CH[l.who];if(c?.talk&&!LIVE[l.who]?.api&&l.face&&!seen.has(l.face)){seen.add(l.face);const i=new Image();i.src=`img/${c.dir}/${l.face}_talk.webp`}}
 }
 function cast(speaker,face){
   for(const k of castKeys){
