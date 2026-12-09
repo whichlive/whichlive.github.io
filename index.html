@@ -28,7 +28,7 @@ h1{font:700 clamp(26px,4vw,36px)/1.05 "Zen Old Mincho",serif;margin:0;text-wrap:
 .pic{container-type:inline-size;position:relative;aspect-ratio:16/9;overflow:hidden}
 .pic > svg{position:absolute;inset:0;width:100%;height:100%}
 .who{position:absolute;bottom:0;height:66%;width:auto;pointer-events:none;filter:drop-shadow(0 6px 14px #0009);transition:filter .25s,transform .25s}
-.who.L{left:0}.who.R{right:0}
+.who.L{left:0;margin-left:var(--lm,0)}.who.R{right:0;margin-right:var(--lm,0)}
 .who.off{filter:brightness(.5) drop-shadow(0 6px 14px #0009);transform:translateY(3%)}
 .tbox{position:relative;margin:14px 12px 12px;padding:24px 24px 22px;border:3px solid #e9e8ef;border-radius:8px;min-height:120px;background:#fff;color:#302b45;cursor:default;box-shadow:0 3px 0 #0002}
 .tbox.talk{cursor:pointer}
@@ -457,7 +457,7 @@ setTimeout(function(){var b=document.getElementById('boot');if(b&&!b.dataset.ok)
   <form method="dialog"><button class="btn ghost">とばす</button></form>
 </dialog>
 <script src="pop-motion.js?v=3" defer></script>
-<script src="chieri-live.js?v=3" defer></script>
+<script src="chieri-live.js?v=5" defer></script>
 <script type="module">
 {
 // ==== 登場人物 ====
@@ -945,7 +945,7 @@ function setCast(keys){
 }
 // ちえりは Live2D 風（chieri-live.js：部品をメッシュで動かす canvas）。読み込めたら、ちえりのいる枠の img を canvas に入れ替える。
 // ほかの人がその枠に入る時は img に戻す。$('who'+枠) はどちらか今入っている方を返す
-const LIVE={cv:null,api:null,img:{}};
+const LIVE={cv:null,api:null,img:{}},LIVE_VIEW=[-88,0,1200,800];
 function liveSwap(sl,on){
   const el=$('who'+sl),cv=LIVE.cv;if(!el||!cv)return el;
   if(on&&el!==cv){
@@ -961,8 +961,10 @@ function liveSwap(sl,on){
 }
 const liveReady=Promise.resolve().then(async()=>{
   if(!window.ChieriLive)return;
-  const cv=document.createElement('canvas');cv.setAttribute('aria-hidden','true');cv.style.aspectRatio='880/800';
-  LIVE.api=(await ChieriLive.create(cv,'img/chieri-rig/')).stop();LIVE.cv=cv;
+  const cv=document.createElement('canvas');cv.setAttribute('aria-hidden','true');const V=LIVE_VIEW;cv.style.aspectRatio=V[2]+'/'+V[3];
+  // canvas は腕を伸ばした手まで入る広さ。そのぶん外へずらし、立ち位置は前の画像（幅 744）と同じにする
+  new ResizeObserver(()=>cv.style.setProperty('--lm',-(cv.clientHeight*(V[2]/2-372)/V[3])+'px')).observe(cv);
+  LIVE.api=(await ChieriLive.create(cv,'img/chieri-rig/',{view:LIVE_VIEW})).stop();LIVE.cv=cv;
   const sl=slotOf.C,el=sl&&$('who'+sl);if(el?.dataset.face)setFace('C',el.dataset.face,false);   // 読み込み中に出ていたら差し替える
 }).catch(e=>console.warn('chieri-live',e));
 function setFace(k,face,talking){

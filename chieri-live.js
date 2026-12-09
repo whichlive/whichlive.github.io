@@ -17,19 +17,24 @@
   const idleArm = (t, R, k = 0) => ({ u: R.u - 6 + 1.5 * Math.sin(t * 2 + k), f: R.f - 8 + 3 * Math.sin(t * 2 - 0.6 + k), h: 0 });
   const MOTIONS = {
     idle: { L: (t, R) => idleArm(t, R), R: (t, R) => idleArm(t, R, 1.3) },
-    wave: { L: (t, R) => idleArm(t, R), R: t => ({ u: 50, f: 150 + 16 * Math.sin(t * 8), h: 8 * Math.sin(t * 8 - 0.8), hand: 'open' }) },
-    point: { L: (t, R) => idleArm(t, R), R: t => ({ u: 72 + 2 * Math.sin(t * 2), f: 84 + 2 * Math.sin(t * 2), h: -6, hand: 'point' }) },
-    explain: { L: (t, R) => idleArm(t, R), R: t => ({ u: 34 + 4 * Math.sin(t * 3), f: 105 + 12 * Math.sin(t * 3 - 0.7), h: 10 * Math.sin(t * 3 - 1.2), hand: 'open' }) },
-    think: { L: () => ({ u: 14, f: -70, h: 0 }), R: t => ({ u: 12, f: -150 + 3 * Math.sin(t * 1.5), h: -10, hand: 'fist' }) },
-    hands: { L: t => ({ u: 16 + 2 * Math.sin(t * 3), f: -70, h: 0 }), R: t => ({ u: 16 + 2 * Math.sin(t * 3), f: -70, h: 0 }) },
-    cheer: { L: t => ({ u: 118 + 5 * Math.sin(t * 6), f: 160 + 8 * Math.sin(t * 6 - 0.6), h: 0, hand: 'open' }),
-      R: t => ({ u: 118 + 5 * Math.sin(t * 6 + 0.4), f: 160 + 8 * Math.sin(t * 6 - 0.2), h: 0, hand: 'open' }) },
+    wave: { L: (t, R) => idleArm(t, R), R: t => ({ u: 50, f: 150 + 16 * Math.sin(t * 8), h: 8 * Math.sin(t * 8 - 0.8), hand: 'open', over: 1 }) },
+    // 指さし：元の絵と同じく、腕を斜め上へ伸ばして指さす。ドヤっぽく指先を小さく弾ませる
+    point: { L: (t, R) => idleArm(t, R), R: t => ({ u: 100 + 2.5 * Math.sin(t * 3.2), f: 108 + 2 * Math.sin(t * 3.2 - 0.5), h: 10, hand: 'point', over: 1 }) },
+    explain: { L: (t, R) => idleArm(t, R), R: t => ({ u: 34 + 4 * Math.sin(t * 3), f: 105 + 12 * Math.sin(t * 3 - 0.7), h: 10 * Math.sin(t * 3 - 1.2), hand: 'open', over: 1 }) },
+    // 考える：ひじを横に張り、人さし指を立てて頬に当てる。左手はお腹の前（over：髪の前に描く、handTop：手を袖口の上に描く）
+    think: { L: () => ({ u: 14, f: -70, h: 0, over: 1 }), R: t => ({ u: 48 + Math.sin(t * 1.3), f: -140 + 1.5 * Math.sin(t * 1.5), h: 338, hand: 'point', over: 1, handTop: 1 }) },
+    // 両手でびっくり：元の絵と同じく、両手をにぎってあごの下に寄せる
+    hands: { L: t => ({ u: 12 + 1.5 * Math.sin(t * 3), f: -150, h: -10, hand: 'fist', over: 1, handTop: 1 }), R: t => ({ u: 12 + 1.5 * Math.sin(t * 3 + 0.5), f: -150, h: -10, hand: 'fist', over: 1, handTop: 1 }) },
+    cheer: { L: t => ({ u: 118 + 5 * Math.sin(t * 6), f: 160 + 8 * Math.sin(t * 6 - 0.6), h: 0, hand: 'open', over: 1 }),
+      R: t => ({ u: 118 + 5 * Math.sin(t * 6 + 0.4), f: 160 + 8 * Math.sin(t * 6 - 0.2), h: 0, hand: 'open', over: 1 }) },
   };
   // 表情：目・閉じた口・眉
   const EXPRS = {
     niko: { eye: 'eye_open', mouth: 'mouth_n', brow: 'base', blink: true },
     smile: { eye: 'eye_smile', mouth: 'mouth_n', brow: 'base' },
     laugh: { eye: 'eye_smile', mouth: 'mouth_smile', brow: 'base' },
+    talk: { eye: 'eye_open', mouth: 'mouth_smile', brow: 'base', blink: true },   // 話す：口を開けた笑顔（元の絵と同じ）
+    wink: { eye: 'eye_wink', mouth: 'mouth_n', brow: 'base' },
     neutral: { eye: 'eye_open', mouth: 'mouth_u', brow: 'base', blink: true },
     surprise: { eye: 'eye_surprise', mouth: 'mouth_surprise', brow: 'expr_surprise', blink: true },
     trouble: { eye: 'eye_trouble', mouth: 'mouth_trouble', brow: 'expr_trouble', blink: true },
@@ -38,12 +43,12 @@
   const FACES = {
     '手をふる': { motion: 'wave', expr: 'niko', tilt: -3 },
     '考える': { motion: 'think', expr: 'neutral', tilt: 5 },
-    '指さしドヤ': { motion: 'point', expr: 'smile', tilt: -4 },
+    '指さしドヤ': { motion: 'point', expr: 'smile', tilt: -7, chin: -5 },   // chin：あごを上げる（ドヤ）
     '両手でびっくり': { motion: 'hands', expr: 'surprise', tilt: 0 },
-    '考えてウインク': { motion: 'think', expr: 'smile', tilt: 6 },
+    '考えてウインク': { motion: 'think', expr: 'wink', tilt: 6 },
     '手をふって大笑い': { motion: 'wave', expr: 'laugh', tilt: -5 },
     '笑顔': { motion: 'idle', expr: 'niko', tilt: -2 },
-    '話す': { motion: 'explain', expr: 'niko', tilt: -1 },
+    '話す': { motion: 'explain', expr: 'talk', tilt: -1 },
     '困る': { motion: 'idle', expr: 'trouble', tilt: 4 },
     '驚く': { motion: 'idle', expr: 'surprise', tilt: 0 },
   };
@@ -54,8 +59,8 @@
 
   async function create(canvas, base = 'img/chieri-rig/', opt = {}) {
     const R = await (await fetch(base + 'rig.json')).json();
-    const view = opt.view || [72, 0, 880, 800];
-    const gl = canvas.getContext('webgl', { premultipliedAlpha: true, antialias: true, alpha: true });
+    const view = opt.view || [-88, 0, 1200, 800];   // 腕を横に伸ばした手まで入る幅（中心 512）
+    const gl = canvas.getContext('webgl', { premultipliedAlpha: true, antialias: true, alpha: true, preserveDrawingBuffer: !!opt.keep });
     if (!gl) throw new Error('WebGL が使えません');
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
     const prog = gl.createProgram();
@@ -109,7 +114,7 @@
     }
 
     // ─ 状態 ─
-    const st = { motion: 'idle', expr: 'niko', tilt: -2, talking: false, wind: 1 };
+    const st = { motion: 'idle', expr: 'niko', tilt: -2, chin: 0, talking: false, wind: 1 };
     const sp = { tilt: { x: st.tilt, v: 0 }, yaw: { x: 0, v: 0 }, nod: { x: 0, v: 0 }, hairL: { x: 0, v: 0 }, hairR: { x: 0, v: 0 }, front: { x: 0, v: 0 } };
     let blinkAt = 1.5, blinkT = -1, mouthT = 0, mouthI = 0, yawGoal = 0, yawAt = 2, nodKick = 0;
     const [NX, NY] = R.neck, [F0, F1] = R.fade;
@@ -164,7 +169,7 @@
       if (st.talking && Math.random() < dt * 0.8) nodKick = 1;
       spring(sp.tilt, st.tilt + 1.6 * Math.sin(t * 0.8) + 0.6 * Math.sin(t * 1.9), dt, 30, 7);
       spring(sp.yaw, yawGoal, dt, 18, 6);
-      spring(sp.nod, nodKick * 6, dt, 60, 9); nodKick = Math.max(0, nodKick - dt * 8);
+      spring(sp.nod, nodKick * 6 + st.chin, dt, 60, 9); nodKick = Math.max(0, nodKick - dt * 8);
       // 髪：頭の傾きの速さで反対へ振れ、ばねで戻る（遅れてついてくる）
       const push = -sp.tilt.v * 0.06 - sp.yaw.v * 0.25;
       spring(sp.hairL, 0, dt, 9, 2.2); sp.hairL.v += push * 1.0;
@@ -175,7 +180,7 @@
       const yw = sp.yaw.x;                                                  // -1〜1：顔の部品ほど大きくずらす
       // 腕
       const mo = MOTIONS[st.motion] || MOTIONS.idle;
-      for (const s of ['L', 'R']) { const tg = mo[s](t, REST[s]), a = arm[s]; a.hand = tg.hand || 'base';
+      for (const s of ['L', 'R']) { const tg = mo[s](t, REST[s]), a = arm[s]; a.hand = tg.hand || 'base'; a.over = !!tg.over; a.handTop = !!tg.handTop;
         spring(a.u, tg.u, dt, 90, 13); spring(a.f, tg.f, dt, 70, 10); spring(a.h, tg.h, dt, 120, 14); }
       // まばたき・口
       const ex = EXPRS[st.expr] || EXPRS.niko;
@@ -204,15 +209,19 @@
       if (canvas.width !== W || canvas.height !== Hh) { canvas.width = W; canvas.height = Hh; }
       gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.useProgram(prog); gl.uniform4f(UV, ...view);
-      draw(L.hair_back); draw(L.body);
-      for (const s of ['L', 'R']) draw(arm[s].P, 0, arm[s].front);
-      for (const [s, hd] of [['L', hL], ['R', hR]]) { if (hd) draw(hd); draw(arm[s].P, arm[s].front, arm[s].P.count); }
-      draw(L.head); draw(Fe); draw(Fm); draw(L.hair_side); draw(L.hair_front); draw(Bw);
+      // 腕：下ろしている腕は髪の後ろ、体の前へ出した腕（over）は髪の前に描く
+      const hands = { L: hL, R: hR };
+      const arms = sides => { for (const s of sides) draw(arm[s].P, 0, arm[s].front);
+        for (const s of sides) { const h = hands[s], top = arm[s].handTop;   // handTop：手を袖口の上に描く（手の絵にも袖口がある）
+          if (h && !top) draw(h); draw(arm[s].P, arm[s].front, arm[s].P.count); if (h && top) draw(h); } };
+      const under = ['L', 'R'].filter(s => !arm[s].over), over = ['L', 'R'].filter(s => arm[s].over);
+      draw(L.hair_back); draw(L.body); arms(under);
+      draw(L.head); draw(Fe); draw(Fm); draw(L.hair_side); draw(L.hair_front); draw(Bw); arms(over);
       raf = requestAnimationFrame(frame);
     }
     const api = {
-      FACES, BY_FILE, MOTIONS: Object.keys(MOTIONS), EXPRS: Object.keys(EXPRS), state: st,
-      set(o) { if (o.file && BY_FILE[o.file]) o = { ...o, face: BY_FILE[o.file] }; delete o.file; if (o.face && FACES[o.face]) Object.assign(st, FACES[o.face]); const { face, ...rest } = o; Object.assign(st, rest); if (o.talking) nodKick = 1; return api; },
+      FACES, BY_FILE, view, MOTION_DEFS: MOTIONS, MOTIONS: Object.keys(MOTIONS), EXPRS: Object.keys(EXPRS), state: st,
+      set(o) { if (o.file && BY_FILE[o.file]) o = { ...o, face: BY_FILE[o.file] }; delete o.file; if (o.face && FACES[o.face]) Object.assign(st, { chin: 0 }, FACES[o.face]); const { face, ...rest } = o; Object.assign(st, rest); if (o.talking) nodKick = 1; return api; },
       start() { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } return api; },
       stop() { cancelAnimationFrame(raf); raf = 0; return api; },
     };
