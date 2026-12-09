@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>イオリの立ち絵（確認用）｜どっちライブ！</title>
+<link rel="icon" href="../img/icon-48.png" type="image/png">
+<style>
+  /* 確認用：イオリの動く立ち絵（まばたき・口パク）を表情ごとに並べる。ゲームには関係しない */
+  :root{color-scheme:dark}
+  body{margin:0;padding:16px;background:#17132c;color:#f3ecdf;font:15px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif}
+  h1{margin:0 0 4px;font-size:20px}
+  p.note{margin:0 0 14px;color:#b9b2d6;font-size:13px}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .bar button{padding:8px 16px;border:2px solid #4fb6ec;border-radius:4px;background:#211b41;color:#fff;font:inherit;cursor:pointer}
+  .bar button[aria-pressed=true]{background:#4fb6ec;color:#17132c;font-weight:700}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+  figure{margin:0;padding:8px;border:2px solid #ffffff33;border-radius:4px 14px 4px 4px;background:#241d48;cursor:pointer}
+  figure img{display:block;width:100%;height:auto;background:#2d2163}
+  figcaption{display:flex;justify-content:space-between;margin-top:4px;font-weight:700}
+  figcaption small{color:#b9b2d6;font-weight:400}
+  figure.talking{border-color:#4fb6ec}
+</style>
+</head>
+<body>
+<h1>イオリの立ち絵（確認用）</h1>
+<p class="note">ふだんはまばたき、「話す」にすると口パクになります。絵を押すと、その1枚だけ切り替わります。台本の「表情」の列には、下の名前を書きます。</p>
+<div class="bar"><button id="all-idle" aria-pressed="true">ぜんぶ ふだん</button><button id="all-talk" aria-pressed="false">ぜんぶ 話す</button></div>
+<div class="grid" id="grid"></div>
+<script>
+  const FACES=[['ふつう','base'],['笑顔','niko'],['驚く','surprise'],['困る','trouble'],['ドヤ','doya'],['いたずら','itazura'],['いたずら口閉じ','itazura_close'],['にやり','niyari'],['てへぺろ','tehepero']];
+  const grid=document.getElementById('grid');
+  const src=(f,t)=>`../img/iori/${f}${t?'_talk':''}.webp`;
+  for(const [name,f] of FACES){
+    const fig=document.createElement('figure');fig.dataset.f=f;
+    fig.innerHTML=`<img src="${src(f,false)}" alt="イオリ ${name}" width="684" height="560"><figcaption>${name}<small>ふだん</small></figcaption>`;
+    fig.addEventListener('click',()=>set(fig,!fig.classList.contains('talking')));
+    grid.append(fig);
+  }
+  function set(fig,talk){fig.classList.toggle('talking',talk);fig.querySelector('img').src=src(fig.dataset.f,talk);fig.querySelector('small').textContent=talk?'話す':'ふだん'}
+  const allBtn=(talk)=>{for(const fig of grid.children)set(fig,talk);document.getElementById('all-idle').setAttribute('aria-pressed',String(!talk));document.getElementById('all-talk').setAttribute('aria-pressed',String(talk))};
+  document.getElementById('all-idle').onclick=()=>allBtn(false);
+  document.getElementById('all-talk').onclick=()=>allBtn(true);
+</script>
+</body>
+</html>
