@@ -97,8 +97,11 @@
     const LP = gl.getAttribLocation(prog, 'p'), LU = gl.getAttribLocation(prog, 'uv'), UV = gl.getUniformLocation(prog, 'vw'), UA = gl.getUniformLocation(prog, 'a');
 
     // 部品＝テクスチャ＋メッシュ（rest：元の位置、out：毎フレーム動かした位置）
+    // 画像は全部まとめて読み始める（1枚ずつ待つと、本番では表示までに 10 秒ほどかかった）
+    const IM = {}, files = [R.layers, R.face, R.brows, ...['L', 'R'].flatMap(k => [{ a: R.arms[k] }, R.hands[k]])].flatMap(o => Object.values(o).map(e => e.file));
+    for (const f of files) { IM[f] = img(base + f); IM[f].catch(() => {}); }
     async function part(e, verts, tris) {
-      const im = await img(base + e.file);
+      const im = await (IM[e.file] || img(base + e.file));
       const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
