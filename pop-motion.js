@@ -26,8 +26,8 @@
     });
   }
   document.addEventListener('whichlive:speech',e=>{
-    const who=e.detail?.who;
-    if(who==='C'||who==='S')cue(document.getElementById('message-'+who),'pop-speech-enter',420);
+    const slot=e.detail?.slot;  // 話している人の枠（L・R）
+    if(slot==='L'||slot==='R')cue(document.getElementById('message-'+slot),'pop-speech-enter',420);
   });
   document.addEventListener('whichlive:screen',e=>screenCue(e.detail?.name,e.detail?.force));
   document.addEventListener('click',e=>{

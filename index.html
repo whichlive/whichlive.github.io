@@ -370,8 +370,8 @@ setTimeout(function(){var b=document.getElementById('boot');if(b&&!b.dataset.ok)
   <div class="stage" id="stage">
     <div class="pic"><div class="game-toolbar"><div class="brand-lockup"><span class="logo-wrap"><img draggable="false" class="brand-logo" src="img/title/logo-n1-inline.webp" alt="どっちライブ！"></span><img class="logo-emblem" src="img/title/chat-spark.svg" alt="" aria-hidden="true" draggable="false"></div><div class="header-actions"><button class="gear" id="game-menu-open" aria-label="ゲームメニュー" aria-haspopup="dialog" aria-controls="game-menu"><svg viewBox="1 0 24 24" aria-hidden="true"><path d="m19.4 13 .1-1-.1-1 2-1.5-2-3.5-2.3.9a8 8 0 0 0-1.7-1L15 3h-4l-.4 2.9a8 8 0 0 0-1.7 1L6.6 6l-2 3.5L6.6 11l-.1 1 .1 1-2 1.5 2 3.5 2.3-.9a8 8 0 0 0 1.7 1L11 21h4l.4-2.9a8 8 0 0 0 1.7-1l2.3.9 2-3.5ZM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></svg></button></div></div><svg id="art" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><img draggable="false" class="who L" id="whoL" alt=""><img draggable="false" class="who R" id="whoR" alt=""><nav class="tmenu" aria-label="タイトルメニュー"><button class="tag" id="t-new" style="--c:var(--chieri)">どんなゲーム？</button><button class="tag" id="t-cont" style="--c:var(--suzu)">いくぜ いくぜ いくぜ！</button><button class="tag" id="t-options" style="--c:var(--pino)" aria-haspopup="dialog" aria-controls="options">オプション</button></nav><div class="fx" id="fx" aria-hidden="true"></div><div class="board" id="board"></div></div>
     <div class="dialogue-stack" id="tbox">
-      <section class="tbox speaker-card" id="message-C" style="--nc:var(--chieri)" aria-label="ちえりのセリフ"><span class="name">ちえり</span><p id="text-C"></p></section>
-      <section class="tbox speaker-card" id="message-S" style="--nc:var(--suzu)" aria-label="すずのセリフ"><span class="name">すず</span><p id="text-S"></p></section>
+      <section class="tbox speaker-card" id="message-L" style="--nc:var(--chieri)" aria-label="ちえりのセリフ"><span class="name" id="name-L">ちえり</span><p id="text-L"></p></section>
+      <section class="tbox speaker-card" id="message-R" style="--nc:var(--suzu)" aria-label="すずのセリフ"><span class="name" id="name-R">すず</span><p id="text-R"></p></section>
     </div>
   </div>
   <div class="panel" id="panel"></div>
@@ -456,15 +456,16 @@ setTimeout(function(){var b=document.getElementById('boot');if(b&&!b.dataset.ok)
   <div class="op-frame" id="op-frame"></div>
   <form method="dialog"><button class="btn ghost">とばす</button></form>
 </dialog>
-<script src="pop-motion.js?v=2" defer></script>
+<script src="pop-motion.js?v=3" defer></script>
 <script type="module">
 {
 // ==== 登場人物 ====
 // faces：CSV の「表情」に書く名前 → 画像 img/<dir>/<ファイル名>.webp（tools/make_bust.py で書き出し）
 // 表情を増やすときは、画像を置いてここに1つ足す。CSV にはファイル名（niko など）を書いてもよい
 const CH={
-  C:{name:'ちえり',dir:'chieri',side:'L',color:'#f25c8a',faces:{'手をふる':'wave_niko','考える':'think','指さしドヤ':'point_doya','両手でびっくり':'hands_surprise','考えてウインク':'think_wink','手をふって大笑い':'wave_oowarai','笑顔':'niko','話す':'talk','困る':'trouble','驚く':'surprise'},talk:true},
-  S:{name:'すず',dir:'suzu',side:'R',color:'#1fc08e',faces:{'ふつう':'base','笑顔':'niko','話す':'talk','驚く':'surprise','ドヤ':'doya','困る':'trouble','大笑い':'oowarai'}}
+  C:{name:'ちえり',dir:'chieri',color:'#f25c8a',faces:{'手をふる':'wave_niko','考える':'think','指さしドヤ':'point_doya','両手でびっくり':'hands_surprise','考えてウインク':'think_wink','手をふって大笑い':'wave_oowarai','笑顔':'niko','話す':'talk','困る':'trouble','驚く':'surprise'},talk:true},
+  S:{name:'すず',dir:'suzu',color:'#1fc08e',faces:{'ふつう':'base','笑顔':'niko','話す':'talk','驚く':'surprise','ドヤ':'doya','困る':'trouble','大笑い':'oowarai'}},
+  I:{name:'イオリ',dir:'iori',color:'#4fb6ec',faces:{'ふつう':'base','話す':'base','笑顔':'niko','驚く':'surprise','困る':'trouble','ドヤ':'doya','いたずら':'itazura','いたずら口閉じ':'itazura_close','にやり':'niyari','てへぺろ':'tehepero'},talk:true}
 };
 // CSV の「動き」→ CSS の .mv-◯◯（話している人の立ち絵が1回動く）
 const MOTIONS={'なし':'','ジャンプ':'jump','ゆれる':'shake','うなずく':'nod','びっくり':'pop'};
@@ -517,7 +518,7 @@ async function loadScenario(){
     try{return (await get(f)).map(r=>({...r,__scene:scene,__file:f}))}
     catch(e){warn(f,'-',`ファイルを読み込めませんでした（${e.message}）`);return []}
   }))).flat();
-  const whoOf={};for(const k in CH){whoOf[CH[k].name]=k;whoOf[k]=k}
+  const whoOf={'イオリン':'I'};for(const k in CH){whoOf[CH[k].name]=k;whoOf[k]=k}
   const lines={},boardNow={};
   for(const r of sc){
     const W=m=>warn(r.__file,r.__row,m);
@@ -787,7 +788,7 @@ function TITLE(){
   return `<image href="img/title/bg.webp" width="800" height="450" preserveAspectRatio="xMidYMid slice"/>
    <rect width="800" height="450" fill="#1b1640" opacity=".12"/>
    ${LOGO_DECO()}
-   ${B('iori/niko',598,212,253)}${B('suzu/niko',522,214,169)}
+   ${B('iori/niko',598,212,259)}${B('suzu/niko',522,214,169)}
    ${B('pino/niko',415,206,170)}${B('chieri/wave_niko',268,228,208)}
    ${LOGO(176,120,312)}`;
 }
@@ -918,7 +919,7 @@ function effect(list){
 }
 // 立ち絵を1回動かす（CSV の「動き」）
 function move(who,motion){
-  const el=$('who'+CH[who].side);el.classList.remove('mv-jump','mv-shake','mv-nod','mv-pop');
+  const el=$('who'+slotOf[who]);if(!el)return;el.classList.remove('mv-jump','mv-shake','mv-nod','mv-pop');
   if(!motion||settings.reduceMotion)return;void el.offsetWidth;el.classList.add('mv-'+motion);
   // 動き終わったら外す（付けたままだと、ちえりの揺れが止まったままになる）
   el.addEventListener('animationend',()=>el.classList.remove('mv-'+motion),{once:true});
@@ -929,15 +930,27 @@ function boardMode(on,kind){const st=$('stage');st.classList.toggle('tp',on);st.
 // 動く立ち絵（talk:true のキャラ）：<face>.webp＝待機（まばたき）、<face>_talk.webp＝口パク。
 // セリフの文字を出している間（文字数に合わせた時間、1〜5秒）だけ口パクにし、そのあと待機に戻す
 const talkTimers={};
+let slotOf={C:'L',S:'R'},castKeys=['C','S'];
+function setCast(keys){
+  keys=[...new Set(keys)].filter(k=>CH[k]).slice(0,2);
+  for(const k of ['C','S','I'])if(keys.length<2&&!keys.includes(k))keys.push(k);
+  if(keys.join()===castKeys.join())return;
+  castKeys=keys;slotOf={};
+  keys.forEach((k,i)=>{
+    const sl=i?'R':'L',c=CH[k],m=$('message-'+sl);slotOf[k]=sl;
+    $('name-'+sl).textContent=c.name;m.style.setProperty('--nc',c.color);m.setAttribute('aria-label',c.name+'のセリフ');
+    const el=$('who'+sl);delete el.dataset.set;delete el.dataset.face;clearTimeout(talkTimers[k]);
+  });
+}
 function setFace(k,face,talking){
-  const c=CH[k],el=$('who'+c.side);clearTimeout(talkTimers[k]);
+  const c=CH[k],el=$('who'+slotOf[k]);clearTimeout(talkTimers[k]);if(!el)return;
   el.dataset.face=face;el.classList.toggle('anim',!!c.talk);
   const src=`img/${c.dir}/${face}${c.talk&&talking?'_talk':''}.webp`;
   if(el.getAttribute('src')!==src)el.src=src;
 }
 function talkFor(k,text){
   const c=CH[k];if(!c?.talk)return;
-  const el=$('who'+c.side),face=el.dataset.face;if(!face)return;
+  const el=$('who'+slotOf[k]),face=el?.dataset.face;if(!face)return;
   setFace(k,face,true);
   // セリフのたびに1回跳ねる（動きを減らす設定では跳ねない）
   // CSV の「動き」（.mv-◯◯）が付いているセリフでは跳ねない（二重に跳ねるため）
@@ -951,19 +964,19 @@ function preloadTalk(lines){
   for(const l of lines){const c=CH[l.who];if(c?.talk&&l.face&&!seen.has(l.face)){seen.add(l.face);const i=new Image();i.src=`img/${c.dir}/${l.face}_talk.webp`}}
 }
 function cast(speaker,face){
-  for(const k in CH){
-    const c=CH[k],el=$('who'+c.side);
+  for(const k of castKeys){
+    const c=CH[k],el=$('who'+slotOf[k]);
     if(k===speaker&&face){setFace(k,face,false);el.dataset.set=1}
     else if(!el.dataset.set){const fs=Object.values(c.faces);setFace(k,fs.includes('niko')?'niko':fs[0],false);el.dataset.set=1}
     else if(k!==speaker&&el.dataset.face)setFace(k,el.dataset.face,false);
     el.classList.toggle('off',!!speaker&&k!==speaker);
-    $('message-'+k).classList.toggle('is-speaking',k===speaker);
-    $('message-'+k).classList.toggle('is-muted',!!speaker&&k!==speaker);
+    $('message-'+slotOf[k]).classList.toggle('is-speaking',k===speaker);
+    $('message-'+slotOf[k]).classList.toggle('is-muted',!!speaker&&k!==speaker);
   }
 }
-function resetDialogue(){for(const k in CH){const p=$('text-'+k);p.textContent='';p.className='';p.style.color=''}effect([])}
+function resetDialogue(){for(const sl of ['L','R']){const p=$('text-'+sl);p.textContent='';p.className='';p.style.color=''}effect([])}
 function say(who,text){
-  if(CH[who]){$('text-'+who).textContent=text;talkFor(who,text);document.dispatchEvent(new CustomEvent('whichlive:speech',{detail:{who}}))}
+  if(CH[who]&&slotOf[who]){$('text-'+slotOf[who]).textContent=text;talkFor(who,text);document.dispatchEvent(new CustomEvent('whichlive:speech',{detail:{who,slot:slotOf[who]}}))}
   else resetDialogue();
 }
 
@@ -1059,7 +1072,7 @@ function showTopics(){
 }
 function talk(lines,done){
   document.dispatchEvent(new CustomEvent('whichlive:screen',{detail:{name:'talk'}}));
-  mode='talk';script=lines;li=0;after=done;resetDialogue();boardMode(false);preloadTalk(lines);
+  mode='talk';script=lines;li=0;after=done;setCast(lines.map(l=>l.who));resetDialogue();boardMode(false);preloadTalk(lines);
   $('tbox').classList.add('talk');panel('');nav('');setBgm(BGM_DEFAULT);
   line();
 }
@@ -1067,7 +1080,7 @@ function line(){
   const l=script[li];
   room(l.diagram,l.boardText);cast(l.who,l.face);move(l.who,l.motion);
   say(l.who,l.text);
-  const p=$('text-'+l.who);p.className=[l.size&&'fs-'+l.size,l.font&&'ff-'+l.font].filter(Boolean).join(' ');p.style.color=l.color||'';
+  const p=$('text-'+slotOf[l.who]);p.className=[l.size&&'fs-'+l.size,l.font&&'ff-'+l.font].filter(Boolean).join(' ');p.style.color=l.color||'';
   effect(l.effects);setBgm(l.music);playSe(l.sound);
   panel('');
 }
