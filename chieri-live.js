@@ -47,11 +47,14 @@
     '困る': { motion: 'idle', expr: 'trouble', tilt: 4 },
     '驚く': { motion: 'idle', expr: 'surprise', tilt: 0 },
   };
+  // 立ち絵の画像名（img/chieri/<名前>.webp）→ 表情名
+  const BY_FILE = { wave_niko: '手をふる', think: '考える', point_doya: '指さしドヤ', hands_surprise: '両手でびっくり', think_wink: '考えてウインク',
+    wave_oowarai: '手をふって大笑い', niko: '笑顔', talk: '話す', trouble: '困る', surprise: '驚く' };
   const TALK = ['mouth_a', 'mouth_i', 'mouth_u', 'mouth_e', 'mouth_o', 'mouth_a', 'mouth_n'];
 
   async function create(canvas, base = 'img/chieri-rig/', opt = {}) {
     const R = await (await fetch(base + 'rig.json')).json();
-    const view = opt.view || [140, 0, 744, 800];
+    const view = opt.view || [72, 0, 880, 800];
     const gl = canvas.getContext('webgl', { premultipliedAlpha: true, antialias: true, alpha: true });
     if (!gl) throw new Error('WebGL が使えません');
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
@@ -197,6 +200,7 @@
 
       // 描く
       const dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(canvas.clientWidth * dpr), Hh = Math.round(canvas.clientHeight * dpr);
+      if (!W || !Hh) { raf = requestAnimationFrame(frame); return; }
       if (canvas.width !== W || canvas.height !== Hh) { canvas.width = W; canvas.height = Hh; }
       gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.useProgram(prog); gl.uniform4f(UV, ...view);
@@ -207,8 +211,8 @@
       raf = requestAnimationFrame(frame);
     }
     const api = {
-      FACES, MOTIONS: Object.keys(MOTIONS), EXPRS: Object.keys(EXPRS), state: st,
-      set(o) { if (o.face && FACES[o.face]) Object.assign(st, FACES[o.face]); const { face, ...rest } = o; Object.assign(st, rest); if (o.talking) nodKick = 1; return api; },
+      FACES, BY_FILE, MOTIONS: Object.keys(MOTIONS), EXPRS: Object.keys(EXPRS), state: st,
+      set(o) { if (o.file && BY_FILE[o.file]) o = { ...o, face: BY_FILE[o.file] }; delete o.file; if (o.face && FACES[o.face]) Object.assign(st, FACES[o.face]); const { face, ...rest } = o; Object.assign(st, rest); if (o.talking) nodKick = 1; return api; },
       start() { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } return api; },
       stop() { cancelAnimationFrame(raf); raf = 0; return api; },
     };
