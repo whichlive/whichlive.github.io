@@ -459,7 +459,7 @@ setTimeout(function(){var b=document.getElementById('boot');if(b&&!b.dataset.ok)
   <form method="dialog"><button class="btn ghost">とばす</button></form>
 </dialog>
 <script src="pop-motion.js?v=3" defer></script>
-<script src="chieri-live.js?v=11" defer></script>
+<script src="chieri-live.js?v=12" defer></script>
 <script type="module">
 {
 // ==== 登場人物 ====
@@ -468,7 +468,9 @@ setTimeout(function(){var b=document.getElementById('boot');if(b&&!b.dataset.ok)
 const CH={
   C:{name:'ちえり',dir:'chieri',color:'#f25c8a',faces:{'手をふる':'wave_niko','考える':'think','指さしドヤ':'point_doya','両手でびっくり':'hands_surprise','考えてウインク':'think_wink','手をふって大笑い':'wave_oowarai','笑顔':'niko','話す':'talk','困る':'trouble','驚く':'surprise'},talk:true},
   S:{name:'すず',dir:'suzu',color:'#1fc08e',faces:{'ふつう':'base','笑顔':'niko','話す':'talk','驚く':'surprise','ドヤ':'doya','困る':'trouble','大笑い':'oowarai'}},
-  I:{name:'イオリ',dir:'iori',color:'#4fb6ec',faces:{'ふつう':'base','話す':'base','笑顔':'niko','驚く':'surprise','困る':'trouble','ドヤ':'doya','いたずら':'itazura','いたずら口閉じ':'itazura_close','にやり':'niyari','てへぺろ':'tehepero'},talk:true}
+  I:{name:'イオリ',dir:'iori',color:'#4fb6ec',faces:{'ふつう':'base','話す':'base','笑顔':'niko','驚く':'surprise','困る':'trouble','ドヤ':'doya','いたずら':'itazura','いたずら口閉じ':'itazura_close','にやり':'niyari','てへぺろ':'tehepero'},talk:true},
+  // ピノは Live2D 風（img/pino-rig/）だけで表情を出す。WebGL が使えない端末では、どの表情も笑顔の画像 1 枚（still）
+  P:{name:'ピノ',dir:'pino',color:'#c3a6f5',faces:{'ふつう':'base','笑顔':'niko','話す':'talk','驚く':'surprise','困る':'trouble','ドヤ':'doya','ジト目':'jito'},talk:true,still:'niko'}
 };
 // CSV の「動き」→ CSS の .mv-◯◯（話している人の立ち絵が1回動く）
 const MOTIONS={'なし':'','ジャンプ':'jump','ゆれる':'shake','うなずく':'nod','びっくり':'pop','全身':'full','バストアップ':'bust'};
@@ -583,7 +585,7 @@ scenarioReady.then(()=>{
       +(scenarioRequests.length?`<b>Claudeへの依頼（ゲームには出ません）</b><ul>${scenarioRequests.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'');
     document.querySelector('.wrap').prepend(box);
   }
-  for(const k in CH)for(const f of Object.values(CH[k].faces)){const i=new Image();i.src=`img/${CH[k].dir}/${f}.webp`}
+  for(const k in CH)for(const f of CH[k].still?[CH[k].still]:Object.values(CH[k].faces)){const i=new Image();i.src=`img/${CH[k].dir}/${f}.webp`}
 });
 const COL={a:'var(--a)',b:'var(--b)'};
 const $=s=>document.getElementById(s);
@@ -947,9 +949,9 @@ function setCast(keys){
     const el=$('who'+sl);delete el.dataset.set;delete el.dataset.face;clearTimeout(talkTimers[k]);
   });
 }
-// ちえり・イオリは Live2D 風（chieri-live.js：部品をメッシュで動かす canvas）。読み込めたら、そのキャラのいる枠の img を canvas に入れ替える。
+// ちえり・イオリ・ピノは Live2D 風（chieri-live.js：部品をメッシュで動かす canvas）。読み込めたら、そのキャラのいる枠の img を canvas に入れ替える。
 // ほかの人がその枠に入る時は img に戻す。$('who'+枠) はどちらか今入っている方を返す
-const LIVE={C:{dir:'chieri'},I:{dir:'iori'}},LIVE_IMG={};
+const LIVE={C:{dir:'chieri'},I:{dir:'iori'},P:{dir:'pino'}},LIVE_IMG={};
 function liveOff(sl){   // 枠に canvas が入っていたら img に戻す
   const cv=$('who'+sl),L=cv&&Object.values(LIVE).find(L=>L.cv===cv);if(!L)return cv;
   const im=LIVE_IMG[sl];im.className=cv.className.replace(/\blive\b/,'').trim();for(const d of ['face','set'])if(cv.dataset[d]!=null)im.dataset[d]=cv.dataset[d];else delete im.dataset[d];
@@ -979,6 +981,7 @@ function setFace(k,face,talking){
   const el=liveSwap(slotOf[k],k);if(!el)return;
   el.dataset.face=face;
   if(el===LIVE[k]?.cv){LIVE[k].api.set({file:face,talking:!!talking,lively:!settings.reduceMotion});return}
+  if(c.still){const src=`img/${c.dir}/${c.still}.webp`;if(el.getAttribute('src')!==src)el.src=src;el.classList.remove('anim');return}
   el.classList.toggle('anim',!!c.talk);
   const src=`img/${c.dir}/${face}${c.talk&&talking?'_talk':''}.webp`;
   if(el.getAttribute('src')!==src)el.src=src;
@@ -999,7 +1002,7 @@ function talkFor(k,text){
 }
 function preloadTalk(lines){
   const seen=new Set();
-  for(const l of lines){const c=CH[l.who];if(c?.talk&&!LIVE[l.who]?.api&&l.face&&!seen.has(l.face)){seen.add(l.face);const i=new Image();i.src=`img/${c.dir}/${l.face}_talk.webp`}}
+  for(const l of lines){const c=CH[l.who];if(c?.talk&&!c.still&&!LIVE[l.who]?.api&&l.face&&!seen.has(l.face)){seen.add(l.face);const i=new Image();i.src=`img/${c.dir}/${l.face}_talk.webp`}}
 }
 function cast(speaker,face){
   for(const k of castKeys){

@@ -1,4 +1,4 @@
-// Live2D 風の立ち絵：部品（img/chieri-rig/・img/iori-rig/）を WebGL のメッシュで動かす。キャラは rig.json の char で決まる（表情・動きの表は CHARS）。
+// Live2D 風の立ち絵：部品（img/chieri-rig/・img/iori-rig/・img/pino-rig/）を WebGL のメッシュで動かす。キャラは rig.json の char で決まる（表情・動きの表は CHARS）。
 // 呼吸（胸が上下）・頭のゆれと傾き・髪のなびき（頭の動きに遅れてついてくる）・腕の関節・まばたき・口パク。
 // 使い方：const live = await ChieriLive.create(canvas, 'img/chieri-rig/');
 //         live.set({ face:'笑顔' })            // WhichLive の表情名（FACES のキー）
@@ -84,6 +84,31 @@
     BY_FILE: { base: 'ふつう', niko: '笑顔', surprise: '驚く', trouble: '困る', doya: 'ドヤ', itazura: 'いたずら', itazura_close: 'いたずら口閉じ', niyari: 'にやり', tehepero: 'てへぺろ' },
     start: { expr: 'base', tilt: -1 },
   };
+  // ピノ：手の絵は1種なので、イオリと同じく腕は下ろしたまま（驚くだけ少し開く）。眉は前髪の上に描く薄い紫の線（ちえりと同じ）。
+  // 鼻は口の部品に入っている。帽子は前髪の層
+  const PINO = {
+    MOTIONS: IORI.MOTIONS,
+    EXPRS: {
+      base: { eye: 'eye_open', mouth: 'mouth_n', brow: 'base', blink: true },
+      niko: { eye: 'eye_smile', mouth: 'mouth_smile', brow: 'base' },
+      talk: { eye: 'eye_open', mouth: 'mouth_smile', brow: 'base', blink: true },
+      surprise: { eye: 'eye_surprise', mouth: 'mouth_surprise', brow: 'expr_surprise', blink: true },
+      trouble: { eye: 'eye_trouble', mouth: 'mouth_trouble', brow: 'expr_trouble', blink: true },
+      doya: { eye: 'eye_closed', mouth: 'mouth_n', brow: 'base' },
+      jito: { eye: 'eye_half', mouth: 'mouth_n', brow: 'base' },
+    },
+    FACES: {
+      'ふつう': { motion: 'idle', expr: 'base', tilt: -1 },
+      '笑顔': { motion: 'idle', expr: 'niko', tilt: -3 },
+      '話す': { motion: 'idle', expr: 'talk', tilt: -1 },
+      '驚く': { motion: 'open', expr: 'surprise', tilt: 0 },
+      '困る': { motion: 'idle', expr: 'trouble', tilt: 5 },
+      'ドヤ': { motion: 'idle', expr: 'doya', tilt: -6 },
+      'ジト目': { motion: 'idle', expr: 'jito', tilt: 3 },
+    },
+    BY_FILE: { base: 'ふつう', niko: '笑顔', talk: '話す', surprise: '驚く', trouble: '困る', doya: 'ドヤ', jito: 'ジト目' },
+    start: { expr: 'base', tilt: -1 },
+  };
   // GESTURES：話している間に入れ替える身振り（1行の中で 2〜3 回）。顔の表にない表情（考える・困るなど）では腕は変えない
   // SMILE：ときどき目を閉じて笑う時の目と眉
   const CHARS = {
@@ -92,6 +117,7 @@
       lively: new Set(['手をふる', '指さしドヤ', '手をふって大笑い', '笑顔', '話す']) },
     // browUnder：眉を肌の上・髪の下に描く（イオリの眉は髪と同じ水色で、端が前髪の下に入る）
     iori: { ...IORI, GESTURES: [], SMILE: { eye: 'eye_smile', brow: 'smile' }, lively: new Set(), browUnder: true },
+    pino: { ...PINO, GESTURES: [], SMILE: { eye: 'eye_smile', brow: 'base' }, lively: new Set() },
   };
   const TALK = ['mouth_a', 'mouth_i', 'mouth_u', 'mouth_e', 'mouth_o', 'mouth_a', 'mouth_n'];
 
