@@ -65,7 +65,7 @@
       open: { L: (t, R) => ({ u: R.u + 14 + 2 * Math.sin(t * 5), f: R.f + 22, h: 6 }), R: (t, R) => ({ u: R.u + 14 + 2 * Math.sin(t * 5 + 0.6), f: R.f + 22, h: 6 }) } },
     EXPRS: {
       base: { eye: 'eye_open', mouth: 'mouth_n', brow: 'base', blink: true },
-      niko: { eye: 'eye_smile', mouth: 'mouth_smile', brow: null },   // 笑った目は眉も描いてある（browsInEyes）
+      niko: { eye: 'eye_smile', mouth: 'mouth_smile', brow: 'smile' },   // 笑った目には二重まぶたの線だけ。水色の眉は brow_smile（12/10 眉が消えていた）
       surprise: { eye: 'eye_surprise', mouth: 'mouth_surprise', brow: 'expr_surprise', blink: true },
       trouble: { eye: 'eye_trouble', mouth: 'mouth_trouble', brow: 'expr_trouble', blink: true },
       doya: { patch: 'doya' }, itazura: { patch: 'itazura' }, itazura_close: { patch: 'itazura_close' }, niyari: { patch: 'niyari' }, tehepero: { patch: 'tehepero' },
@@ -90,7 +90,8 @@
     chieri: { MOTIONS, EXPRS, FACES, BY_FILE, start: { expr: 'niko', tilt: -2 },
       GESTURES: ['explain', 'cheeks', 'cheer', 'wave', 'idle', 'explain'], SMILE: { eye: 'eye_smile', brow: 'base' },
       lively: new Set(['手をふる', '指さしドヤ', '手をふって大笑い', '笑顔', '話す']) },
-    iori: { ...IORI, GESTURES: [], SMILE: { eye: 'eye_smile', brow: null }, lively: new Set() },
+    // browUnder：眉を肌の上・髪の下に描く（イオリの眉は髪と同じ水色で、端が前髪の下に入る）
+    iori: { ...IORI, GESTURES: [], SMILE: { eye: 'eye_smile', brow: 'smile' }, lively: new Set(), browUnder: true },
   };
   const TALK = ['mouth_a', 'mouth_i', 'mouth_u', 'mouth_e', 'mouth_o', 'mouth_a', 'mouth_n'];
 
@@ -144,6 +145,8 @@
     for (const k of ['hair_back', 'body', 'head', 'hair_side', 'hair_front']) L[k] = await part(R.layers[k]);
     const F = {}; for (const [k, e] of Object.entries(R.face)) F[k] = await part(e, quad(e), [[0, 1, 2], [0, 2, 3]]);
     const BR = {}; for (const [k, e] of Object.entries(R.brows)) BR[k] = await part(e, quad(e), [[0, 1, 2], [0, 2, 3]]);
+    // faceTop：目・顔の絵のうち、前髪の上にはみ出す線（まつ毛など）。前髪の後にもう一度描く（イオリ、12/10 まつ毛が前髪で消えていた）
+    const FT = {}; for (const [k, e] of Object.entries(R.faceTop || {})) FT[k] = await part(e, quad(e), [[0, 1, 2], [0, 2, 3]]);
     const arm = {}, REST = {};
     for (const s of ['L', 'R']) {
       const a = R.arms[s], bn = a.bone, out = s === 'L' ? -1 : 1;
@@ -275,8 +278,9 @@
         for (let i = 0; i < P.n; i++) oo[2 * i] += sp.front.x * smooth(150, 360, rr[2 * i + 1]) * 3; }
       // patch：目・口をまとめた絵。話す時は口のまわりを素の肌に戻した絵（_nm）に口パクの口を重ねる
       const Fp = ex.patch ? F[ex.patch + (st.talking ? '_nm' : '')] : null;
-      const Fe = Fp ? null : F[eye], Fm = Fp && !st.talking ? null : F[mouth], Bw = ex.brow === null || ex.patch ? null : BR[ex.brow] || BR.base;
-      for (const [P, k, n] of [[Fp, 7, 0.6], [Fe, 7, 0.6], [Fm, 6.5, 0.7], [Bw, 6, 0.5]]) if (P) rigid(P, H, yw * k, sp.nod.x * n);
+      const Fe = Fp ? null : F[eye], Fm = Fp && !st.talking ? null : F[mouth], Bw = ex.patch ? BR[ex.patch] || null : ex.brow === null ? null : BR[ex.brow] || BR.base;
+      const Te = ex.patch ? FT[ex.patch] : FT[eye];                        // 前髪の上に描き直すまつ毛（目の絵と同じ動き）
+      for (const [P, k, n] of [[Fp, 7, 0.6], [Fe, 7, 0.6], [Te, 7, 0.6], [Fm, 6.5, 0.7], [Bw, 6, 0.5]]) if (P) rigid(P, H, yw * k, sp.nod.x * n);
       const hL = poseArm(arm.L, br), hR = poseArm(arm.R, br);
 
       // 描く
@@ -292,7 +296,8 @@
           if (h && !top) draw(h); draw(arm[s].P, arm[s].front, arm[s].P.count); if (h && top) draw(h); } };
       const under = ['L', 'R'].filter(s => !arm[s].over), over = ['L', 'R'].filter(s => arm[s].over);
       draw(L.hair_back); draw(L.body); arms(under);
-      draw(L.head); for (const P of [Fp, Fe, Fm]) if (P) draw(P); draw(L.hair_side); draw(L.hair_front); if (Bw) draw(Bw); arms(over);
+      draw(L.head); for (const P of [Fp, Fe, Fm]) if (P) draw(P); if (Bw && CH.browUnder) draw(Bw);
+      draw(L.hair_side); draw(L.hair_front); if (Te) draw(Te); if (Bw && !CH.browUnder) draw(Bw); arms(over);
       raf = requestAnimationFrame(frame);
     }
     const api = {
