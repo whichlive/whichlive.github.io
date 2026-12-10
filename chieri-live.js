@@ -115,8 +115,9 @@
     chieri: { MOTIONS, EXPRS, FACES, BY_FILE, start: { expr: 'niko', tilt: -2 },
       GESTURES: ['explain', 'cheeks', 'cheer', 'wave', 'idle', 'explain'], SMILE: { eye: 'eye_smile', brow: 'base' },
       lively: new Set(['手をふる', '指さしドヤ', '手をふって大笑い', '笑顔', '話す']),
-      // 髪：話している間の頭の振れで大きく揺れすぎた（12/10 ユーザー「髪の動きが激しすぎる」）。揺れを半分弱にし、早く収める
-      hair: { gain: 0.45, damp: 1.8 } },
+      // 髪：話している間の頭の振れで大きく揺れすぎた（12/10 ユーザー「髪の動きが激しすぎる」→ 0.45・1.8、続けて「もっと弱めて」→ 今の値）。
+      // 揺れていると分かる程度に小さく、すぐ収める
+      hair: { gain: 0.22, damp: 2.4 } },
     // browUnder：眉を肌の上・髪の下に描く（イオリの眉は髪と同じ水色で、端が前髪の下に入る）
     iori: { ...IORI, GESTURES: [], SMILE: { eye: 'eye_smile', brow: 'smile' }, lively: new Set(), browUnder: true },
     pino: { ...PINO, GESTURES: [], SMILE: { eye: 'eye_smile', brow: 'base' }, lively: new Set() },

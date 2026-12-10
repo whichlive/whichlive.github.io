@@ -11,14 +11,14 @@ figcaption{display:inline-block;margin-top:6px;padding:2px 12px;border-radius:99
 p{max-width:640px;margin:12px auto;padding:0 16px}
 </style></head><body>
 <div class="row">
-  <figure><div class="box" id="b0"><canvas id="c0"></canvas></div><figcaption>前（今の本番）</figcaption></figure>
-  <figure><div class="box" id="b1"><canvas id="c1"></canvas></div><figcaption>後（弱めた版）</figcaption></figure>
+  <figure><div class="box" id="b0"><canvas id="c0"></canvas></div><figcaption>前（1回目に弱めた版）</figcaption></figure>
+  <figure><div class="box" id="b1"><canvas id="c1"></canvas></div><figcaption>後（さらに弱めた版）</figcaption></figure>
 </div>
 <p>どちらも「話す」で口パク中です。話している間は 1〜2 秒ごとに身振りが変わり、頭が左右に振れます。そのときの髪の揺れ方を比べてください。</p>
-<script src="../chieri-live.js?v=13"></script>
+<script src="../chieri-live.js?v=14"></script>
 <script>
 (async()=>{
-  for(const [i,hair] of [[0,{gain:1,damp:1}],[1,null]]){
+  for(const [i,hair] of [[0,{gain:0.45,damp:1.8}],[1,null]]){
     const cv=document.getElementById('c'+i),live=await ChieriLive.create(cv,'../img/chieri-rig/',hair?{hair}:{});
     const V=live.view,bx=document.getElementById('b'+i),h=bx.clientHeight*V[3]/live.bustH;
     cv.style.height=h+'px';cv.style.width=h*V[2]/V[3]+'px';bx.style.width=bx.clientHeight*live.imgW/live.bustH+'px';
