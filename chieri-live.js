@@ -114,7 +114,9 @@
   const CHARS = {
     chieri: { MOTIONS, EXPRS, FACES, BY_FILE, start: { expr: 'niko', tilt: -2 },
       GESTURES: ['explain', 'cheeks', 'cheer', 'wave', 'idle', 'explain'], SMILE: { eye: 'eye_smile', brow: 'base' },
-      lively: new Set(['手をふる', '指さしドヤ', '手をふって大笑い', '笑顔', '話す']) },
+      lively: new Set(['手をふる', '指さしドヤ', '手をふって大笑い', '笑顔', '話す']),
+      // 髪：話している間の頭の振れで大きく揺れすぎた（12/10 ユーザー「髪の動きが激しすぎる」）。揺れを半分弱にし、早く収める
+      hair: { gain: 0.45, damp: 1.8 } },
     // browUnder：眉を肌の上・髪の下に描く（イオリの眉は髪と同じ水色で、端が前髪の下に入る）
     iori: { ...IORI, GESTURES: [], SMILE: { eye: 'eye_smile', brow: 'smile' }, lively: new Set(), browUnder: true },
     pino: { ...PINO, GESTURES: [], SMILE: { eye: 'eye_smile', brow: 'base' }, lively: new Set() },
@@ -188,6 +190,8 @@
 
     // ─ 状態 ─
     // lively：大きく動く（動きを減らす設定では false）。face：今の表情名（身振りを入れ替えてよいか決める）
+    // 髪の揺れの強さ（HG）と収まりの速さ（HD）。キャラの表の hair で替える
+    const HG = opt.hair?.gain ?? CH.hair?.gain ?? 1, HD = opt.hair?.damp ?? CH.hair?.damp ?? 1;   // opt.hair：比べるページ用
     const st = { motion: 'idle', chin: 0, talking: false, wind: 0.4, lively: true, face: '', ...CH.start };
     const sp = { tilt: { x: st.tilt, v: 0 }, yaw: { x: 0, v: 0 }, nod: { x: 0, v: 0 }, hairL: { x: 0, v: 0 }, hairR: { x: 0, v: 0 }, hairL2: { x: 0, v: 0 }, hairR2: { x: 0, v: 0 }, front: { x: 0, v: 0 } };
     let blinkAt = 1.5, blinkT = -1, mouthT = 0, mouthI = 0, yawGoal = 0, yawAt = 2, nodKick = 0;
@@ -210,7 +214,7 @@
         const x = r[2 * i], y = r[2 * i + 1], w = 1 - smooth(F0, F1, y);
         const q = headXf(x + yawOff * w, y, H);
         let X = x + (q[0] - x) * w, Y = y + (q[1] - y) * w + bodyDy(y, br) * (1 - w);
-        const amp = Math.pow(smooth(380, 800, y), 1.5) * k;                    // 毛先ほど大きく
+        const amp = Math.pow(smooth(380, 800, y), 1.5) * k * HG;               // 毛先ほど大きく（HG：キャラごとの揺れの強さ）
         const L0 = x < NX, d = Math.min(1, Math.abs(x - NX) / 260);            // d：0 内側〜1 外側
         const side = L0 ? sp.hairL.x * (1 - d) + sp.hairL2.x * d : sp.hairR.x * (1 - d) + sp.hairR2.x * d;
         const ph = x * 0.031 + lp + (L0 ? 0 : 1.7), g = 0.75 + 0.25 * Math.sin(x * 0.047 + lp * 2.3);
@@ -270,11 +274,12 @@
       spring(sp.yaw, yawGoal, dt, 18, 6);
       spring(sp.nod, nodKick * 6 + st.chin, dt, 60, 9); nodKick = Math.max(0, nodKick - dt * 8);
       // 髪：頭の傾きの速さで反対へ振れ、ばねで戻る（遅れてついてくる）
+      // HD：戻る力の減衰の倍率（大きいほど揺れがすぐ収まる）
       const push = -sp.tilt.v * 0.06 - sp.yaw.v * 0.25;
-      spring(sp.hairL, 0, dt, 9, 2.2); sp.hairL.v += push * 1.0;
-      spring(sp.hairR, 0, dt, 10, 2.4); sp.hairR.v += push * 0.9;
-      spring(sp.hairL2, 0, dt, 6, 1.6); sp.hairL2.v += push * 1.25;            // 外側の束：ゆっくり大きく遅れる
-      spring(sp.hairR2, 0, dt, 6.5, 1.7); sp.hairR2.v += push * 1.15;
+      spring(sp.hairL, 0, dt, 9, 2.2 * HD); sp.hairL.v += push * 1.0;
+      spring(sp.hairR, 0, dt, 10, 2.4 * HD); sp.hairR.v += push * 0.9;
+      spring(sp.hairL2, 0, dt, 6, 1.6 * HD); sp.hairL2.v += push * 1.25;       // 外側の束：ゆっくり大きく遅れる
+      spring(sp.hairR2, 0, dt, 6.5, 1.7 * HD); sp.hairR2.v += push * 1.15;
       spring(sp.front, -sp.tilt.x * 0.15, dt, 40, 6);
       const br = 3.2 * (0.5 - 0.5 * Math.cos(t * 2 * Math.PI / 3.4)) - bob.x;  // 呼吸 3.4 秒＋弾み（腰は動かないので、下の切れ目は見えない）
       const th = sp.tilt.x * DEG, H = { c: Math.cos(th), s: Math.sin(th), tx: 0, ty: bodyDy(NY, br) + sp.nod.x * 0.4 };
