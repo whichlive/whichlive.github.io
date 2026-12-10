@@ -25,6 +25,8 @@
     think: { L: () => ({ u: 14, f: -70, h: 0, over: 1 }), R: t => ({ u: 48 + Math.sin(t * 1.3), f: -140 + 1.5 * Math.sin(t * 1.5), h: 338, hand: 'point', over: 1, handTop: 1 }) },
     // 両手でびっくり：元の絵と同じく、両手をにぎってあごの下に寄せる
     hands: { L: t => ({ u: 12 + 1.5 * Math.sin(t * 3), f: -150, h: -10, hand: 'fist', over: 1, handTop: 1 }), R: t => ({ u: 12 + 1.5 * Math.sin(t * 3 + 0.5), f: -150, h: -10, hand: 'fist', over: 1, handTop: 1 }) },
+    // 頬に両手：両手を開いて頬の横に寄せる（うれしい・かわいい）
+    cheeks: { L: t => ({ u: 30 + 2 * Math.sin(t * 4), f: -150, h: 330, hand: 'open', over: 1, handTop: 1 }), R: t => ({ u: 30 + 2 * Math.sin(t * 4 + 0.5), f: -150, h: 330, hand: 'open', over: 1, handTop: 1 }) },
     cheer: { L: t => ({ u: 118 + 5 * Math.sin(t * 6), f: 160 + 8 * Math.sin(t * 6 - 0.6), h: 0, hand: 'open', over: 1 }),
       R: t => ({ u: 118 + 5 * Math.sin(t * 6 + 0.4), f: 160 + 8 * Math.sin(t * 6 - 0.2), h: 0, hand: 'open', over: 1 }) },
   };
@@ -80,7 +82,14 @@
     BY_FILE: { base: 'ふつう', niko: '笑顔', surprise: '驚く', trouble: '困る', doya: 'ドヤ', itazura: 'いたずら', itazura_close: 'いたずら口閉じ', niyari: 'にやり', tehepero: 'てへぺろ' },
     start: { expr: 'base', tilt: -1 },
   };
-  const CHARS = { chieri: { MOTIONS, EXPRS, FACES, BY_FILE, start: { expr: 'niko', tilt: -2 } }, iori: IORI };
+  // GESTURES：話している間に入れ替える身振り（1行の中で 2〜3 回）。顔の表にない表情（考える・困るなど）では腕は変えない
+  // SMILE：ときどき目を閉じて笑う時の目と眉
+  const CHARS = {
+    chieri: { MOTIONS, EXPRS, FACES, BY_FILE, start: { expr: 'niko', tilt: -2 },
+      GESTURES: ['explain', 'cheeks', 'cheer', 'wave', 'idle', 'explain'], SMILE: { eye: 'eye_smile', brow: 'base' },
+      lively: new Set(['手をふる', '指さしドヤ', '手をふって大笑い', '笑顔', '話す']) },
+    iori: { ...IORI, GESTURES: [], SMILE: { eye: 'eye_smile', brow: null }, lively: new Set() },
+  };
   const TALK = ['mouth_a', 'mouth_i', 'mouth_u', 'mouth_e', 'mouth_o', 'mouth_a', 'mouth_n'];
 
   async function create(canvas, base = 'img/chieri-rig/', opt = {}) {
@@ -144,9 +153,14 @@
     }
 
     // ─ 状態 ─
-    const st = { motion: 'idle', chin: 0, talking: false, wind: 1, ...CH.start };
+    // lively：大きく動く（動きを減らす設定では false）。face：今の表情名（身振りを入れ替えてよいか決める）
+    const st = { motion: 'idle', chin: 0, talking: false, wind: 1, lively: true, face: '', ...CH.start };
     const sp = { tilt: { x: st.tilt, v: 0 }, yaw: { x: 0, v: 0 }, nod: { x: 0, v: 0 }, hairL: { x: 0, v: 0 }, hairR: { x: 0, v: 0 }, front: { x: 0, v: 0 } };
     let blinkAt = 1.5, blinkT = -1, mouthT = 0, mouthI = 0, yawGoal = 0, yawAt = 2, nodKick = 0;
+    // 身振りの入れ替え（beat）・体の弾み（bob）・目を閉じて笑う（smileUntil）
+    let beatAt = 0, beat = null, smileUntil = 0, wasTalking = false;
+    const bob = { x: 0, v: 0 };
+    const kick = (v, nod = 1) => { bob.v += v; nodKick = Math.max(nodKick, nod); };
     const [NX, NY] = R.neck, [F0, F1] = R.fade;
 
     function bodyDy(y, br) { return -br * smooth(860, 470, y); }              // 呼吸：胸から上が上がる（腰は動かない）
@@ -195,9 +209,23 @@
     function frame(now) {
       const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016); last = now; t += dt;
       // 頭：傾き＋ゆっくりしたゆれ、ときどき左右を向く（擬似的な奥行き）、うなずき
-      if (t > yawAt) { yawGoal = (Math.random() - 0.5) * 1.6; yawAt = t + 2.5 + Math.random() * 3; }
+      const live = st.talking && st.lively;
+      // 話している間：ときどき身振りを替え、そのたびに体が弾んで頭が振れる。目を閉じて笑うことも
+      if (st.talking && !wasTalking) beatAt = t + 0.8 + Math.random() * 0.5;
+      if (!st.talking) beat = null;
+      wasTalking = st.talking;
+      if (live && t > beatAt) {
+        beatAt = t + 1.0 + Math.random() * 0.9;
+        if (CH.lively.has(st.face) && CH.GESTURES.length) { const g = CH.GESTURES.filter(x => x !== beat); beat = g[Math.floor(Math.random() * g.length)]; }
+        kick(-150 - Math.random() * 90); yawGoal = (Math.random() - 0.5) * 2.4; yawAt = t + 1 + Math.random();
+        if (Math.random() < 0.4) smileUntil = t + 0.6 + Math.random() * 0.5;
+      }
+      if (t > yawAt) { yawGoal = (Math.random() - 0.5) * (live ? 2.4 : 1.6); yawAt = t + (live ? 0.9 + Math.random() * 1.2 : 2.5 + Math.random() * 3); }
       if (st.talking && Math.random() < dt * 0.8) nodKick = 1;
-      spring(sp.tilt, st.tilt + 1.6 * Math.sin(t * 0.8) + 0.6 * Math.sin(t * 1.9), dt, 30, 7);
+      spring(bob, 0, dt, 120, 9);
+      // 話している間は頭を大きめに左右へ揺らす
+      const sway = live ? 4.5 * Math.sin(t * 2.4) + 2 * Math.sin(t * 4.1) : 0;
+      spring(sp.tilt, st.tilt + sway + 1.6 * Math.sin(t * 0.8) + 0.6 * Math.sin(t * 1.9), dt, 30, 7);
       spring(sp.yaw, yawGoal, dt, 18, 6);
       spring(sp.nod, nodKick * 6 + st.chin, dt, 60, 9); nodKick = Math.max(0, nodKick - dt * 8);
       // 髪：頭の傾きの速さで反対へ振れ、ばねで戻る（遅れてついてくる）
@@ -205,15 +233,16 @@
       spring(sp.hairL, 0, dt, 9, 2.2); sp.hairL.v += push * 1.0;
       spring(sp.hairR, 0, dt, 10, 2.4); sp.hairR.v += push * 0.9;
       spring(sp.front, -sp.tilt.x * 0.15, dt, 40, 6);
-      const br = 3.2 * (0.5 - 0.5 * Math.cos(t * 2 * Math.PI / 3.4));      // 呼吸 3.4 秒
+      const br = 3.2 * (0.5 - 0.5 * Math.cos(t * 2 * Math.PI / 3.4)) - bob.x;  // 呼吸 3.4 秒＋弾み（腰は動かないので、下の切れ目は見えない）
       const th = sp.tilt.x * DEG, H = { c: Math.cos(th), s: Math.sin(th), tx: 0, ty: bodyDy(NY, br) + sp.nod.x * 0.4 };
       const yw = sp.yaw.x;                                                  // -1〜1：顔の部品ほど大きくずらす
       // 腕
-      const mo = MOTIONS[st.motion] || MOTIONS.idle;
+      const mo = MOTIONS[beat || st.motion] || MOTIONS.idle;
       for (const s of ['L', 'R']) { const tg = mo[s](t, REST[s]), a = arm[s]; a.hand = tg.hand || 'base'; a.over = !!tg.over; a.handTop = !!tg.handTop;
         spring(a.u, tg.u, dt, 90, 13); spring(a.f, tg.f, dt, 70, 10); spring(a.h, tg.h, dt, 120, 14); }
       // まばたき・口
-      const ex = EXPRS[st.expr] || Object.values(EXPRS)[0];
+      let ex = EXPRS[st.expr] || Object.values(EXPRS)[0];
+      if (t < smileUntil && ex.eye && ex.eye !== 'eye_surprise' && ex.eye !== 'eye_trouble') ex = { ...ex, ...CH.SMILE, blink: false };
       if (t > blinkAt) { blinkT = 0; blinkAt = t + 2.2 + Math.random() * 3.5 + (Math.random() < 0.15 ? -1.8 : 0); }
       let eye = ex.eye;
       if (blinkT >= 0) { blinkT += dt; if (ex.blink) eye = blinkT < 0.05 ? 'eye_half' : blinkT < 0.12 ? 'eye_closed' : blinkT < 0.17 ? 'eye_half' : eye; if (blinkT > 0.17) blinkT = -1; }
@@ -253,7 +282,11 @@
     }
     const api = {
       char: R.char || 'chieri', imgW: R.img_w || 744, FACES, BY_FILE, view, MOTION_DEFS: MOTIONS, MOTIONS: Object.keys(MOTIONS), EXPRS: Object.keys(EXPRS), state: st,
-      set(o) { if (o.file && BY_FILE[o.file]) o = { ...o, face: BY_FILE[o.file] }; delete o.file; if (o.face && FACES[o.face]) Object.assign(st, { chin: 0, motion: 'idle' }, FACES[o.face]); const { face, ...rest } = o; Object.assign(st, rest); if (o.talking) nodKick = 1; return api; },
+      set(o) { if (o.file && BY_FILE[o.file]) o = { ...o, face: BY_FILE[o.file] }; delete o.file;
+        if (o.face && FACES[o.face]) { if (o.face !== st.face) beat = null; Object.assign(st, { chin: 0, motion: 'idle' }, FACES[o.face]); st.face = o.face; }
+        const { face, ...rest } = o; Object.assign(st, rest); if (o.talking) { nodKick = 1; if (st.lively) kick(-120); } return api; },
+      // 聞き手の反応：うなずく。ときどき目を閉じて笑う
+      react() { if (!raf) return api; kick(st.lively ? -80 : 0); if (st.lively && Math.random() < 0.45) smileUntil = t + 0.7 + Math.random() * 0.5; return api; },
       start() { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } return api; },
       stop() { cancelAnimationFrame(raf); raf = 0; return api; },
     };

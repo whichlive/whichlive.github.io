@@ -457,7 +457,7 @@ setTimeout(function(){var b=document.getElementById('boot');if(b&&!b.dataset.ok)
   <form method="dialog"><button class="btn ghost">とばす</button></form>
 </dialog>
 <script src="pop-motion.js?v=3" defer></script>
-<script src="chieri-live.js?v=7" defer></script>
+<script src="chieri-live.js?v=8" defer></script>
 <script type="module">
 {
 // ==== 登場人物 ====
@@ -974,7 +974,7 @@ function setFace(k,face,talking){
   const c=CH[k];clearTimeout(talkTimers[k]);
   const el=liveSwap(slotOf[k],k);if(!el)return;
   el.dataset.face=face;
-  if(el===LIVE[k]?.cv){LIVE[k].api.set({file:face,talking:!!talking});return}
+  if(el===LIVE[k]?.cv){LIVE[k].api.set({file:face,talking:!!talking,lively:!settings.reduceMotion});return}
   el.classList.toggle('anim',!!c.talk);
   const src=`img/${c.dir}/${face}${c.talk&&talking?'_talk':''}.webp`;
   if(el.getAttribute('src')!==src)el.src=src;
@@ -983,6 +983,9 @@ function talkFor(k,text){
   const c=CH[k];if(!c?.talk)return;
   const el=$('who'+slotOf[k]),face=el?.dataset.face;if(!face)return;
   setFace(k,face,true);
+  // 聞き手（Live2D 風）も反応する：少し遅れてうなずく。長いセリフではもう一度
+  for(const o of castKeys)if(o!==k&&LIVE[o]?.cv?.isConnected){const n=[...String(text||'')].length;
+    setTimeout(()=>LIVE[o].api.react(),300+Math.random()*500);if(n>25)setTimeout(()=>LIVE[o].api.react(),1800+Math.random()*900)}
   // セリフのたびに1回跳ねる（動きを減らす設定では跳ねない）
   // CSV の「動き」（.mv-◯◯）が付いているセリフでは跳ねない（二重に跳ねるため）
   el.classList.remove('hop');clearTimeout(el._hopT);
