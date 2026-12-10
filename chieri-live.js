@@ -114,10 +114,11 @@
     MOTIONS: IORI.MOTIONS,
     EXPRS: {
       base: { eye: 'eye_open', mouth: 'mouth_n', brow: 'base', blink: true },
-      niko: { eye: 'eye_open', mouth: 'mouth_n', brow: 'base', blink: true },   // 元の絵：目は開いて口を閉じた笑み
+      niko: { eye: 'eye_smile', mouth: 'mouth_smile', brow: 'base' },   // 12/10 ユーザー「笑顔は目を閉じて笑ってていい」（ふつうと差がなかった）
       talk: { eye: 'eye_open', mouth: 'mouth_smile', brow: 'base', blink: true },
-      surprise: { eye: 'eye_surprise', mouth: 'mouth_surprise', brow: 'expr_surprise', blink: true },
-      trouble: { eye: 'eye_trouble', mouth: 'mouth_trouble', brow: 'expr_trouble', blink: true },
+      // 驚く・困る：元の表情シートの目・口をまとめた絵（patch）。眉は前髪に隠れるので、眉の部品を上に描く
+      surprise: { patch: 'surprise', brow: 'expr_surprise' },
+      trouble: { patch: 'trouble', brow: 'expr_trouble' },
       doya: { eye: 'eye_closed', mouth: 'mouth_n', brow: 'base' },
       oowarai: { eye: 'eye_closed', mouth: 'mouth_a', brow: 'base' },
     },
@@ -145,7 +146,9 @@
     // browUnder：眉を肌の上・髪の下に描く（イオリの眉は髪と同じ水色で、端が前髪の下に入る）
     iori: { ...IORI, GESTURES: [], SMILE: { eye: 'eye_smile', brow: 'smile' }, lively: new Set(), browUnder: true },
     pino: { ...PINO, GESTURES: [], SMILE: { eye: 'eye_smile', brow: 'base' }, lively: new Set() },
-    suzu: { ...SUZU, GESTURES: [], SMILE: { eye: 'eye_smile', brow: 'base' }, lively: new Set() },
+    // armsBehind：下ろした腕を体の後ろに描く（すずの腕の絵は肩のふくらみまで入っていて、体の前に描くとケープの肩を隠した。12/10 ユーザー「肩の位置がおかしい」）
+    suzu: { ...SUZU, GESTURES: [], SMILE: { eye: 'eye_smile', brow: 'base' }, lively: new Set(), armsBehind: true,
+      hair: { gain: 0.22, damp: 2.4 } },   // 髪の揺れはちえりと同じ弱さ（12/10 ユーザー「すずの髪の揺れが強過ぎる」）
   };
   const TALK = ['mouth_a', 'mouth_i', 'mouth_u', 'mouth_e', 'mouth_o', 'mouth_a', 'mouth_n'];
 
@@ -330,14 +333,14 @@
       for (let i = 0; i < bp.n; i++) { o[2 * i] = r[2 * i]; o[2 * i + 1] = r[2 * i + 1] + bodyDy(r[2 * i + 1], br); }
       hair(L.hair_back, H, t, br, 12, -yw * 4, 0.9);
       rigid(L.head, H, yw * 2, sp.nod.x * 0.2);
-      if (GL) rigid(GL, H, yw * 2, sp.nod.x * 0.2);                        // メガネは顔の肌と同じ動き
+      if (GL) rigid(GL, H, yw * 7, sp.nod.x * 0.6);                        // メガネは目と同じ動き（驚く・困るの絵にもメガネが入っていて、ずれると二重に見える）
       hair(L.hair_side, H, t, br, 16, yw * 3, 2.1);
       rigid(L.hair_front, H, yw * 5, sp.nod.x * 0.1);
       { const P = L.hair_front, rr = P.rest, oo = P.out;                     // 前髪の毛先も少し揺らす
         for (let i = 0; i < P.n; i++) oo[2 * i] += sp.front.x * smooth(150, 360, rr[2 * i + 1]) * 3; }
       // patch：目・口をまとめた絵。話す時は口のまわりを素の肌に戻した絵（_nm）に口パクの口を重ねる
       const Fp = ex.patch ? F[ex.patch + (st.talking ? '_nm' : '')] : null;
-      const Fe = Fp ? null : F[eye], Fm = Fp && !st.talking ? null : F[mouth], Bw = ex.patch ? BR[ex.patch] || null : ex.brow === null ? null : BR[ex.brow] || BR.base;
+      const Fe = Fp ? null : F[eye], Fm = Fp && !st.talking ? null : F[mouth], Bw = ex.patch && !ex.brow ? BR[ex.patch] || null : ex.brow === null ? null : BR[ex.brow] || BR.base;
       const Te = ex.patch ? FT[ex.patch] : FT[eye];                        // 前髪の上に描き直すまつ毛（目の絵と同じ動き）
       for (const [P, k, n] of [[Fp, 7, 0.6], [Fe, 7, 0.6], [Te, 7, 0.6], [Fm, 6.5, 0.7], [Bw, 6, 0.5]]) if (P) rigid(P, H, yw * k, sp.nod.x * n);
       const hL = poseArm(arm.L, br), hR = poseArm(arm.R, br);
@@ -354,7 +357,7 @@
         for (const s of sides) { const h = hands[s], top = arm[s].handTop;   // handTop：手を袖口の上に描く（手の絵にも袖口がある）
           if (h && !top) draw(h); draw(arm[s].P, arm[s].front, arm[s].P.count); if (h && top) draw(h); } };
       const under = ['L', 'R'].filter(s => !arm[s].over), over = ['L', 'R'].filter(s => arm[s].over);
-      draw(L.hair_back); draw(L.body); arms(under);
+      if (CH.armsBehind) { draw(L.hair_back); arms(under); draw(L.body); } else { draw(L.hair_back); draw(L.body); arms(under); }
       draw(L.head); for (const P of [Fp, Fe, Fm]) if (P) draw(P); if (Bw && CH.browUnder) draw(Bw);
       draw(L.hair_side); draw(L.hair_front); if (Te) draw(Te); if (Bw && !CH.browUnder) draw(Bw); if (GL) draw(GL); arms(over);
       raf = requestAnimationFrame(frame);
