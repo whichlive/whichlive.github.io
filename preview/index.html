@@ -796,7 +796,7 @@ function TITLE(){
   // 一枚絵（Codex 作、16:9）。上の中央をロゴ用に空けてある。ロゴと吹き出しはその上に重ねる
   // 動き（CSS は title-key.css）：A と B の画面が交互に光る・天井のライトが揺れる・解答席の光が流れる・キラキラ・ロゴが上下に弾む
   // 4 人は背景（plate）と別の絵にして、順番に跳ねる。重ね順は 背景 → 光 → 4 人 → 解答席の前の面 → キラキラ → ロゴ
-  const CH=[['pino',79.17,194.27,149.48,222.92],['chieri',216.67,194.27,178.12,244.79],['suzu',388.02,174.48,174.48,258.33],['iori',548.96,216.67,231.77,216.67]];
+  const CH=[['pino',78.12,194.27,150.52,222.92],['chieri',216.67,194.27,178.12,244.27],['suzu',388.54,174.48,173.44,257.81],['iori',548.96,216.67,230.73,216.67]];
   const w=288,s=w/312,x=400-w/2,y=4.5;
   const beam=(cx,c,d)=>`<path class="t-beam" style="--d:${d}s" d="M${cx-6} -4L${cx+6} -4L${cx+70} 330L${cx-70} 330Z" fill="url(#tbeam-${c})"/>`;
   const star=(cx,cy,r,d)=>`<path class="t-star" style="--d:${d}s" d="M${cx} ${cy-r}Q${cx+r*.16} ${cy-r*.16} ${cx+r} ${cy}Q${cx+r*.16} ${cy+r*.16} ${cx} ${cy+r}Q${cx-r*.16} ${cy+r*.16} ${cx-r} ${cy}Q${cx-r*.16} ${cy-r*.16} ${cx} ${cy-r}Z" fill="#fffbe0"/>`;
@@ -811,7 +811,7 @@ function TITLE(){
     <ellipse class="t-glow t-glow-b" cx="680" cy="140" rx="120" ry="95" fill="url(#tglow-b)"/>
     ${beam(220,'p',7)}${beam(400,'v',9)}${beam(580,'g',8)}
    </g>
-   ${CH.map(([n,x,y,w,h],i)=>`<image class="t-ch" style="--i:${i}" href="img/title/ch_${n}.webp?v=3" x="${x}" y="${y}" width="${w}" height="${h}"/>`).join('')}
+   ${CH.map(([n,x,y,w,h],i)=>`<image class="t-ch" style="--i:${i}" href="img/title/ch_${n}.webp?v=4" x="${x}" y="${y}" width="${w}" height="${h}"/>`).join('')}
    <image href="img/title/desk.webp?v=2" x="0" y="393.75" width="800" height="56.25"/>
    <g class="t-fx">
     <g clip-path="url(#tdesk)"><rect class="t-shine" x="-140" y="396" width="140" height="18" fill="url(#tshine)"/></g>
