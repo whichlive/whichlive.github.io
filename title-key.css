@@ -16,5 +16,8 @@
 @keyframes t-star{0%,100%{opacity:0;transform:scale(.2) rotate(0)}40%{opacity:1;transform:scale(1.15) rotate(45deg)}70%{opacity:0;transform:scale(.4) rotate(90deg)}}
 .t-logo{animation:t-logo 2.6s ease-in-out infinite}
 @keyframes t-logo{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
-:root[data-reduce-motion=true] :is(.t-glow,.t-beam,.t-shine,.t-star,.t-logo){animation:none}
+/* 4 人が左から順番にぴょんと跳ねる（3.2 秒ごと） */
+.t-ch{animation:t-hop 3.2s linear infinite;animation-delay:calc(var(--i) * .22s)}
+@keyframes t-hop{0%{transform:translateY(0);animation-timing-function:cubic-bezier(.2,.7,.4,1)}7%{transform:translateY(-13px);animation-timing-function:cubic-bezier(.6,0,.8,.3)}14%{transform:translateY(0);animation-timing-function:ease-out}17%{transform:translateY(-3px);animation-timing-function:ease-in}20%,100%{transform:translateY(0)}}
+:root[data-reduce-motion=true] :is(.t-glow,.t-beam,.t-shine,.t-star,.t-logo,.t-ch){animation:none}
 :root[data-reduce-motion=true] .t-star{opacity:0}
