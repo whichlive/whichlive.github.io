@@ -114,7 +114,7 @@
     MOTIONS: IORI.MOTIONS,
     EXPRS: {
       base: { eye: 'eye_open', mouth: 'mouth_n', brow: 'base', blink: true },
-      niko: { eye: 'eye_smile', mouth: 'mouth_smile', brow: 'base' },   // 12/10 ユーザー「笑顔は目を閉じて笑ってていい」（ふつうと差がなかった）
+      niko: { eye: 'eye_closed', mouth: 'mouth_smile', brow: 'base' },   // 12/10「笑顔は目を閉じて笑ってていい」。閉じた目は eye_closed にそろえる（eye_smile は元の絵より高く、目が2種類に見えた）
       talk: { eye: 'eye_open', mouth: 'mouth_smile', brow: 'base', blink: true },
       // 驚く・困る：元の表情シートの目・口をまとめた絵（patch）。眉は前髪に隠れるので、眉の部品を上に描く
       surprise: { patch: 'surprise', brow: 'expr_surprise' },
@@ -147,8 +147,8 @@
     iori: { ...IORI, GESTURES: [], SMILE: { eye: 'eye_smile', brow: 'smile' }, lively: new Set(), browUnder: true },
     pino: { ...PINO, GESTURES: [], SMILE: { eye: 'eye_smile', brow: 'base' }, lively: new Set() },
     // armsBehind：下ろした腕を体の後ろに描く（すずの腕の絵は肩のふくらみまで入っていて、体の前に描くとケープの肩を隠した。12/10 ユーザー「肩の位置がおかしい」）
-    suzu: { ...SUZU, GESTURES: [], SMILE: { eye: 'eye_smile', brow: 'base' }, lively: new Set(), armsBehind: true,
-      hair: { gain: 0.22, damp: 2.4 } },   // 髪の揺れはちえりと同じ弱さ（12/10 ユーザー「すずの髪の揺れが強過ぎる」）
+    suzu: { ...SUZU, GESTURES: [], SMILE: { eye: 'eye_closed', brow: 'base' }, lively: new Set(), armsBehind: true,
+      hair: { gain: 0.22, damp: 2.4, braid: true } },   // 髪の揺れはちえりと同じ弱さ（12/10 ユーザー「すずの髪の揺れが強過ぎる」）
   };
   const TALK = ['mouth_a', 'mouth_i', 'mouth_u', 'mouth_e', 'mouth_o', 'mouth_a', 'mouth_n'];
 
@@ -221,7 +221,7 @@
     // ─ 状態 ─
     // lively：大きく動く（動きを減らす設定では false）。face：今の表情名（身振りを入れ替えてよいか決める）
     // 髪の揺れの強さ（HG）と収まりの速さ（HD）。キャラの表の hair で替える
-    const HG = opt.hair?.gain ?? CH.hair?.gain ?? 1, HD = opt.hair?.damp ?? CH.hair?.damp ?? 1;   // opt.hair：比べるページ用
+    const HG = opt.hair?.gain ?? CH.hair?.gain ?? 1, HD = opt.hair?.damp ?? CH.hair?.damp ?? 1, BRAID = !!CH.hair?.braid;   // opt.hair：比べるページ用
     const st = { motion: 'idle', chin: 0, talking: false, wind: 0.4, lively: true, face: '', ...CH.start };
     const sp = { tilt: { x: st.tilt, v: 0 }, yaw: { x: 0, v: 0 }, nod: { x: 0, v: 0 }, hairL: { x: 0, v: 0 }, hairR: { x: 0, v: 0 }, hairL2: { x: 0, v: 0 }, hairR2: { x: 0, v: 0 }, front: { x: 0, v: 0 } };
     let blinkAt = 1.5, blinkT = -1, mouthT = 0, mouthI = 0, yawGoal = 0, yawAt = 2, nodKick = 0;
@@ -245,10 +245,11 @@
         const q = headXf(x + yawOff * w, y, H);
         let X = x + (q[0] - x) * w, Y = y + (q[1] - y) * w + bodyDy(y, br) * (1 - w);
         const amp = Math.pow(smooth(380, 800, y), 1.5) * k * HG;               // 毛先ほど大きく（HG：キャラごとの揺れの強さ）
-        const L0 = x < NX, d = Math.min(1, Math.abs(x - NX) / 260);            // d：0 内側〜1 外側
+        const L0 = x < NX, d = BRAID ? 1 : Math.min(1, Math.abs(x - NX) / 260);            // d：0 内側〜1 外側
         const side = L0 ? sp.hairL.x * (1 - d) + sp.hairL2.x * d : sp.hairR.x * (1 - d) + sp.hairR2.x * d;
-        const ph = x * 0.031 + lp + (L0 ? 0 : 1.7), g = 0.75 + 0.25 * Math.sin(x * 0.047 + lp * 2.3);
-        const wv = Math.sin(t * (1.45 + 0.25 * Math.sin(x * 0.013 + lp)) - y * 0.012 + ph) + 0.45 * Math.sin(t * 2.6 - y * 0.02 + ph * 1.7);
+        // BRAID（すずの三つ編み）：束ごと・高さごとに波打たせず、左右それぞれ一本の房として振り子のように揺らす（12/10「髪の変形が多すぎ」）
+        const ph = BRAID ? (L0 ? 0 : 1.7) : x * 0.031 + lp + (L0 ? 0 : 1.7), g = BRAID ? 1 : 0.75 + 0.25 * Math.sin(x * 0.047 + lp * 2.3);
+        const wv = BRAID ? Math.sin(t * 1.45 + ph) : Math.sin(t * (1.45 + 0.25 * Math.sin(x * 0.013 + lp)) - y * 0.012 + ph) + 0.45 * Math.sin(t * 2.6 - y * 0.02 + ph * 1.7);
         X += amp * g * (side + 0.35 * st.wind * wv);
         Y += amp * 0.15 * Math.abs(side);
         o[2 * i] = X; o[2 * i + 1] = Y;
@@ -331,7 +332,8 @@
       // 位置を計算
       const bp = L.body, r = bp.rest, o = bp.out;
       for (let i = 0; i < bp.n; i++) { o[2 * i] = r[2 * i]; o[2 * i + 1] = r[2 * i + 1] + bodyDy(r[2 * i + 1], br); }
-      hair(L.hair_back, H, t, br, 12, -yw * 4, 0.9);
+      if (BRAID) hair(L.hair_back, H, t, br, 16, yw * 3, 2.1);              // 後ろ髪も横髪と同じ動き（別々に動くと後ろ髪の縁が二重に見えた）
+      else hair(L.hair_back, H, t, br, 12, -yw * 4, 0.9);
       rigid(L.head, H, yw * 2, sp.nod.x * 0.2);
       if (GL) rigid(GL, H, yw * 7, sp.nod.x * 0.6);                        // メガネは目と同じ動き（驚く・困るの絵にもメガネが入っていて、ずれると二重に見える）
       hair(L.hair_side, H, t, br, 16, yw * 3, 2.1);
@@ -363,7 +365,7 @@
       raf = requestAnimationFrame(frame);
     }
     const api = {
-      char: R.char || 'chieri', imgW: R.img_w || 744, bustH: bv[3], FACES, BY_FILE, view, MOTION_DEFS: MOTIONS, MOTIONS: Object.keys(MOTIONS), EXPRS: Object.keys(EXPRS), state: st,
+      char: R.char || 'chieri', imgW: R.img_w || 744, fullW: R.full_w || R.img_w || 744, bustH: bv[3], FACES, BY_FILE, view, MOTION_DEFS: MOTIONS, MOTIONS: Object.keys(MOTIONS), EXPRS: Object.keys(EXPRS), state: st,
       set(o) { if (o.file && BY_FILE[o.file]) o = { ...o, face: BY_FILE[o.file] }; delete o.file;
         if (o.face && FACES[o.face]) { if (o.face !== st.face) beat = null; Object.assign(st, { chin: 0, motion: 'idle' }, FACES[o.face]); st.face = o.face; }
         const { face, ...rest } = o; Object.assign(st, rest); if (o.talking) { nodKick = 1; if (st.lively) kick(-120); } return api; },

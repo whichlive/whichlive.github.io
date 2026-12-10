@@ -31,6 +31,7 @@ h1{font:700 clamp(26px,4vw,36px)/1.05 "Zen Old Mincho",serif;margin:0;text-wrap:
 .who.L{left:0;margin-left:var(--lm,0)}.who.R{right:0;margin-right:var(--lm,0)}
 .who.live{height:calc(66% * var(--k,1));bottom:calc(66% * (1 - var(--k,1)))}
 .stage.full .who.live{height:96%;bottom:0}
+.stage.full .who.live.L{margin-left:var(--lmf,var(--lm,0))}.stage.full .who.live.R{margin-right:var(--lmf,var(--lm,0))}
 .who.off{filter:brightness(.5) drop-shadow(0 6px 14px #0009);transform:translateY(3%)}
 .tbox{position:relative;margin:14px 12px 12px;padding:24px 24px 22px;border:3px solid #e9e8ef;border-radius:8px;min-height:120px;background:#fff;color:#302b45;cursor:default;box-shadow:0 3px 0 #0002}
 .tbox.talk{cursor:pointer}
@@ -459,7 +460,7 @@ setTimeout(function(){var b=document.getElementById('boot');if(b&&!b.dataset.ok)
   <form method="dialog"><button class="btn ghost">とばす</button></form>
 </dialog>
 <script src="pop-motion.js?v=3" defer></script>
-<script src="chieri-live.js?v=16" defer></script>
+<script src="chieri-live.js?v=17" defer></script>
 <script type="module">
 {
 // ==== 登場人物 ====
@@ -971,7 +972,8 @@ const liveReady=Promise.resolve().then(async()=>{
     const cv=document.createElement('canvas');cv.setAttribute('aria-hidden','true');
     const api=(await ChieriLive.create(cv,`img/${L.dir}-rig/`)).stop(),V=api.view;cv.style.aspectRatio=V[2]+'/'+V[3];cv.style.setProperty('--k',V[3]/api.bustH);
     // canvas は描く範囲の広さ（ちえりは腕を伸ばした手まで入る）。前の画像より広いぶん外へずらし、立ち位置は前の画像と同じにする
-    new ResizeObserver(()=>cv.style.setProperty('--lm',-(cv.clientHeight*(V[2]-api.imgW)/2/V[3])+'px')).observe(cv);
+    // --lmf：全身の時は手まで入る幅（fullW）で寄せる（すずは前の画像の幅だと手が画面の外へ出た。12/10）
+    new ResizeObserver(()=>{const h=cv.clientHeight;cv.style.setProperty('--lm',-(h*(V[2]-api.imgW)/2/V[3])+'px');cv.style.setProperty('--lmf',-(h*(V[2]-api.fullW)/2/V[3])+'px')}).observe(cv);
     L.api=api;L.cv=cv;
     const sl=slotOf[k],el=sl&&$('who'+sl);if(el?.dataset.face)setFace(k,el.dataset.face,false);   // 読み込み中に出ていたら差し替える
   }).map(p=>p.catch(e=>console.warn('chieri-live',e))));
