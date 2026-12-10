@@ -5,7 +5,7 @@
 body{margin:0;background:#12102e;color:#f3ecdf;font:14px/1.6 "Zen Kaku Gothic New",sans-serif}
 .wrap{display:flex;gap:24px;justify-content:center;align-items:flex-end;padding:16px;flex-wrap:wrap;background:url(../img/room/bg.webp) center/cover}
 figure{margin:0;text-align:center}
-canvas{height:400px;display:block}img.old{height:400px;display:block}
+.cvbox{height:400px;clip-path:inset(0 -2000px);display:flex;align-items:flex-start;justify-content:center}.cvbox.full{align-items:flex-end}canvas{display:block;flex:none}img.old{height:400px;display:block}
 img.old{object-fit:contain}
 figcaption{background:#000a;padding:2px 8px;border-radius:6px;display:inline-block}
 .ctl{padding:12px 16px;display:flex;flex-wrap:wrap;gap:6px}
@@ -14,24 +14,27 @@ figcaption{background:#000a;padding:2px 8px;border-radius:6px;display:inline-blo
 </style></head><body>
 <div class="wrap">
   <figure><img class="old" id="old" src="../img/chieri/niko.webp" alt=""><figcaption>今（まばたき・口パクの画像）</figcaption></figure>
-  <figure><canvas id="cv"></canvas><figcaption>試作（部品を動かす）</figcaption></figure>
+  <figure><div class="cvbox" id="cvbox"><canvas id="cv"></canvas></div><figcaption>試作（部品を動かす）</figcaption></figure>
 </div>
 <div class="ctl" id="chars"><a href="?c=chieri" style="color:inherit">ちえり</a>／<a href="?c=iori" style="color:inherit">イオリ</a></div>
 <div class="ctl" id="faces"></div>
-<div class="ctl"><button id="talk">口パク：切</button><button id="wind">髪のなびき：中</button></div>
-<script src="../chieri-live.js?v=8"></script>
+<div class="ctl"><button id="talk">口パク：切</button><button id="wind">髪のなびき：弱</button><button id="full">全身：切</button></div>
+<script src="../chieri-live.js?v=10"></script>
 <script>
 const C=new URLSearchParams(location.search).get('c')==='iori'?'iori':'chieri';
 (async()=>{
   const cv=document.getElementById('cv'),live=await ChieriLive.create(cv,`../img/${C}-rig/`);
   // 今の画像と同じ大きさ・立ち位置に並べる（canvas は描く範囲の広さ。前の画像より広いぶん左右にはみ出させる）
-  const V=live.view,w=400*V[2]/V[3];cv.style.width=w+'px';cv.style.margin=`0 ${-(w-400*live.imgW/V[3])/2}px`;
+  const V=live.view,cb=document.getElementById('cvbox');
+  // 胸から上：canvas（足元まで）を拡大して、上の 400px だけ見せる。全身：canvas 全体を 400px に縮める
+  const size=full=>{const h=full?400:400*V[3]/live.bustH,w=h*V[2]/V[3],k=h/V[3];cv.style.height=h+'px';cv.style.width=w+'px';cb.style.width=(full?w:400*live.imgW/live.bustH)+'px';cb.classList.toggle('full',full)};size(false);
+  const fb=document.getElementById('full');fb.onclick=()=>{const on=!cb.classList.contains('full');size(on);fb.textContent='全身：'+(on?'入':'切')};
   const FILE=Object.fromEntries(Object.entries(live.BY_FILE).map(([f,n])=>[n,f]));document.title=(C==='iori'?'イオリ':'ちえり')+' Live2D風 試作';document.getElementById('old').src=`../img/${C}/niko.webp`;
   window.live=live;
   const box=document.getElementById('faces');
   for(const f of Object.keys(live.FACES)){const b=document.createElement('button');b.textContent=f;b.onclick=()=>{live.set({face:f});if(f==='話す'&&!live.state.talking)document.getElementById('talk').click();document.getElementById('old').src=`../img/${C}/${FILE[f]}${live.state.talking?'_talk':''}.webp`;box.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))};box.append(b);if(f==='笑顔')b.classList.add('on')}
   const tb=document.getElementById('talk');tb.onclick=()=>{const on=!live.state.talking;live.set({talking:on});tb.textContent='口パク：'+(on?'入':'切');const o=document.getElementById('old');o.src=o.src.replace(/(_talk)?\.webp$/,on?'_talk.webp':'.webp')};
-  const W=[['弱',0.4],['中',1],['強',2.2]];let wi=1;const wb=document.getElementById('wind');wb.onclick=()=>{wi=(wi+1)%3;live.set({wind:W[wi][1]});wb.textContent='髪のなびき：'+W[wi][0]};
+  const W=[['弱',0.4],['中',1],['強',2.2]];let wi=0;const wb=document.getElementById('wind');wb.onclick=()=>{wi=(wi+1)%3;live.set({wind:W[wi][1]});wb.textContent='髪のなびき：'+W[wi][0]};
 })().catch(e=>{document.body.insertAdjacentHTML('beforeend','<pre style="color:#f88">'+e+'</pre>');console.error(e)});
 </script>
 </body></html>

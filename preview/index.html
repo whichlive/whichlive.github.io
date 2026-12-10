@@ -31,6 +31,8 @@ h1{font:700 clamp(26px,4vw,36px)/1.05 "Zen Old Mincho",serif;margin:0;text-wrap:
 .pic > svg{position:absolute;inset:0;width:100%;height:100%}
 .who{position:absolute;bottom:0;height:66%;width:auto;pointer-events:none;filter:drop-shadow(0 6px 14px #0009);transition:filter .25s,transform .25s}
 .who.L{left:0;margin-left:var(--lm,0)}.who.R{right:0;margin-right:var(--lm,0)}
+.who.live{height:calc(66% * var(--k,1));bottom:calc(66% * (1 - var(--k,1)))}
+.stage.full .who.live{height:96%;bottom:0}
 .who.off{filter:brightness(.5) drop-shadow(0 6px 14px #0009);transform:translateY(3%)}
 .tbox{position:relative;margin:14px 12px 12px;padding:24px 24px 22px;border:3px solid #e9e8ef;border-radius:8px;min-height:120px;background:#fff;color:#302b45;cursor:default;box-shadow:0 3px 0 #0002}
 .tbox.talk{cursor:pointer}
@@ -88,7 +90,7 @@ h1{font:700 clamp(26px,4vw,36px)/1.05 "Zen Old Mincho",serif;margin:0;text-wrap:
 .menu.mob .btn{position:relative;overflow:hidden;background:#fffdf8;color:#2a2152;border:0;border-radius:6px;padding-left:28px;font:400 21px/1.2 "Mochiy Pop One","Zen Kaku Gothic New",sans-serif;box-shadow:0 4px 0 #0003}
 .menu.mob .btn::before{content:"";position:absolute;left:0;top:0;bottom:0;width:10px;background:var(--c)}
 h1{background:linear-gradient(90deg,var(--chieri),var(--pino),var(--iori),var(--suzu));-webkit-background-clip:text;background-clip:text;color:transparent;font-family:"Mochiy Pop One","Zen Kaku Gothic New",sans-serif;font-weight:400}
-@media(max-width:600px){.pic{aspect-ratio:4/3}.who{height:52%}.choices{grid-template-columns:1fr}.tbox{margin:14px 8px 8px;padding:24px 14px 18px}}
+@media(max-width:600px){.pic{aspect-ratio:4/3}.who{height:52%}.who.live{height:calc(52% * var(--k,1));bottom:calc(52% * (1 - var(--k,1)))}.stage.full .who.live{height:96%;bottom:0}.choices{grid-template-columns:1fr}.tbox{margin:14px 8px 8px;padding:24px 14px 18px}}
 
 .options{width:min(460px,calc(100% - 32px));max-height:calc(100dvh - 40px);overflow:auto;border:2px solid var(--pino);border-radius:18px;padding:clamp(22px,4vw,32px);background:var(--bg2);color:var(--ink);box-shadow:0 24px 80px #0009}
 .options::backdrop{background:#090719bb;backdrop-filter:blur(4px)}
@@ -460,7 +462,7 @@ setTimeout(function(){var b=document.getElementById('boot');if(b&&!b.dataset.ok)
   <form method="dialog"><button class="btn ghost">とばす</button></form>
 </dialog>
 <script src="pop-motion.js?v=3" defer></script>
-<script src="chieri-live.js?v=8" defer></script>
+<script src="chieri-live.js?v=10" defer></script>
 <script type="module">
 {
 // ==== 登場人物 ====
@@ -472,7 +474,7 @@ const CH={
   I:{name:'イオリ',dir:'iori',color:'#4fb6ec',faces:{'ふつう':'base','話す':'base','笑顔':'niko','驚く':'surprise','困る':'trouble','ドヤ':'doya','いたずら':'itazura','いたずら口閉じ':'itazura_close','にやり':'niyari','てへぺろ':'tehepero'},talk:true}
 };
 // CSV の「動き」→ CSS の .mv-◯◯（話している人の立ち絵が1回動く）
-const MOTIONS={'なし':'','ジャンプ':'jump','ゆれる':'shake','うなずく':'nod','びっくり':'pop'};
+const MOTIONS={'なし':'','ジャンプ':'jump','ゆれる':'shake','うなずく':'nod','びっくり':'pop','全身':'full','バストアップ':'bust'};
 // CSV の「ボード」→ ホワイトボードの図（ART のキー）。img/ から始まる画像のパスも書ける
 const BOARDS={'なし':'','犬猫':'dogcat','飼育数グラフ':'chart','歴史':'history','クイズ':'quiz'};
 // セリフの見た目（CSV の「文字サイズ」「フォント」「文字の色」）
@@ -923,6 +925,8 @@ function effect(list){
 }
 // 立ち絵を1回動かす（CSV の「動き」）
 function move(who,motion){
+  // 全身・バストアップ：Live2D 風の人を足元まで見せる／胸から上に戻す（次に指定するまで続く）
+  if(motion==='full'||motion==='bust'){$('stage').classList.toggle('full',motion==='full');return}
   const el=$('who'+slotOf[who]);if(!el)return;el.classList.remove('mv-jump','mv-shake','mv-nod','mv-pop');
   if(!motion||settings.reduceMotion)return;void el.offsetWidth;el.classList.add('mv-'+motion);
   // 動き終わったら外す（付けたままだと、ちえりの揺れが止まったままになる）
@@ -951,7 +955,7 @@ function setCast(keys){
 const LIVE={C:{dir:'chieri'},I:{dir:'iori'}},LIVE_IMG={};
 function liveOff(sl){   // 枠に canvas が入っていたら img に戻す
   const cv=$('who'+sl),L=cv&&Object.values(LIVE).find(L=>L.cv===cv);if(!L)return cv;
-  const im=LIVE_IMG[sl];im.className=cv.className;for(const d of ['face','set'])if(cv.dataset[d]!=null)im.dataset[d]=cv.dataset[d];else delete im.dataset[d];
+  const im=LIVE_IMG[sl];im.className=cv.className.replace(/\blive\b/,'').trim();for(const d of ['face','set'])if(cv.dataset[d]!=null)im.dataset[d]=cv.dataset[d];else delete im.dataset[d];
   cv.replaceWith(im);im.id='who'+sl;cv.id='';for(const d of ['face','set'])delete cv.dataset[d];L.api.stop();return im;
 }
 function liveSwap(sl,k){   // 枠 sl を k の canvas にする（k が Live2D 風でなければ img に戻す）
@@ -959,14 +963,14 @@ function liveSwap(sl,k){   // 枠 sl を k の canvas にする（k が Live2D �
   if(!L?.api)return liveOff(sl);
   if(el===L.cv)return el;
   const im=liveOff(sl);if(L.cv.isConnected)liveOff(L.cv.id.slice(3));
-  LIVE_IMG[sl]=im;L.cv.className=im.className.replace(/\banim\b/,'');Object.assign(L.cv.dataset,im.dataset);
+  LIVE_IMG[sl]=im;L.cv.className=im.className.replace(/\banim\b/,'')+' live';Object.assign(L.cv.dataset,im.dataset);
   im.replaceWith(L.cv);L.cv.id='who'+sl;im.id='';L.api.start();return L.cv;
 }
 const liveReady=Promise.resolve().then(async()=>{
   if(!window.ChieriLive)return;
   await Promise.all(Object.entries(LIVE).map(async([k,L])=>{
     const cv=document.createElement('canvas');cv.setAttribute('aria-hidden','true');
-    const api=(await ChieriLive.create(cv,`img/${L.dir}-rig/`)).stop(),V=api.view;cv.style.aspectRatio=V[2]+'/'+V[3];
+    const api=(await ChieriLive.create(cv,`img/${L.dir}-rig/`)).stop(),V=api.view;cv.style.aspectRatio=V[2]+'/'+V[3];cv.style.setProperty('--k',V[3]/api.bustH);
     // canvas は描く範囲の広さ（ちえりは腕を伸ばした手まで入る）。前の画像より広いぶん外へずらし、立ち位置は前の画像と同じにする
     new ResizeObserver(()=>cv.style.setProperty('--lm',-(cv.clientHeight*(V[2]-api.imgW)/2/V[3])+'px')).observe(cv);
     L.api=api;L.cv=cv;
@@ -1109,7 +1113,7 @@ function showTopics(){
 }
 function talk(lines,done){
   document.dispatchEvent(new CustomEvent('whichlive:screen',{detail:{name:'talk'}}));
-  mode='talk';script=lines;li=0;after=done;setCast(lines.map(l=>l.who));resetDialogue();boardMode(false);preloadTalk(lines);
+  mode='talk';script=lines;li=0;$('stage').classList.remove('full');after=done;setCast(lines.map(l=>l.who));resetDialogue();boardMode(false);preloadTalk(lines);
   $('tbox').classList.add('talk');panel('');nav('');setBgm(BGM_DEFAULT);
   line();
 }
