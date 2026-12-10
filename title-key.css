@@ -1,0 +1,20 @@
+/* タイトル画面の一枚絵（img/title/key.webp）と動き。pop-theme.css の後に読み込む */
+/* 札は解答席の前に横一列で並べ、キャラに重ねない */
+.stage.tt .tmenu{left:50%;bottom:2.6%;transform:translateX(-50%);flex-direction:row;align-items:center;justify-content:center;width:max-content;min-width:0;gap:clamp(10px,2cqi,28px)}
+.stage.tt .tmenu .tag{width:auto;min-width:0;margin-left:0;font-size:clamp(14px,1.6cqi,22px)}
+/* タイトルの動き。A と B の画面が交互に光る（「どっち？」）、天井のライトが揺れる、解答席の光が流れる、キラキラ、ロゴが弾む */
+.t-fx{mix-blend-mode:screen;pointer-events:none}
+.t-glow{transform-box:fill-box;transform-origin:center;animation:t-glow 2.8s ease-in-out infinite}
+.t-glow-b{animation-delay:-1.4s}
+@keyframes t-glow{0%,100%{opacity:.05;transform:scale(.9)}50%{opacity:1;transform:scale(1.06)}}
+.t-beam{transform-box:fill-box;transform-origin:50% 0;opacity:.9;animation:t-beam var(--d) ease-in-out infinite alternate}
+.t-beam:nth-of-type(odd){animation-direction:alternate-reverse}
+@keyframes t-beam{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
+.t-shine{animation:t-shine 3.6s cubic-bezier(.5,0,.5,1) infinite}
+@keyframes t-shine{0%{transform:translateX(0)}70%,100%{transform:translateX(920px)}}
+.t-star{transform-box:fill-box;transform-origin:center;opacity:0;animation:t-star 2.4s ease-in-out infinite;animation-delay:var(--d)}
+@keyframes t-star{0%,100%{opacity:0;transform:scale(.2) rotate(0)}40%{opacity:1;transform:scale(1.15) rotate(45deg)}70%{opacity:0;transform:scale(.4) rotate(90deg)}}
+.t-logo{animation:t-logo 2.6s ease-in-out infinite}
+@keyframes t-logo{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+:root[data-reduce-motion=true] :is(.t-glow,.t-beam,.t-shine,.t-star,.t-logo){animation:none}
+:root[data-reduce-motion=true] .t-star{opacity:0}
