@@ -1,4 +1,4 @@
-// Live2D 風の立ち絵：部品（img/chieri-rig/・img/iori-rig/・img/pino-rig/）を WebGL のメッシュで動かす。キャラは rig.json の char で決まる（表情・動きの表は CHARS）。
+// Live2D 風の立ち絵：部品（img/chieri-rig/・img/iori-rig/・img/pino-rig/・img/suzu-rig/）を WebGL のメッシュで動かす。キャラは rig.json の char で決まる（表情・動きの表は CHARS）。
 // 呼吸（胸が上下）・頭のゆれと傾き・髪のなびき（頭の動きに遅れてついてくる）・腕の関節・まばたき・口パク。
 // 使い方：const live = await ChieriLive.create(canvas, 'img/chieri-rig/');
 //         live.set({ face:'笑顔' })            // WhichLive の表情名（FACES のキー）
@@ -109,6 +109,30 @@
     BY_FILE: { base: 'ふつう', niko: '笑顔', talk: '話す', surprise: '驚く', trouble: '困る', doya: 'ドヤ', jito: 'ジト目' },
     start: { expr: 'base', tilt: -1 },
   };
+  // すず：手の絵は1種なので、腕はイオリ・ピノと同じ。メガネは前髪の上（rig.json の glasses）
+  const SUZU = {
+    MOTIONS: IORI.MOTIONS,
+    EXPRS: {
+      base: { eye: 'eye_open', mouth: 'mouth_n', brow: 'base', blink: true },
+      niko: { eye: 'eye_open', mouth: 'mouth_n', brow: 'base', blink: true },   // 元の絵：目は開いて口を閉じた笑み
+      talk: { eye: 'eye_open', mouth: 'mouth_smile', brow: 'base', blink: true },
+      surprise: { eye: 'eye_surprise', mouth: 'mouth_surprise', brow: 'expr_surprise', blink: true },
+      trouble: { eye: 'eye_trouble', mouth: 'mouth_trouble', brow: 'expr_trouble', blink: true },
+      doya: { eye: 'eye_closed', mouth: 'mouth_n', brow: 'base' },
+      oowarai: { eye: 'eye_closed', mouth: 'mouth_a', brow: 'base' },
+    },
+    FACES: {
+      'ふつう': { motion: 'idle', expr: 'base', tilt: -1 },
+      '笑顔': { motion: 'idle', expr: 'niko', tilt: -3 },
+      '話す': { motion: 'idle', expr: 'talk', tilt: -1 },
+      '驚く': { motion: 'open', expr: 'surprise', tilt: 0 },
+      '困る': { motion: 'idle', expr: 'trouble', tilt: 5 },
+      'ドヤ': { motion: 'idle', expr: 'doya', tilt: -6, chin: -4 },
+      '大笑い': { motion: 'open', expr: 'oowarai', tilt: -5 },
+    },
+    BY_FILE: { base: 'ふつう', niko: '笑顔', talk: '話す', surprise: '驚く', trouble: '困る', doya: 'ドヤ', oowarai: '大笑い' },
+    start: { expr: 'base', tilt: -1 },
+  };
   // GESTURES：話している間に入れ替える身振り（1行の中で 2〜3 回）。顔の表にない表情（考える・困るなど）では腕は変えない
   // SMILE：ときどき目を閉じて笑う時の目と眉
   const CHARS = {
@@ -121,6 +145,7 @@
     // browUnder：眉を肌の上・髪の下に描く（イオリの眉は髪と同じ水色で、端が前髪の下に入る）
     iori: { ...IORI, GESTURES: [], SMILE: { eye: 'eye_smile', brow: 'smile' }, lively: new Set(), browUnder: true },
     pino: { ...PINO, GESTURES: [], SMILE: { eye: 'eye_smile', brow: 'base' }, lively: new Set() },
+    suzu: { ...SUZU, GESTURES: [], SMILE: { eye: 'eye_smile', brow: 'base' }, lively: new Set() },
   };
   const TALK = ['mouth_a', 'mouth_i', 'mouth_u', 'mouth_e', 'mouth_o', 'mouth_a', 'mouth_n'];
 
@@ -140,7 +165,7 @@
 
     // 部品＝テクスチャ＋メッシュ（rest：元の位置、out：毎フレーム動かした位置）
     // 画像は全部まとめて読み始める（1枚ずつ待つと、本番では表示までに 10 秒ほどかかった）
-    const IM = {}, files = [R.layers, R.face, R.brows, ...['L', 'R'].flatMap(k => [{ a: R.arms[k] }, R.hands[k]])].flatMap(o => Object.values(o).map(e => e.file));
+    const IM = {}, files = [R.layers, R.face, R.brows, R.glasses ? { g: R.glasses } : {}, ...['L', 'R'].flatMap(k => [{ a: R.arms[k] }, R.hands[k]])].flatMap(o => Object.values(o).map(e => e.file));
     for (const f of files) { IM[f] = img(base + f); IM[f].catch(() => {}); }
     async function part(e, verts, tris) {
       const im = await (IM[e.file] || img(base + e.file));
@@ -175,6 +200,7 @@
     const F = {}; for (const [k, e] of Object.entries(R.face)) F[k] = await part(e, quad(e), [[0, 1, 2], [0, 2, 3]]);
     const BR = {}; for (const [k, e] of Object.entries(R.brows)) BR[k] = await part(e, quad(e), [[0, 1, 2], [0, 2, 3]]);
     // faceTop：目・顔の絵のうち、前髪の上にはみ出す線（まつ毛など）。前髪の後にもう一度描く（イオリ、12/10 まつ毛が前髪で消えていた）
+    const GL = R.glasses ? await part(R.glasses, quad(R.glasses), [[0, 1, 2], [0, 2, 3]]) : null;   // メガネ（すず）
     const FT = {}; for (const [k, e] of Object.entries(R.faceTop || {})) FT[k] = await part(e, quad(e), [[0, 1, 2], [0, 2, 3]]);
     const arm = {}, REST = {};
     for (const s of ['L', 'R']) {
@@ -304,6 +330,7 @@
       for (let i = 0; i < bp.n; i++) { o[2 * i] = r[2 * i]; o[2 * i + 1] = r[2 * i + 1] + bodyDy(r[2 * i + 1], br); }
       hair(L.hair_back, H, t, br, 12, -yw * 4, 0.9);
       rigid(L.head, H, yw * 2, sp.nod.x * 0.2);
+      if (GL) rigid(GL, H, yw * 2, sp.nod.x * 0.2);                        // メガネは顔の肌と同じ動き
       hair(L.hair_side, H, t, br, 16, yw * 3, 2.1);
       rigid(L.hair_front, H, yw * 5, sp.nod.x * 0.1);
       { const P = L.hair_front, rr = P.rest, oo = P.out;                     // 前髪の毛先も少し揺らす
@@ -329,7 +356,7 @@
       const under = ['L', 'R'].filter(s => !arm[s].over), over = ['L', 'R'].filter(s => arm[s].over);
       draw(L.hair_back); draw(L.body); arms(under);
       draw(L.head); for (const P of [Fp, Fe, Fm]) if (P) draw(P); if (Bw && CH.browUnder) draw(Bw);
-      draw(L.hair_side); draw(L.hair_front); if (Te) draw(Te); if (Bw && !CH.browUnder) draw(Bw); arms(over);
+      draw(L.hair_side); draw(L.hair_front); if (Te) draw(Te); if (Bw && !CH.browUnder) draw(Bw); if (GL) draw(GL); arms(over);
       raf = requestAnimationFrame(frame);
     }
     const api = {
