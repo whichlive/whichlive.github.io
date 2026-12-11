@@ -167,6 +167,13 @@
     gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, 'precision mediump float;varying vec2 v;uniform sampler2D t;uniform float a;void main(){gl_FragColor=texture2D(t,v)*a;}'));
     gl.linkProgram(prog);
     const LP = gl.getAttribLocation(prog, 'p'), LU = gl.getAttribLocation(prog, 'uv'), UV = gl.getUniformLocation(prog, 'vw'), UA = gl.getUniformLocation(prog, 'a');
+    // 瞳（12/11）：瞳の絵を少しずらして読み、白目の形（mask）の中だけに描く。頂点は白目だけの目（gaze.base）と同じ
+    const progI = gl.createProgram();
+    gl.attachShader(progI, sh(gl.VERTEX_SHADER, 'attribute vec2 p;attribute vec2 uv;uniform vec4 vw;varying vec2 v;void main(){v=uv;gl_Position=vec4((p.x-vw.x)/vw.z*2.0-1.0,1.0-(p.y-vw.y)/vw.w*2.0,0.0,1.0);}'));
+    gl.attachShader(progI, sh(gl.FRAGMENT_SHADER, 'precision mediump float;varying vec2 v;uniform sampler2D t;uniform sampler2D m;uniform vec2 o;uniform float a;void main(){gl_FragColor=texture2D(t,v-o)*texture2D(m,v).a*a;}'));
+    gl.linkProgram(progI);
+    const IP = gl.getAttribLocation(progI, 'p'), IU = gl.getAttribLocation(progI, 'uv'), IV = gl.getUniformLocation(progI, 'vw'), IA = gl.getUniformLocation(progI, 'a'), IO = gl.getUniformLocation(progI, 'o');
+    gl.useProgram(progI); gl.uniform1i(gl.getUniformLocation(progI, 't'), 0); gl.uniform1i(gl.getUniformLocation(progI, 'm'), 1);
 
     // 部品＝テクスチャ＋メッシュ（rest：元の位置、out：毎フレーム動かした位置）
     // 画像は全部まとめて読み始める（1枚ずつ待つと、本番では表示までに 10 秒ほどかかった）
@@ -206,6 +213,26 @@
     const BR = {}; for (const [k, e] of Object.entries(R.brows)) BR[k] = await part(e, quad(e), [[0, 1, 2], [0, 2, 3]]);
     // faceTop：目・顔の絵のうち、前髪の上にはみ出す線（まつ毛など）。前髪の後にもう一度描く（イオリ、12/10 まつ毛が前髪で消えていた）
     const GL = R.glasses ? await part(R.glasses, quad(R.glasses), [[0, 1, 2], [0, 2, 3]]) : null;   // メガネ（すず）
+    let G = null;                                                          // 視線：白目だけの目・瞳・白目の形（rig.json の gaze。ないキャラは今まで通り）
+    if (R.gaze && opt.gaze !== false) {
+      const q = e => [[0, 1, 2], [0, 2, 3]];
+      const [gb, gi, gm] = await Promise.all(['base', 'iris', 'mask'].map(k => part(R.gaze[k], quad(R.gaze[k]), q())));
+      G = { base: gb, iris: gi.tex, mask: gm.tex, room: R.gaze.room || [4, 2.5], w: R.gaze.base.w, h: R.gaze.base.h };
+    }
+    function drawIris(alpha) {
+      const P = G.base;
+      gl.useProgram(progI); gl.uniform4f(IV, ...view); gl.uniform1f(IA, alpha);
+      gl.uniform2f(IO, gaze.x.x * G.room[0] / G.w, gaze.y.x * G.room[1] / G.h);
+      gl.bindBuffer(gl.ARRAY_BUFFER, P.b.pos); gl.bufferData(gl.ARRAY_BUFFER, P.out, gl.DYNAMIC_DRAW);
+      gl.enableVertexAttribArray(IP); gl.vertexAttribPointer(IP, 2, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, P.b.uv); gl.enableVertexAttribArray(IU); gl.vertexAttribPointer(IU, 2, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, P.b.idx);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, G.mask); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, G.iris);
+      gl.drawElements(gl.TRIANGLES, P.count, gl.UNSIGNED_SHORT, 0);
+      gl.useProgram(prog);
+    }
+    // 目を描く：開いた目なら、白目だけの目＋動く瞳
+    const drawEye = (P, alpha = 1) => { if (G && P === F.eye_open) { draw(G.base, 0, G.base.count, alpha); drawIris(alpha); } else draw(P, 0, P.count, alpha); };
     const FT = {}; for (const [k, e] of Object.entries(R.faceTop || {})) FT[k] = await part(e, quad(e), [[0, 1, 2], [0, 2, 3]]);
     const arm = {}, REST = {};
     for (const s of ['L', 'R']) {
@@ -251,6 +278,8 @@
     // 目の切り替え（12/11）：前の目の上に新しい目を薄く重ねていき、パッと替わらないようにする。
     // eA：前の目、eB：新しい目、eK：重ねる濃さ（0→1）、eS：1までの秒数（まばたきは短く、表情の切り替えは長め）
     let eA = null, eB = null, eK = 1, eS = 0.04;
+    // 視線：ときどき別の所へさっと目を動かす（gazeAt）。頭の向き（yawGoal）にも少しつられる。-1〜1
+    const gaze = { x: { x: 0, v: 0 }, y: { x: 0, v: 0 } }; let gazeAt = 1, gazeGoal = [0, 0];
     const bob = { x: 0, v: 0 };
     const kick = (v, nod = 1) => { bob.v += v; nodKick = Math.max(nodKick, nod); };
     const [NX, NY] = R.neck, [F0, F1] = R.fade;
@@ -359,6 +388,13 @@
         eA = eK < 0.5 ? eA : eB; eB = eye; eK = eA ? 0 : 1; eS = blinky ? 0.035 : 0.12;
       }
       eK = Math.min(1, eK + dt / eS);
+      if (t > gazeAt) {
+        const r = Math.random(), talk = st.talking;
+        gazeGoal = r < (talk ? 0.6 : 0.35) ? [0, 0] : [(Math.random() * 2 - 1) * (talk ? 0.5 : 1), (Math.random() * 2 - 1) * 0.6];
+        gazeAt = t + (talk ? 0.6 + Math.random() * 1.2 : 0.8 + Math.random() * 2.2);
+      }
+      const gx = Math.max(-1, Math.min(1, gazeGoal[0] + yawGoal * 0.25));
+      { const f = Math.min(1, dt * 22); gaze.x.x += (gx - gaze.x.x) * f; gaze.y.x += (gazeGoal[1] - gaze.y.x) * f; }   // さっと動いて止まる
       let mouth = ex.mouth;
       if (st.talking) { mouthT -= dt; if (mouthT <= 0) { mouthI = (mouthI + 1 + Math.floor(Math.random() * 3)) % TALK.length; mouthT = 0.07 + Math.random() * 0.07; } mouth = TALK[mouthI]; }
 
@@ -378,6 +414,7 @@
       const Fe = Fp ? null : F[eye], Fm = Fp && !st.talking ? null : F[mouth], Bw = ex.patch && !ex.brow ? BR[ex.patch] || null : ex.brow === null ? null : BR[ex.brow] || BR.base;
       const Te = ex.patch ? FT[ex.patch] : FT[eye];                        // 前髪の上に描き直すまつ毛（目の絵と同じ動き）
       const fade = !Fp && eK < 1 && eA && eA !== eye, Fe0 = fade ? F[eA] : null, Te0 = fade ? FT[eA] : null;
+      if (G && (Fe === F.eye_open || Fe0 === F.eye_open)) rigid(G.base, H, yw * 7, sp.nod.x * 0.6);
       for (const [P, k, n] of [[Fp, 7, 0.6], [Fe0, 7, 0.6], [Te0, 7, 0.6], [Fe, 7, 0.6], [Te, 7, 0.6], [Fm, 6.5, 0.7], [Bw, 6, 0.5]]) if (P) rigid(P, H, yw * k, sp.nod.x * n);
       const hL = poseArm(arm.L, br), hR = poseArm(arm.R, br);
 
@@ -396,7 +433,7 @@
       if (CH.armsBehind) { draw(L.hair_back); arms(under); draw(L.body); } else { draw(L.hair_back); draw(L.body); arms(under); }
       // 目：前の目をそのまま描き、その上に新しい目を eK の濃さで重ねる
       const ek = Fe0 ? eK * eK * (3 - 2 * eK) : 1;
-      draw(L.head); if (Fp) draw(Fp); if (Fe0) draw(Fe0); if (Fe) draw(Fe, 0, Fe.count, ek); if (Fm) draw(Fm); if (Bw && CH.browUnder) draw(Bw);
+      draw(L.head); if (Fp) draw(Fp); if (Fe0) drawEye(Fe0); if (Fe) drawEye(Fe, ek); if (Fm) draw(Fm); if (Bw && CH.browUnder) draw(Bw);
       draw(L.hair_side); draw(L.hair_front); if (Te0) draw(Te0, 0, Te0.count, 1 - ek); if (Te) draw(Te, 0, Te.count, Te0 ? ek : 1); if (Bw && !CH.browUnder) draw(Bw); if (GL) draw(GL); arms(over);
       raf = requestAnimationFrame(frame);
     }
