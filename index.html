@@ -516,8 +516,10 @@ function parseRefs(v){
 async function loadScenario(){
   const get=async f=>{const res=await fetch(`scenario/${f}`,{cache:'no-cache'});if(!res.ok)throw new Error(`${f}（${res.status}）`);return parseCSV(await res.text())};
   const warn=(f,row,msg)=>scenarioIssues.push(`${f} ${row}行目：${msg}`);
-  const tp=await get('topics.csv');
-  const isReady=r=>['○','〇','◯','o','O'].includes(r['公開']);
+  // 公開「確認用」のテーマは確認用ページ（/preview/、または ?preview）だけで遊べる。本番では一覧にも出さない
+  const PREVIEW=/\/preview\//.test(location.pathname)||new URLSearchParams(location.search).has('preview');
+  const tp=(await get('topics.csv')).filter(r=>PREVIEW||r['公開']!=='確認用');
+  const isReady=r=>['○','〇','◯','o','O'].includes(r['公開'])||(PREVIEW&&r['公開']==='確認用');
   // 掛け合いはテーマごとのファイル。公開するテーマ（○）の分と intro.csv だけ読む
   const files=[[INTRO_SCENE,INTRO_FILE],...tp.filter(r=>/^[\w-]+$/.test(r['議題キー']||'')&&isReady(r)).map(r=>[r['議題キー'],r['議題キー']+'.csv'])];
   const sc=(await Promise.all(files.map(async([scene,f])=>{

@@ -33,6 +33,7 @@ h1{font:700 clamp(26px,4vw,36px)/1.05 "Zen Old Mincho",serif;margin:0;text-wrap:
 .who.L{left:0;margin-left:var(--lm,0)}.who.R{right:0;margin-right:var(--lm,0)}
 .who.live{height:calc(66% * var(--k,1));bottom:calc(66% * (1 - var(--k,1)))}
 .stage.full .who.live{height:96%;bottom:0}
+.stage.full .who.live.L{margin-left:var(--lmf,var(--lm,0))}.stage.full .who.live.R{margin-right:var(--lmf,var(--lm,0))}
 .who.off{filter:brightness(.5) drop-shadow(0 6px 14px #0009);transform:translateY(3%)}
 .tbox{position:relative;margin:14px 12px 12px;padding:24px 24px 22px;border:3px solid #e9e8ef;border-radius:8px;min-height:120px;background:#fff;color:#302b45;cursor:default;box-shadow:0 3px 0 #0002}
 .tbox.talk{cursor:pointer}
@@ -471,7 +472,7 @@ setTimeout(function(){var b=document.getElementById('boot');if(b&&!b.dataset.ok)
 // 表情を増やすときは、画像を置いてここに1つ足す。CSV にはファイル名（niko など）を書いてもよい
 const CH={
   C:{name:'ちえり',dir:'chieri',color:'#f25c8a',faces:{'手をふる':'wave_niko','考える':'think','指さしドヤ':'point_doya','両手でびっくり':'hands_surprise','考えてウインク':'think_wink','手をふって大笑い':'wave_oowarai','笑顔':'niko','話す':'talk','困る':'trouble','驚く':'surprise'},talk:true},
-  S:{name:'すず',dir:'suzu',color:'#1fc08e',faces:{'ふつう':'base','笑顔':'niko','話す':'talk','驚く':'surprise','ドヤ':'doya','困る':'trouble','大笑い':'oowarai'}},
+  S:{name:'すず',dir:'suzu',color:'#1fc08e',faces:{'ふつう':'base','笑顔':'niko','話す':'talk','驚く':'surprise','ドヤ':'doya','困る':'trouble','大笑い':'oowarai'},talk:true,stillTalk:true},   // stillTalk：口パクの画像（_talk）がない。口パクは Live2D 風の時だけ
   I:{name:'イオリ',dir:'iori',color:'#4fb6ec',faces:{'ふつう':'base','話す':'base','笑顔':'niko','驚く':'surprise','困る':'trouble','ドヤ':'doya','いたずら':'itazura','いたずら口閉じ':'itazura_close','にやり':'niyari','てへぺろ':'tehepero'},talk:true},
   // ピノは Live2D 風（img/pino-rig/）だけで表情を出す。WebGL が使えない端末では、どの表情も笑顔の画像 1 枚（still）
   P:{name:'ピノ',dir:'pino',color:'#c3a6f5',faces:{'ふつう':'base','笑顔':'niko','話す':'talk','驚く':'surprise','困る':'trouble','ドヤ':'doya','ジト目':'jito'},talk:true,still:'niko'}
@@ -519,8 +520,10 @@ function parseRefs(v){
 async function loadScenario(){
   const get=async f=>{const res=await fetch(`scenario/${f}`,{cache:'no-cache'});if(!res.ok)throw new Error(`${f}（${res.status}）`);return parseCSV(await res.text())};
   const warn=(f,row,msg)=>scenarioIssues.push(`${f} ${row}行目：${msg}`);
-  const tp=await get('topics.csv');
-  const isReady=r=>['○','〇','◯','o','O'].includes(r['公開']);
+  // 公開「確認用」のテーマは確認用ページ（/preview/、または ?preview）だけで遊べる。本番では一覧にも出さない
+  const PREVIEW=/\/preview\//.test(location.pathname)||new URLSearchParams(location.search).has('preview');
+  const tp=(await get('topics.csv')).filter(r=>PREVIEW||r['公開']!=='確認用');
+  const isReady=r=>['○','〇','◯','o','O'].includes(r['公開'])||(PREVIEW&&r['公開']==='確認用');
   // 掛け合いはテーマごとのファイル。公開するテーマ（○）の分と intro.csv だけ読む
   const files=[[INTRO_SCENE,INTRO_FILE],...tp.filter(r=>/^[\w-]+$/.test(r['議題キー']||'')&&isReady(r)).map(r=>[r['議題キー'],r['議題キー']+'.csv'])];
   const sc=(await Promise.all(files.map(async([scene,f])=>{
@@ -972,9 +975,9 @@ function setCast(keys){
     const el=$('who'+sl);delete el.dataset.set;delete el.dataset.face;clearTimeout(talkTimers[k]);
   });
 }
-// ちえり・イオリ・ピノは Live2D 風（chieri-live.js：部品をメッシュで動かす canvas）。読み込めたら、そのキャラのいる枠の img を canvas に入れ替える。
+// ちえり・イオリ・ピノ・すずは Live2D 風（chieri-live.js：部品をメッシュで動かす canvas）。読み込めたら、そのキャラのいる枠の img を canvas に入れ替える。
 // ほかの人がその枠に入る時は img に戻す。$('who'+枠) はどちらか今入っている方を返す
-const LIVE={C:{dir:'chieri'},I:{dir:'iori'},P:{dir:'pino'}},LIVE_IMG={};
+const LIVE={C:{dir:'chieri'},I:{dir:'iori'},P:{dir:'pino'},S:{dir:'suzu'}},LIVE_IMG={};
 function liveOff(sl){   // 枠に canvas が入っていたら img に戻す
   const cv=$('who'+sl),L=cv&&Object.values(LIVE).find(L=>L.cv===cv);if(!L)return cv;
   const im=LIVE_IMG[sl];im.className=cv.className.replace(/\blive\b/,'').trim();for(const d of ['face','set'])if(cv.dataset[d]!=null)im.dataset[d]=cv.dataset[d];else delete im.dataset[d];
@@ -994,7 +997,8 @@ const liveReady=Promise.resolve().then(async()=>{
     const cv=document.createElement('canvas');cv.setAttribute('aria-hidden','true');
     const api=(await ChieriLive.create(cv,`img/${L.dir}-rig/`)).stop(),V=api.view;cv.style.aspectRatio=V[2]+'/'+V[3];cv.style.setProperty('--k',V[3]/api.bustH);
     // canvas は描く範囲の広さ（ちえりは腕を伸ばした手まで入る）。前の画像より広いぶん外へずらし、立ち位置は前の画像と同じにする
-    new ResizeObserver(()=>cv.style.setProperty('--lm',-(cv.clientHeight*(V[2]-api.imgW)/2/V[3])+'px')).observe(cv);
+    // --lmf：全身の時は手まで入る幅（fullW）で寄せる（すずは前の画像の幅だと手が画面の外へ出た。12/10）
+    new ResizeObserver(()=>{const h=cv.clientHeight;cv.style.setProperty('--lm',-(h*(V[2]-api.imgW)/2/V[3])+'px');cv.style.setProperty('--lmf',-(h*(V[2]-api.fullW)/2/V[3])+'px')}).observe(cv);
     L.api=api;L.cv=cv;
     const sl=slotOf[k],el=sl&&$('who'+sl);if(el?.dataset.face)setFace(k,el.dataset.face,false);   // 読み込み中に出ていたら差し替える
   }).map(p=>p.catch(e=>console.warn('chieri-live',e))));
@@ -1005,8 +1009,8 @@ function setFace(k,face,talking){
   el.dataset.face=face;
   if(el===LIVE[k]?.cv){LIVE[k].api.set({file:face,talking:!!talking,lively:!settings.reduceMotion});return}
   if(c.still){const src=`img/${c.dir}/${c.still}.webp`;if(el.getAttribute('src')!==src)el.src=src;el.classList.remove('anim');return}
-  el.classList.toggle('anim',!!c.talk);
-  const src=`img/${c.dir}/${face}${c.talk&&talking?'_talk':''}.webp`;
+  el.classList.toggle('anim',!!c.talk&&!c.stillTalk);
+  const src=`img/${c.dir}/${face}${c.talk&&!c.stillTalk&&talking?'_talk':''}.webp`;
   if(el.getAttribute('src')!==src)el.src=src;
 }
 function talkFor(k,text){
@@ -1025,7 +1029,7 @@ function talkFor(k,text){
 }
 function preloadTalk(lines){
   const seen=new Set();
-  for(const l of lines){const c=CH[l.who];if(c?.talk&&!c.still&&!LIVE[l.who]?.api&&l.face&&!seen.has(l.face)){seen.add(l.face);const i=new Image();i.src=`img/${c.dir}/${l.face}_talk.webp`}}
+  for(const l of lines){const c=CH[l.who];if(c?.talk&&!c.still&&!c.stillTalk&&!LIVE[l.who]?.api&&l.face&&!seen.has(l.face)){seen.add(l.face);const i=new Image();i.src=`img/${c.dir}/${l.face}_talk.webp`}}
 }
 function cast(speaker,face){
   for(const k of castKeys){
