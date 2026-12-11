@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
-<title>ちえりの髪の揺れ 前後の比べ</title>
+<title>髪の揺れ 前後の比べ</title>
 <style>
 body{margin:0;background:#1c1946;color:#f3ecdf;font:15px/1.6 "Zen Kaku Gothic New",sans-serif}
 .row{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;padding:12px;background:url(../img/room/bg.webp) center/cover}
@@ -11,15 +11,19 @@ figcaption{display:inline-block;margin-top:6px;padding:2px 12px;border-radius:99
 p{max-width:640px;margin:12px auto;padding:0 16px}
 </style></head><body>
 <div class="row">
-  <figure><div class="box" id="b0"><canvas id="c0"></canvas></div><figcaption>前（1回目に弱めた版）</figcaption></figure>
-  <figure><div class="box" id="b1"><canvas id="c1"></canvas></div><figcaption>後（さらに弱めた版）</figcaption></figure>
+  <figure><div class="box" id="b0"><canvas id="c0"></canvas></div><figcaption>前（高さごとに決まった波）</figcaption></figure>
+  <figure><div class="box" id="b1"><canvas id="c1"></canvas></div><figcaption>後（つながったばね）</figcaption></figure>
 </div>
+<p id="who"></p>
 <p>どちらも「話す」で口パク中です。話している間は 1〜2 秒ごとに身振りが変わり、頭が左右に振れます。そのときの髪の揺れ方を比べてください。</p>
-<script src="../chieri-live.js?v=19"></script>
+<script src="../chieri-live.js?v=20"></script>
 <script>
 (async()=>{
-  for(const [i,hair] of [[0,{gain:0.45,damp:1.8}],[1,null]]){
-    const cv=document.getElementById('c'+i),live=await ChieriLive.create(cv,'../img/chieri-rig/',hair?{hair}:{});
+  // ?c=chieri|iori|pino|suzu。左は前のやり方（chain:false）、右は今のやり方。揺れの強さはどちらもキャラの設定のまま
+  const NAMES={chieri:'ちえり',iori:'イオリ',pino:'ピノ',suzu:'すず'},C=NAMES[new URLSearchParams(location.search).get('c')]?new URLSearchParams(location.search).get('c'):'chieri';
+  document.getElementById('who').innerHTML=Object.entries(NAMES).map(([k,n])=>k===C?'<b>'+n+'</b>':'<a style="color:#ffd" href="?c='+k+'">'+n+'</a>').join(' ／ ');
+  for(const [i,hair] of [[0,{chain:false}],[1,null]]){
+    const cv=document.getElementById('c'+i),live=await ChieriLive.create(cv,'../img/'+C+'-rig/',hair?{hair}:{});
     const V=live.view,bx=document.getElementById('b'+i),h=bx.clientHeight*V[3]/live.bustH;
     cv.style.height=h+'px';cv.style.width=h*V[2]/V[3]+'px';bx.style.width=bx.clientHeight*live.imgW/live.bustH+'px';
     live.set({face:'話す',talking:true,lively:true});

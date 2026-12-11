@@ -223,7 +223,26 @@
     // ─ 状態 ─
     // lively：大きく動く（動きを減らす設定では false）。face：今の表情名（身振りを入れ替えてよいか決める）
     // 髪の揺れの強さ（HG）と収まりの速さ（HD）。キャラの表の hair で替える
-    const HG = opt.hair?.gain ?? CH.hair?.gain ?? 1, HD = opt.hair?.damp ?? CH.hair?.damp ?? 1, BRAID = !!CH.hair?.braid;   // opt.hair：比べるページ用
+    const HG = opt.hair?.gain ?? CH.hair?.gain ?? 1, HD = opt.hair?.damp ?? CH.hair?.damp ?? 1, BRAID = !!CH.hair?.braid;
+    // 髪の鎖（12/11）：根元から毛先までを CN 個の点の鎖にし、各点が一つ上の点をばねで追う。根元の動きが遅れて毛先へ伝わり、
+    // 毛先がしなる（前は高さごとに決まった波を足していて、強くすると不自然だった）。opt.hair.chain === false で前のやり方（比べるページ用）
+    const CHAIN = opt.hair?.chain ?? true, CN = 7;
+    const chains = ['L', 'R', 'L2', 'R2'].map((k, j) => ({ k, ph: j * 1.3, x: new Float32Array(CN), v: new Float32Array(CN) }));
+    const CHI = { L: chains[0], R: chains[1], L2: chains[2], R2: chains[3] };
+    function stepChains(dt) {
+      for (const c of chains) {
+        const root = sp['hair' + c.k].x, w = 0.35 * st.wind;
+        c.x[0] = root + w * (Math.sin(t * 1.45 + c.ph) + 0.45 * Math.sin(t * 2.6 + c.ph * 1.7));   // 根元：頭の動き＋風
+        for (let n = 0; n < 2; n++) {                                          // 2回に分けて安定させる
+          const h = dt / 2;
+          for (let i = 1; i < CN; i++) {
+            const a = 70 * (c.x[i - 1] - c.x[i]) - 5 * HD * c.v[i];       // 少しだけ行き過ぎて戻る（しなり）
+            c.v[i] += a * h; c.x[i] += c.v[i] * h;
+          }
+        }
+      }
+    }
+    const chainAt = (c, u) => { const f = Math.min(CN - 1, Math.max(0, u * (CN - 1))), i = Math.min(CN - 2, Math.floor(f)), r = f - i; return c.x[i] * (1 - r) + c.x[i + 1] * r; };   // opt.hair：比べるページ用
     const st = { motion: 'idle', chin: 0, talking: false, wind: 0.4, lively: true, face: '', ...CH.start };
     const sp = { tilt: { x: st.tilt, v: 0 }, yaw: { x: 0, v: 0 }, nod: { x: 0, v: 0 }, hairL: { x: 0, v: 0 }, hairR: { x: 0, v: 0 }, hairL2: { x: 0, v: 0 }, hairR2: { x: 0, v: 0 }, front: { x: 0, v: 0 } };
     let blinkAt = 1.5, blinkT = -1, mouthT = 0, mouthI = 0, yawGoal = 0, yawAt = 2, nodKick = 0;
@@ -252,7 +271,10 @@
         // BRAID（すずの三つ編み）：束ごと・高さごとに波打たせず、左右それぞれ一本の房として振り子のように揺らす（12/10「髪の変形が多すぎ」）
         const ph = BRAID ? (L0 ? 0 : 1.7) : x * 0.031 + lp + (L0 ? 0 : 1.7), g = BRAID ? 1 : 0.75 + 0.25 * Math.sin(x * 0.047 + lp * 2.3);
         const wv = BRAID ? Math.sin(t * 1.45 + ph) : Math.sin(t * (1.45 + 0.25 * Math.sin(x * 0.013 + lp)) - y * 0.012 + ph) + 0.45 * Math.sin(t * 2.6 - y * 0.02 + ph * 1.7);
-        X += amp * g * (side + 0.35 * st.wind * wv);
+        if (CHAIN) {                                                           // 鎖：高さで鎖の位置を決め、内側・外側の束をまぜる
+          const u = (y - 380) / Math.max(1, P.e.y + P.e.h - 380), lean = L0 ? CHI.L : CHI.R, lean2 = L0 ? CHI.L2 : CHI.R2;
+          X += amp * g * (chainAt(lean, u) * (1 - d) + chainAt(lean2, u) * d);
+        } else X += amp * g * (side + 0.35 * st.wind * wv);
         Y += amp * 0.15 * Math.abs(side);
         o[2 * i] = X; o[2 * i + 1] = Y;
       }
@@ -314,6 +336,7 @@
       spring(sp.hairL2, 0, dt, 6, 1.6 * HD); sp.hairL2.v += push * 1.25;       // 外側の束：ゆっくり大きく遅れる
       spring(sp.hairR2, 0, dt, 6.5, 1.7 * HD); sp.hairR2.v += push * 1.15;
       spring(sp.front, -sp.tilt.x * 0.15, dt, 40, 6);
+      if (CHAIN) stepChains(dt);
       const br = 3.2 * (0.5 - 0.5 * Math.cos(t * 2 * Math.PI / 3.4)) - bob.x;  // 呼吸 3.4 秒＋弾み（腰は動かないので、下の切れ目は見えない）
       const th = sp.tilt.x * DEG, H = { c: Math.cos(th), s: Math.sin(th), tx: 0, ty: bodyDy(NY, br) + sp.nod.x * 0.4 };
       const yw = sp.yaw.x;                                                  // -1〜1：顔の部品ほど大きくずらす
