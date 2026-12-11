@@ -248,6 +248,9 @@
     let blinkAt = 1.5, blinkT = -1, mouthT = 0, mouthI = 0, yawGoal = 0, yawAt = 2, nodKick = 0;
     // 身振りの入れ替え（beat）・体の弾み（bob）・目を閉じて笑う（smileUntil）
     let beatAt = 0, beat = null, smileUntil = 0, wasTalking = false;
+    // 目の切り替え（12/11）：前の目の上に新しい目を薄く重ねていき、パッと替わらないようにする。
+    // eA：前の目、eB：新しい目、eK：重ねる濃さ（0→1）、eS：1までの秒数（まばたきは短く、表情の切り替えは長め）
+    let eA = null, eB = null, eK = 1, eS = 0.04;
     const bob = { x: 0, v: 0 };
     const kick = (v, nod = 1) => { bob.v += v; nodKick = Math.max(nodKick, nod); };
     const [NX, NY] = R.neck, [F0, F1] = R.fade;
@@ -351,6 +354,11 @@
       if (t > blinkAt) { blinkT = 0; blinkAt = t + 2.2 + Math.random() * 3.5 + (Math.random() < 0.15 ? -1.8 : 0); }
       let eye = ex.eye;
       if (blinkT >= 0) { blinkT += dt; if (ex.blink) eye = blinkT < 0.05 ? 'eye_half' : blinkT < 0.12 ? 'eye_closed' : blinkT < 0.17 ? 'eye_half' : eye; if (blinkT > 0.17) blinkT = -1; }
+      if (eye !== eB) {
+        const blinky = /half|closed/.test(eye + '|' + eB);
+        eA = eK < 0.5 ? eA : eB; eB = eye; eK = eA ? 0 : 1; eS = blinky ? 0.035 : 0.12;
+      }
+      eK = Math.min(1, eK + dt / eS);
       let mouth = ex.mouth;
       if (st.talking) { mouthT -= dt; if (mouthT <= 0) { mouthI = (mouthI + 1 + Math.floor(Math.random() * 3)) % TALK.length; mouthT = 0.07 + Math.random() * 0.07; } mouth = TALK[mouthI]; }
 
@@ -369,7 +377,8 @@
       const Fp = ex.patch ? F[ex.patch + (st.talking ? '_nm' : '')] : null;
       const Fe = Fp ? null : F[eye], Fm = Fp && !st.talking ? null : F[mouth], Bw = ex.patch && !ex.brow ? BR[ex.patch] || null : ex.brow === null ? null : BR[ex.brow] || BR.base;
       const Te = ex.patch ? FT[ex.patch] : FT[eye];                        // 前髪の上に描き直すまつ毛（目の絵と同じ動き）
-      for (const [P, k, n] of [[Fp, 7, 0.6], [Fe, 7, 0.6], [Te, 7, 0.6], [Fm, 6.5, 0.7], [Bw, 6, 0.5]]) if (P) rigid(P, H, yw * k, sp.nod.x * n);
+      const fade = !Fp && eK < 1 && eA && eA !== eye, Fe0 = fade ? F[eA] : null, Te0 = fade ? FT[eA] : null;
+      for (const [P, k, n] of [[Fp, 7, 0.6], [Fe0, 7, 0.6], [Te0, 7, 0.6], [Fe, 7, 0.6], [Te, 7, 0.6], [Fm, 6.5, 0.7], [Bw, 6, 0.5]]) if (P) rigid(P, H, yw * k, sp.nod.x * n);
       const hL = poseArm(arm.L, br), hR = poseArm(arm.R, br);
 
       // 描く
@@ -385,11 +394,14 @@
           if (h && !top) draw(h); draw(arm[s].P, arm[s].front, arm[s].P.count); if (h && top) draw(h); } };
       const under = ['L', 'R'].filter(s => !arm[s].over), over = ['L', 'R'].filter(s => arm[s].over);
       if (CH.armsBehind) { draw(L.hair_back); arms(under); draw(L.body); } else { draw(L.hair_back); draw(L.body); arms(under); }
-      draw(L.head); for (const P of [Fp, Fe, Fm]) if (P) draw(P); if (Bw && CH.browUnder) draw(Bw);
-      draw(L.hair_side); draw(L.hair_front); if (Te) draw(Te); if (Bw && !CH.browUnder) draw(Bw); if (GL) draw(GL); arms(over);
+      // 目：前の目をそのまま描き、その上に新しい目を eK の濃さで重ねる
+      const ek = Fe0 ? eK * eK * (3 - 2 * eK) : 1;
+      draw(L.head); if (Fp) draw(Fp); if (Fe0) draw(Fe0); if (Fe) draw(Fe, 0, Fe.count, ek); if (Fm) draw(Fm); if (Bw && CH.browUnder) draw(Bw);
+      draw(L.hair_side); draw(L.hair_front); if (Te0) draw(Te0, 0, Te0.count, 1 - ek); if (Te) draw(Te, 0, Te.count, Te0 ? ek : 1); if (Bw && !CH.browUnder) draw(Bw); if (GL) draw(GL); arms(over);
       raf = requestAnimationFrame(frame);
     }
     const api = {
+      get eyeFade() { return { from: eA, to: eB, k: eK }; },          // 確かめる用（目の切り替えの途中か）
       char: R.char || 'chieri', imgW: R.img_w || 744, fullW: R.full_w || R.img_w || 744, bustH: bv[3], FACES, BY_FILE, view, MOTION_DEFS: MOTIONS, MOTIONS: Object.keys(MOTIONS), EXPRS: Object.keys(EXPRS), state: st,
       set(o) { if (o.file && BY_FILE[o.file]) o = { ...o, face: BY_FILE[o.file] }; delete o.file;
         if (o.face && FACES[o.face]) { if (o.face !== st.face) beat = null; Object.assign(st, { chin: 0, motion: 'idle' }, FACES[o.face]); st.face = o.face; }
