@@ -1,4 +1,4 @@
-// Live2D 風の立ち絵：部品（img/chieri-rig/・img/iori-rig/・img/pino-rig/・img/suzu-rig/）を WebGL のメッシュで動かす。キャラは rig.json の char で決まる（表情・動きの表は CHARS）。
+// Live2D 風の立ち絵：部品（img/chieri-rig/・img/iori-rig/・img/pino-rig/・img/suzu-rig/・img/milili-rig/）を WebGL のメッシュで動かす。キャラは rig.json の char で決まる（表情・動きの表は CHARS）。
 // 呼吸（胸が上下）・頭のゆれと傾き・髪のなびき（頭の動きに遅れてついてくる）・腕の関節・まばたき・口パク。
 // 使い方：const live = await ChieriLive.create(canvas, 'img/chieri-rig/');
 //         live.set({ face:'笑顔' })            // WhichLive の表情名（FACES のキー）
@@ -134,6 +134,31 @@
     BY_FILE: { base: 'ふつう', niko: '笑顔', talk: '話す', surprise: '驚く', trouble: '困る', doya: 'ドヤ', oowarai: '大笑い' },
     start: { expr: 'base', tilt: -1 },
   };
+  // みりり（12/11）：3D の一枚絵から作った部品。腕は体の層に入っていて動かさない（腕の部品は透明）。前髪・横の髪も頭の層に入っている。
+  // 元の絵は笑顔だけなので、閉じ目・半目・驚き・困りの目、開いた口・あいうえおは描き足し（S:\_Vector-Avator\sprite\milili の step4_parts.py）
+  const MILILI = {
+    MOTIONS: { idle: MOTIONS.idle },
+    EXPRS: {
+      base: { eye: 'eye_open', mouth: 'mouth_n', brow: 'base', blink: true },
+      niko: { eye: 'eye_smile', mouth: 'mouth_smile', brow: 'base' },
+      talk: { eye: 'eye_open', mouth: 'mouth_smile', brow: 'base', blink: true },
+      surprise: { eye: 'eye_surprise', mouth: 'mouth_surprise', brow: 'expr_surprise', blink: true },
+      trouble: { eye: 'eye_trouble', mouth: 'mouth_trouble', brow: 'expr_trouble', blink: true },
+      doya: { eye: 'eye_closed', mouth: 'mouth_n', brow: 'base' },
+      jito: { eye: 'eye_half', mouth: 'mouth_n', brow: 'base' },
+    },
+    FACES: {
+      'ふつう': { motion: 'idle', expr: 'base', tilt: -1 },
+      '笑顔': { motion: 'idle', expr: 'niko', tilt: -3 },
+      '話す': { motion: 'idle', expr: 'talk', tilt: -1 },
+      '驚く': { motion: 'idle', expr: 'surprise', tilt: 0 },
+      '困る': { motion: 'idle', expr: 'trouble', tilt: 4 },
+      'ドヤ': { motion: 'idle', expr: 'doya', tilt: -5, chin: -4 },
+      'ジト目': { motion: 'idle', expr: 'jito', tilt: 3 },
+    },
+    BY_FILE: { base: 'ふつう', niko: '笑顔', talk: '話す', surprise: '驚く', trouble: '困る', doya: 'ドヤ', jito: 'ジト目' },
+    start: { expr: 'base', tilt: -1 },
+  };
   // GESTURES：話している間に入れ替える身振り（1行の中で 2〜3 回）。顔の表にない表情（考える・困るなど）では腕は変えない
   // SMILE：ときどき目を閉じて笑う時の目と眉
   const CHARS = {
@@ -151,6 +176,9 @@
     // armsBehind：下ろした腕を体の後ろに描く（すずの腕の絵は肩のふくらみまで入っていて、体の前に描くとケープの肩を隠した。12/10 ユーザー「肩の位置がおかしい」）
     suzu: { ...SUZU, GESTURES: [], SMILE: { eye: 'eye_closed', brow: 'base' }, lively: new Set(), armsBehind: true,
       hair: { gain: 0.22, damp: 2.4, braid: true } },   // 髪の揺れはちえりと同じ弱さ（12/10 ユーザー「すずの髪の揺れが強過ぎる」）
+    // yawBack：後ろの髪の横ずれ（ほかは頭と逆に -4）。みりりはリボンとツインテールの根元が後ろの髪の層にあり、頭の層の髪とずれないよう頭と同じ 2
+    milili: { ...MILILI, GESTURES: [], SMILE: { eye: 'eye_smile', brow: 'base' }, lively: new Set(), yawBack: 2,
+      hair: { gain: 0.3, damp: 2.4 } },
   };
   const TALK = ['mouth_a', 'mouth_i', 'mouth_u', 'mouth_e', 'mouth_o', 'mouth_a', 'mouth_n'];
 
@@ -402,7 +430,7 @@
       const bp = L.body, r = bp.rest, o = bp.out;
       for (let i = 0; i < bp.n; i++) { o[2 * i] = r[2 * i]; o[2 * i + 1] = r[2 * i + 1] + bodyDy(r[2 * i + 1], br); }
       if (BRAID) hair(L.hair_back, H, t, br, 16, yw * 3, 2.1);              // 後ろ髪も横髪と同じ動き（別々に動くと後ろ髪の縁が二重に見えた）
-      else hair(L.hair_back, H, t, br, 12, -yw * 4, 0.9);
+      else hair(L.hair_back, H, t, br, 12, yw * (CH.yawBack ?? -4), 0.9);
       rigid(L.head, H, yw * 2, sp.nod.x * 0.2);
       if (GL) rigid(GL, H, yw * 7, sp.nod.x * 0.6);                        // メガネは目と同じ動き（驚く・困るの絵にもメガネが入っていて、ずれると二重に見える）
       hair(L.hair_side, H, t, br, 16, yw * 3, 2.1);
