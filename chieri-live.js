@@ -144,7 +144,8 @@
       // 揺れていると分かる程度に小さく、すぐ収める
       hair: { gain: 0.22, damp: 2.4 } },
     // browUnder：眉を肌の上・髪の下に描く（イオリの眉は髪と同じ水色で、端が前髪の下に入る）
-    iori: { ...IORI, GESTURES: [], SMILE: { eye: 'eye_smile', brow: 'smile' }, lively: new Set(), browUnder: true },
+    iori: { ...IORI, GESTURES: [], SMILE: { eye: 'eye_smile', brow: 'smile' }, lively: new Set(), browUnder: true,
+      hair: { gain: 0.22, damp: 2.4 } },   // 髪の揺れはちえりと同じ弱さ（12/11 ユーザー「イオリの髪の毛が揺れすぎ」）
     pino: { ...PINO, GESTURES: [], SMILE: { eye: 'eye_smile', brow: 'base' }, lively: new Set() },
     // armsBehind：下ろした腕を体の後ろに描く（すずの腕の絵は肩のふくらみまで入っていて、体の前に描くとケープの肩を隠した。12/10 ユーザー「肩の位置がおかしい」）
     suzu: { ...SUZU, GESTURES: [], SMILE: { eye: 'eye_closed', brow: 'base' }, lively: new Set(), armsBehind: true,
