@@ -8,6 +8,8 @@
 // 座標はすべて元の絵（1024x1536）の px。view = 描く範囲 [x, y, w, h]。
 (function () {
   const DEG = Math.PI / 180;
+  // 部品の画像にも、このファイルと同じ ?v= を付ける（画像だけ直した時も番号を上げる。付けないと F5 でも古い画像が出続けた）
+  const VER = new URL(document.currentScript.src).search;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   // 読み込みに失敗したら少し待って2回までやり直す（まとめて読むと、たまに1枚落ちることがある）
@@ -193,7 +195,7 @@
   const TALK = ['mouth_a', 'mouth_i', 'mouth_u', 'mouth_e', 'mouth_o', 'mouth_a', 'mouth_n'];
 
   async function create(canvas, base = 'img/chieri-rig/', opt = {}) {
-    const R = await (await fetch(base + 'rig.json')).json();
+    const R = await (await fetch(base + 'rig.json' + VER)).json();
     const CH = CHARS[R.char] || CHARS.chieri, { MOTIONS, EXPRS, FACES, BY_FILE } = CH;
     const bv = opt.view || R.view || [-88, 0, 1200, 800];   // 胸から上の範囲。ちえり：腕を横に伸ばした手まで入る幅（中心 512）
     const view = [bv[0], bv[1], bv[2], R.size[1] - bv[1]];  // 描くのは足元まで（ゲームでは胸から下は枠の外。跳ねても切れ目が見えない）
@@ -216,9 +218,9 @@
     // 部品＝テクスチャ＋メッシュ（rest：元の位置、out：毎フレーム動かした位置）
     // 画像は全部まとめて読み始める（1枚ずつ待つと、本番では表示までに 10 秒ほどかかった）
     const IM = {}, files = [R.layers, R.face, R.brows, R.glasses ? { g: R.glasses } : {}, ...['L', 'R'].flatMap(k => [{ a: R.arms[k] }, R.hands[k]])].flatMap(o => Object.values(o).map(e => e.file));
-    for (const f of files) { IM[f] = img(base + f); IM[f].catch(() => {}); }
+    for (const f of files) { IM[f] = img(base + f + VER); IM[f].catch(() => {}); }
     async function part(e, verts, tris) {
-      const im = await (IM[e.file] || img(base + e.file));
+      const im = await (IM[e.file] || img(base + e.file + VER));
       const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
