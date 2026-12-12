@@ -134,10 +134,9 @@
     BY_FILE: { base: 'ふつう', niko: '笑顔', talk: '話す', surprise: '驚く', trouble: '困る', doya: 'ドヤ', oowarai: '大笑い' },
     start: { expr: 'base', tilt: -1 },
   };
-  // みりり（12/11）：3D の一枚絵から作った部品。腕は体の層に入っていて動かさない（腕の部品は透明）。前髪・横の髪も頭の層に入っている。
-  // 元の絵は笑顔だけなので、閉じ目・半目・驚き・困りの目、開いた口・あいうえおは描き足し（S:\_Vector-Avator\sprite\milili の step4_parts.py）
+  // みりり（12/12 に作り直し）：元の絵を平塗りで描き直してから部品に分けた（ほかの4人と同じ作り方。S:\_Vector-Avator\sprite\milili2022 の build.py）。腕も動く
   const MILILI = {
-    MOTIONS: { idle: MOTIONS.idle },
+    MOTIONS: IORI.MOTIONS,
     EXPRS: {
       base: { eye: 'eye_open', mouth: 'mouth_n', brow: 'base', blink: true },
       niko: { eye: 'eye_smile', mouth: 'mouth_smile', brow: 'base' },
@@ -151,7 +150,7 @@
       'ふつう': { motion: 'idle', expr: 'base', tilt: -1 },
       '笑顔': { motion: 'idle', expr: 'niko', tilt: -3 },
       '話す': { motion: 'idle', expr: 'talk', tilt: -1 },
-      '驚く': { motion: 'idle', expr: 'surprise', tilt: 0 },
+      '驚く': { motion: 'open', expr: 'surprise', tilt: 0 },
       '困る': { motion: 'idle', expr: 'trouble', tilt: 4 },
       'ドヤ': { motion: 'idle', expr: 'doya', tilt: -5, chin: -4 },
       'ジト目': { motion: 'idle', expr: 'jito', tilt: 3 },
@@ -179,8 +178,8 @@
     suzu: { ...SUZU, GESTURES: [], SMILE: { eye: 'eye_closed', brow: 'base' }, lively: new Set(), armsBehind: true,
       hair: { gain: 0.22, damp: 2.4, braid: true } },   // 髪の揺れはちえりと同じ弱さ（12/10 ユーザー「すずの髪の揺れが強過ぎる」）
     // yawBack：後ろの髪の横ずれ（ほかは頭と逆に -4）。みりりはリボンとツインテールの根元が後ろの髪の層にあり、頭の層の髪とずれないよう頭と同じ 2
-    milili: { ...MILILI, GESTURES: [], SMILE: { eye: 'eye_smile', brow: 'base' }, lively: new Set(), yawBack: 2,
-      hair: { gain: 0.3, damp: 2.4 } },
+    milili: { ...MILILI, GESTURES: [], SMILE: { eye: 'eye_smile', brow: 'base' }, lively: new Set(), armsBehind: true, yawBack: 2,
+      hair: { gain: 0.22, damp: 2.4 } },
     // めめめ：袖の上は上着の襟の下に入るので、腕は体の後ろ。麿眉は前髪の下に半分隠れる
     mememe: { ...MEMEME, GESTURES: [], SMILE: { eye: 'eye_smile', brow: 'base' }, lively: new Set(), armsBehind: true, browUnder: true, yawBack: 0,
       hair: { gain: 0.22, damp: 2.4 } },
