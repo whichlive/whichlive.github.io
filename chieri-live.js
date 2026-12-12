@@ -177,8 +177,8 @@
     // armsBehind：下ろした腕を体の後ろに描く（すずの腕の絵は肩のふくらみまで入っていて、体の前に描くとケープの肩を隠した。12/10 ユーザー「肩の位置がおかしい」）
     suzu: { ...SUZU, GESTURES: [], SMILE: { eye: 'eye_closed', brow: 'base' }, lively: new Set(), armsBehind: true,
       hair: { gain: 0.22, damp: 2.4, braid: true } },   // 髪の揺れはちえりと同じ弱さ（12/10 ユーザー「すずの髪の揺れが強過ぎる」）
-    // yawBack：後ろの髪の横ずれ（ほかは頭と逆に -4）。みりりはリボンとツインテールの根元が後ろの髪の層にあり、頭の層の髪とずれないよう頭と同じ 2
-    milili: { ...MILILI, GESTURES: [], SMILE: { eye: 'eye_smile', brow: 'base' }, lively: new Set(), armsBehind: true, yawBack: 2,
+    // yawBack：後ろの髪の横ずれ（ほかは頭と逆に -4）。みりりはリボンとツインテールの根元が後ろの髪の層にあり、頭の層の髪とずれないよう頭と同じ 2。yawFront：前の髪の横ずれ（ほかは 5）。みりりは三つ編みが前の髪のすぐ脇にあるので、ずれを小さく 3.5
+    milili: { ...MILILI, GESTURES: [], SMILE: { eye: 'eye_smile', brow: 'base' }, lively: new Set(), armsBehind: true, yawBack: 2, yawFront: 3.5,
       hair: { gain: 0.22, damp: 2.4 } },
     // めめめ：袖の上は上着の襟の下に入るので、腕は体の後ろ。麿眉は前髪の下に半分隠れる
     mememe: { ...MEMEME, GESTURES: [], SMILE: { eye: 'eye_smile', brow: 'base' }, lively: new Set(), armsBehind: true, browUnder: true, yawBack: 0,
@@ -438,7 +438,7 @@
       rigid(L.head, H, yw * 2, sp.nod.x * 0.2);
       if (GL) rigid(GL, H, yw * 7, sp.nod.x * 0.6);                        // メガネは目と同じ動き（驚く・困るの絵にもメガネが入っていて、ずれると二重に見える）
       hair(L.hair_side, H, t, br, 16, yw * 3, 2.1);
-      rigid(L.hair_front, H, yw * 5, sp.nod.x * 0.1);
+      rigid(L.hair_front, H, yw * (CH.yawFront ?? 5), sp.nod.x * 0.1);
       { const P = L.hair_front, rr = P.rest, oo = P.out;                     // 前髪の毛先も少し揺らす
         for (let i = 0; i < P.n; i++) oo[2 * i] += sp.front.x * smooth(150, 360, rr[2 * i + 1]) * 3; }
       // patch：目・口をまとめた絵。話す時は口のまわりを素の肌に戻した絵（_nm）に口パクの口を重ねる
