@@ -1,4 +1,4 @@
-// Live2D 風の立ち絵：部品（img/chieri-rig/・img/iori-rig/・img/pino-rig/・img/suzu-rig/・img/milili-rig/）を WebGL のメッシュで動かす。キャラは rig.json の char で決まる（表情・動きの表は CHARS）。
+// Live2D 風の立ち絵：部品（img/chieri-rig/・img/iori-rig/・img/pino-rig/・img/suzu-rig/・img/milili-rig/・img/mememe-rig/・img/rikumu-rig/）を WebGL のメッシュで動かす。キャラは rig.json の char で決まる（表情・動きの表は CHARS）。
 // 呼吸（胸が上下）・頭のゆれと傾き・髪のなびき（頭の動きに遅れてついてくる）・腕の関節・まばたき・口パク。
 // 使い方：const live = await ChieriLive.create(canvas, 'img/chieri-rig/');
 //         live.set({ face:'笑顔' })            // WhichLive の表情名（FACES のキー）
@@ -182,6 +182,9 @@
       hair: { gain: 0.22, damp: 2.4 } },
     // めめめ：袖の上は上着の襟の下に入るので、腕は体の後ろ。麿眉は前髪の下に半分隠れる
     mememe: { ...MEMEME, GESTURES: [], SMILE: { eye: 'eye_smile', brow: 'base' }, lively: new Set(), armsBehind: true, browUnder: true, yawBack: 0,
+      hair: { gain: 0.22, damp: 2.4 } },
+    // リクム（12/12）：形はみりりと同じ。ポニーテールの付け根（金の髪留め）が頭のすぐ後ろにあるので、後ろの髪は頭と同じ 2 だけずらす
+    rikumu: { ...MILILI, GESTURES: [], SMILE: { eye: 'eye_smile', brow: 'base' }, lively: new Set(), armsBehind: true, yawBack: 2, yawFront: 3.5,
       hair: { gain: 0.22, damp: 2.4 } },
   };
   const TALK = ['mouth_a', 'mouth_i', 'mouth_u', 'mouth_e', 'mouth_o', 'mouth_a', 'mouth_n'];
