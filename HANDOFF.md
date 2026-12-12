@@ -2,6 +2,12 @@
 
 > このファイルは GitHub Pages で公開されます（https://whichlive.github.io/HANDOFF.md）。秘密情報は書かないこと。
 
+## 2026-12-12 素材台帳とシナリオ工房
+
+- `scenario/materials.csv`：素材台帳。SE・BGM・ボードは、ファイルを置いてここに1行足すだけで増える（`addMaterials`）。表情・動き・エフェクトは今までどおり `CH`・`MOTIONS`・`EFFECTS` に足し、台帳には説明の行を足す。
+- `preview/studio.html`：シナリオ工房。`preview/index.html?draft` を枠の中で動かし、素材の名前の一覧はゲームから受け取る（`whichlive:defs`）ので、キャラや表情を足すと自動で出る。
+- 台本の行を読むのは `readLines`（ゲームと試し見で共通）。1つの台本で3人目が話すと警告してその行を飛ばす。
+
 ## 2026-12-08 本番に出した内容
 
 - 確認用ページ `preview/`（偽 Firebase・noindex）で見てから、同じ内容をトップの `index.html` に出す。`preview/index.html` は `index.html` に `<base href="../">`・noindex・確認用の帯・偽 Firebase の読み込み先だけを足したもの。

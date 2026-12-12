@@ -502,6 +502,7 @@ const OP_VIDEO='z5umUx1c_eA';
 
 // ==== シナリオ：scenario/topics.csv（議題の一覧）と scenario/scenario.csv（掛け合い）から読む ====
 // 書き方は scenario/README.md。ページの URL に ?check を付けると、書き間違いの一覧が出る
+const DRAFT=new URLSearchParams(location.search).has('draft')&&window.parent!==window;
 const INTRO_SCENE='はじめに',INTRO_FILE='intro.csv';
 let INTRO=[],TOPICS=[],QS=[];const scenarioIssues=[],scenarioRequests=[];
 function parseCSV(text){
@@ -525,25 +526,32 @@ function parseRefs(v){
     return {label:(url?x.replace(url,'').trim():x)||url,url};
   });
 }
-async function loadScenario(){
-  const get=async f=>{const res=await fetch(`scenario/${f}`,{cache:'no-cache'});if(!res.ok)throw new Error(`${f}（${res.status}）`);return parseCSV(await res.text())};
-  const warn=(f,row,msg)=>scenarioIssues.push(`${f} ${row}行目：${msg}`);
-  // 公開「確認用」のテーマは確認用ページ（/preview/、または ?preview）だけで遊べる。本番では一覧にも出さない
-  const PREVIEW=/\/preview\//.test(location.pathname)||new URLSearchParams(location.search).has('preview');
-  const tp=(await get('topics.csv')).filter(r=>PREVIEW||r['公開']!=='確認用');
-  const isReady=r=>['○','〇','◯','o','O'].includes(r['公開'])||(PREVIEW&&r['公開']==='確認用');
-  // 掛け合いはテーマごとのファイル。公開するテーマ（○）の分と intro.csv だけ読む
-  const files=[[INTRO_SCENE,INTRO_FILE],...tp.filter(r=>/^[\w-]+$/.test(r['議題キー']||'')&&isReady(r)).map(r=>[r['議題キー'],r['議題キー']+'.csv'])];
-  const sc=(await Promise.all(files.map(async([scene,f])=>{
-    try{return (await get(f)).map(r=>({...r,__scene:scene,__file:f}))}
-    catch(e){warn(f,'-',`ファイルを読み込めませんでした（${e.message}）`);return []}
-  }))).flat();
+// 素材台帳（scenario/materials.csv）：状態が「使える」で、ファイルのある SE・BGM・ボードを、名前で使えるようにする。
+// ファイルが空の行は、このページの中で作っている素材の説明（シナリオ工房 preview/studio.html に出る）
+const BGM_VOL={};
+function addMaterials(rows,warn){
+  for(const r of rows){
+    const type=r['種類'],name=r['名前'],src=r['ファイル'],W=m=>warn('materials.csv',r.__row,m);
+    if(!src||r['状態']!=='使える')continue;
+    const map={SE:SES,BGM:BGMS,'ボード':BOARDS}[type];
+    if(!map||!name){W('ファイルを書けるのは、種類が SE・BGM・ボードで、名前のある行だけです');continue}
+    if(!(type==='ボード'?/^img\/[\w\-\/.]+\.(webp|png|jpe?g|svg)$/i:/^audio\/[\w\-\/.]+\.(m4a|mp3|ogg|wav)$/i).test(src)){W(`ファイル「${src}」の書き方が違います（英数字のパス）`);continue}
+    const vol=r['音量']===''||r['音量']===undefined?1:Number(r['音量'])/100;
+    if(!(vol>=0&&vol<=2)){W(`音量「${r['音量']}」は 0〜200 の数字で書いてください`);continue}
+    if(name in map&&map[name]!==src){W(`${type}「${name}」は、もうある名前です`);continue}
+    if(type==='SE')SES[name]=()=>playFile(src,vol);else map[name]=src;
+    if(type==='BGM')BGM_VOL[name]=vol;
+  }
+}
+// 掛け合いの CSV の行 → {場面: [セリフ…]}。書き間違いは warn に渡す
+function readLines(sc,warn){
   const whoOf={'イオリン':'I'};for(const k in CH){whoOf[CH[k].name]=k;whoOf[k]=k}
-  const lines={},boardNow={};
+  const lines={},boardNow={},pairs={};
   for(const r of sc){
     const W=m=>warn(r.__file,r.__row,m);
     const scene=r.__scene;
     const who=whoOf[r['話す人']];if(!who){W(`「話す人」の「${r['話す人']}」がわかりません（${Object.values(CH).map(c=>c.name).join('・')}）`);continue}
+    const pair=pairs[scene]||(pairs[scene]=[]);if(!pair.includes(who)){if(pair.length>1){W(`話せるのは2人までです（${pair.map(k=>CH[k].name).join('・')}のほかに${CH[who].name}がいます）。この行は飛ばします`);continue}pair.push(who)}
     const c=CH[who];let face='';
     if(r['表情']){face=c.faces[r['表情']]||(Object.values(c.faces).includes(r['表情'])?r['表情']:'');if(!face)W(`${c.name}の表情「${r['表情']}」はありません（${Object.keys(c.faces).join('・')}）`)}
     let motion='';
@@ -567,8 +575,25 @@ async function loadScenario(){
     let sound='';
     if(r['SE']){const v=r['SE'];if(v in SES||/^audio\/[\w\-\/.]+\.(m4a|mp3|ogg|wav)$/i.test(v))sound=v;else W(`SE「${v}」はありません（${Object.keys(SES).join('・')}、または audio/ から始まるパス）`)}
     if(r['Claudeへの依頼'])scenarioRequests.push(`${r.__file} ${r.__row}行目：${r['Claudeへの依頼']}`);
-    (lines[scene]||(lines[scene]=[])).push({who,face,motion,text:r['セリフ']||'',diagram:st.diagram,boardText:st.text,size,font,color,effects,music,sound});
+    (lines[scene]||(lines[scene]=[])).push({row:r.__row,who,face,motion,text:r['セリフ']||'',diagram:st.diagram,boardText:st.text,size,font,color,effects,music,sound});
   }
+  return lines;
+}
+async function loadScenario(){
+  const get=async f=>{const res=await fetch(`scenario/${f}`,{cache:'no-cache'});if(!res.ok)throw new Error(`${f}（${res.status}）`);return parseCSV(await res.text())};
+  const warn=(f,row,msg)=>scenarioIssues.push(`${f} ${row}行目：${msg}`);
+  try{addMaterials(await get('materials.csv'),warn)}catch(e){warn('materials.csv','-',`素材台帳を読み込めませんでした（${e.message}）`)}
+  // 公開「確認用」のテーマは確認用ページ（/preview/、または ?preview）だけで遊べる。本番では一覧にも出さない
+  const PREVIEW=/\/preview\//.test(location.pathname)||new URLSearchParams(location.search).has('preview');
+  const tp=(await get('topics.csv')).filter(r=>PREVIEW||r['公開']!=='確認用');
+  const isReady=r=>['○','〇','◯','o','O'].includes(r['公開'])||(PREVIEW&&r['公開']==='確認用');
+  // 掛け合いはテーマごとのファイル。公開するテーマ（○）の分と intro.csv だけ読む
+  const files=[[INTRO_SCENE,INTRO_FILE],...tp.filter(r=>/^[\w-]+$/.test(r['議題キー']||'')&&isReady(r)).map(r=>[r['議題キー'],r['議題キー']+'.csv'])];
+  const sc=(await Promise.all(files.map(async([scene,f])=>{
+    try{return (await get(f)).map(r=>({...r,__scene:scene,__file:f}))}
+    catch(e){warn(f,'-',`ファイルを読み込めませんでした（${e.message}）`);return []}
+  }))).flat();
+  const lines=readLines(sc,warn);
   const ids=new Set(),keys=new Set();
   for(const r of tp){
     const W=m=>warn('topics.csv',r.__row,m);
@@ -681,7 +706,7 @@ function audioInit(){
   if(actx?.state==='suspended')actx.resume().catch(()=>{});
 }
 function bgmUpdate(){
-  const v=vol01(settings.bgm,0.5);  // 曲自体が大きめなので最大でも半分
+  const v=vol01(settings.bgm,0.5)*(BGM_VOL[bgmTrack]??1);  // 曲自体が大きめなので最大でも半分
   if(bgmGain)bgmGain.gain.value=v;else bgm.volume=v;
   const want=audioOn&&!document.body.classList.contains('booting')&&!!bgmTrack&&settings.bgm>0&&!document.hidden&&!$('op-dialog').open;
   if(want&&bgm.paused)bgm.play().catch(e=>console.warn('BGM',e));else if(!want&&!bgm.paused)bgm.pause();
@@ -726,8 +751,11 @@ function playSe(name){
   if(!name||!actx||!audioOn||settings.se<=0)return;
   seGain.gain.value=vol01(settings.se,0.8);
   if(SES[name])return SES[name](actx.currentTime);
-  (seFiles[name]||(seFiles[name]=fetch(name).then(r=>r.arrayBuffer()).then(b=>actx.decodeAudioData(b))))
-    .then(buf=>{const src=actx.createBufferSource();src.buffer=buf;src.connect(seGain);src.start()}).catch(e=>console.warn('SE',name,e));
+  playFile(name);
+}
+const loadSe=f=>seFiles[f]||(seFiles[f]=fetch(f).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(b=>actx.decodeAudioData(b)));
+function playFile(f,vol=1){
+  loadSe(f).then(buf=>{const src=actx.createBufferSource(),g=actx.createGain();src.buffer=buf;g.gain.value=vol;src.connect(g).connect(seGain);src.start()}).catch(e=>console.warn('SE',f,e));
 }
 optionsDialog.addEventListener('input',e=>{
   if(e.target.type==='range')paintRange(e.target);
@@ -1146,14 +1174,16 @@ function showTopics(){
      return `<button class="bcard${v?' voted':''}" data-t="${i}"${t.ready?'':' disabled'} style="--c:${c1};--c2:${c2}${i<12?';--i:'+i:''}"><b>${esc(t.title)}</b><small>${esc(t.ready?t.sub:'準備中')}</small>${who}${v?'<span class="stamp">投票ずみ</span>':''}</button>`}).join('')}</div>`;
   panel('');nav('');
 }
-function talk(lines,done){
+function talk(lines,done,from=0){
   document.dispatchEvent(new CustomEvent('whichlive:screen',{detail:{name:'talk'}}));
-  mode='talk';script=lines;li=0;$('stage').classList.remove('full');after=done;setCast(lines.map(l=>l.who));resetDialogue();boardMode(false);preloadTalk(lines);
+  mode='talk';script=lines;li=from;$('stage').classList.remove('full');after=done;setCast(lines.map(l=>l.who));resetDialogue();boardMode(false);preloadTalk(lines);
   $('tbox').classList.add('talk');panel('');nav('');setBgm(BGM_DEFAULT);
+  // 途中から始めるとき（台本の試し見）：そこまでの表情・全身・曲を先に反映する
+  for(const l of lines.slice(0,from)){if(l.face)cast(l.who,l.face);if(l.motion==='full'||l.motion==='bust')move(l.who,l.motion);setBgm(l.music)}
   line();
 }
 function line(){
-  const l=script[li];
+  const l=script[li];if(DRAFT)draftTell({type:'whichlive:line',row:l.row});
   room(l.diagram,l.boardText);cast(l.who,l.face);move(l.who,l.motion);
   say(l.who,l.text);
   const p=$('text-'+slotOf[l.who]);p.className=[l.size&&'fs-'+l.size,l.font&&'ff-'+l.font].filter(Boolean).join(' ');p.style.color=l.color||'';
@@ -1361,6 +1391,29 @@ document.addEventListener('keydown',e=>{
 document.body.classList.add('has-motion');
 showTitle();status();
 bootStart();
+// ==== 台本の試し見（?draft）：親のページ（シナリオ工房）から台本をもらって、その場で流す。集計や投票には進まない ====
+function draftTell(m){if(window.parent!==window)window.parent.postMessage(m,location.origin)}
+if(DRAFT){
+  const list=o=>Object.keys(o);
+  Promise.allSettled([scenarioReady,liveReady]).then(()=>{
+    boot.style.display='none';document.body.classList.remove('booting');
+    draftTell({type:'whichlive:defs',chars:Object.values(CH).map(c=>({name:c.name,color:c.color,faces:list(c.faces)})),
+      motions:list(MOTIONS),boards:list(BOARDS),sizes:list(SIZES),fonts:list(FONTS),colors:list(COLORS),effects:list(EFFECTS),bgms:['なし',...list(BGMS)],ses:list(SES)});
+  });
+  addEventListener('message',e=>{
+    if(e.origin!==location.origin||e.source!==window.parent)return;
+    const m=e.data||{};
+    if(m.type==='whichlive:se'){audioUnlock();playSe(m.name)}
+    else if(m.type==='whichlive:check'||m.type==='whichlive:play'){
+      const issues=[],lines=readLines((m.rows||[]).map(r=>({...r,__scene:'draft',__file:'draft'})),(f,row,msg)=>issues.push({row,msg})).draft||[];
+      draftTell({type:'whichlive:issues',issues});
+      if(m.type==='whichlive:check'||!lines.length)return;
+      audioUnlock();$('who'+slotOf[castKeys[0]]).dataset.set='';$('who'+slotOf[castKeys[1]]).dataset.set='';
+      const from=Math.max(0,lines.findIndex(l=>l.row>=(m.from||0)));
+      talk(lines,()=>{mode='draft';draftTell({type:'whichlive:end'})},from);
+    }else if(m.type==='whichlive:stop'){mode='draft';effect([]);setBgm('')}
+  });
+}
 
 
 // セリフ・選択肢・注記を含む実際の高さから、16:9の舞台幅を決める。

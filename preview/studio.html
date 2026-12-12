@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>シナリオ工房（どっちライブ！）</title>
+<link rel="icon" href="../img/icon-48.png">
+<style>
+:root{--bg:#f4f2f8;--card:#fff;--ink:#241f38;--sub:#6b6583;--line:#d9d4e6;--key:#c22f63;--keybg:#fde9f0;--bad:#b3261e;--badbg:#fdecea}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 "BIZ UDPGothic","Yu Gothic UI","Hiragino Sans",sans-serif}
+button,select,input,textarea{font:inherit;color:inherit}
+button,.filebtn{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:5px 12px;cursor:pointer;white-space:nowrap}
+button:hover,.filebtn:hover{border-color:var(--key)}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,.filebtn:focus-within{outline:2px solid var(--key);outline-offset:1px}
+button.main{background:var(--key);border-color:var(--key);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+header{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 16px;background:var(--card);border-bottom:1px solid var(--line)}
+h1{font-size:17px;margin:0 8px 0 0}
+#state{color:var(--sub);margin-left:auto}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(380px,44%);gap:16px;padding:16px;align-items:start}
+.side{position:sticky;top:62px;height:calc(100vh - 78px);display:flex;flex-direction:column;gap:10px}
+/* ゲームは 1000x850 の画面として描かせ、枠に合わせて縮める（舞台とセリフ欄が全部見える大きさ） */
+.screen{flex:none;position:relative;overflow:hidden;width:min(100%,calc(58vh*1000/850));aspect-ratio:1000/850;margin:0 auto;border-radius:8px;background:#12102e}
+iframe{position:absolute;left:0;top:0;width:1000px;height:850px;border:0;transform-origin:0 0}
+.mat{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:8px}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;padding:8px;border-bottom:1px solid var(--line)}
+.tabs button{padding:3px 10px}
+.tabs button[aria-selected=true]{background:var(--key);border-color:var(--key);color:#fff}
+#mats{overflow:auto;padding:4px 10px 10px}
+.m{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.m:last-child{border:0}.m b{font-size:15px}.m small{display:block;color:var(--sub);line-height:1.5}
+.m.no{opacity:.65}.warn{color:var(--bad)}
+.note{color:var(--sub);margin:8px 0}
+.row{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--c,#bbb);border-radius:8px;padding:8px 10px;margin-bottom:8px}
+.row.sel{box-shadow:0 0 0 2px var(--key)}.row.now{background:var(--keybg)}
+.r1,.r3{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.r1 .no{min-width:26px;color:var(--sub);font-variant-numeric:tabular-nums}.r1 .ops{margin-left:auto;display:flex;gap:4px}
+.ops button{padding:3px 9px}
+select,input,textarea{background:#fff;border:1px solid var(--line);border-radius:6px;padding:4px 6px}
+.row textarea{width:100%;margin:6px 0;min-height:52px;resize:vertical;font-size:15px;field-sizing:content}
+label.f{display:inline-flex;align-items:center;gap:4px;color:var(--sub);font-size:12px}
+label.f select,label.f input{color:var(--ink);font-size:13px;max-width:150px}
+label.f.on{color:var(--key);font-weight:bold}label.f.on select,label.f.on input{border-color:var(--key)}
+details{margin-top:6px}summary{cursor:pointer;color:var(--sub);font-size:12px}
+details div{display:flex;flex-wrap:wrap;gap:6px;padding-top:6px}
+details label.f input{max-width:none;width:300px}
+.err{color:var(--bad);background:var(--badbg);border-radius:6px;padding:4px 8px;margin:6px 0 0}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr);padding:10px}.side{order:-1;position:static;height:auto}#mats{max-height:260px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>シナリオ工房</h1>
+  <label>テーマ <select id="topic"></select></label>
+  <label class="filebtn">CSVを開く<input type="file" id="file" accept=".csv" style="position:absolute;width:1px;height:1px;opacity:0"></label>
+  <button id="playall" class="main" disabled>最初から流す</button>
+  <button id="stop" disabled>止める</button>
+  <button id="save">CSVを保存</button>
+  <span id="state" role="status">読み込み中…</span>
+</header>
+<main>
+  <section aria-label="台本"><div id="rows"></div><button id="addend">＋ セリフを足す</button>
+    <p class="note">書いた内容は、このブラウザに自動で残ります。公開するには「CSVを保存」したファイルを Claude に渡してください。</p></section>
+  <aside class="side">
+    <div class="screen" id="screen"><iframe id="game" src="index.html?draft" title="試し見の画面" allow="autoplay"></iframe></div>
+    <div class="mat"><div class="tabs" id="tabs" role="tablist"></div><div id="mats"></div></div>
+  </aside>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const COLS=['話す人','表情','動き','セリフ','文字サイズ','フォント','文字の色','ボード','ボードの文字','エフェクト','BGM','SE','Claudeへの依頼','メモ'];
+const KEEP='whichlive-studio:';
+let defs=null,mats=[],rows=[],cols=[...COLS],key='',sel=0,now=-1,issues={},tab='表情',checkT=0,dirty=false;
+const el=(tag,props={},...kids)=>{const e=document.createElement(tag);for(const k in props){if(k==='style')e.style.cssText=props[k];else if(k.startsWith('aria-')||k==='role')e.setAttribute(k,props[k]);else if(k==='onfocusin')e.addEventListener('focusin',props[k]);else e[k]=props[k]}e.append(...kids);return e};
+const say=t=>{$('state').textContent=t};
+
+// ---- CSV ----
+function parseCSV(text){
+  text=text.replace(/^\uFEFF/,'');const out=[];let row=[],cell='',q=false;
+  for(let i=0;i<text.length;i++){const ch=text[i];
+    if(q){if(ch==='"'){if(text[i+1]==='"'){cell+='"';i++}else q=false}else cell+=ch}
+    else if(ch==='"')q=true;else if(ch===','){row.push(cell);cell=''}
+    else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(cell);out.push(row);row=[];cell=''}
+    else cell+=ch}
+  if(cell||row.length){row.push(cell);out.push(row)}
+  const head=(out.shift()||[]).map(x=>x.trim());
+  return {head,rows:out.filter(r=>r.some(c=>c.trim())).map(r=>Object.fromEntries(head.map((h,i)=>[h,(r[i]??'').trim()])))};
+}
+const cell=v=>/[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;
+const toCSV=()=>'\uFEFF'+[cols,...rows.map(r=>cols.map(c=>r[c]||''))].map(r=>r.map(cell).join(',')).join('\r\n')+'\r\n';
+const getCSV=async f=>{const r=await fetch('../scenario/'+f,{cache:'no-cache'});if(!r.ok)throw new Error(f+' が読めません（'+r.status+'）');return parseCSV(await r.text())};
+
+// ---- ゲームとのやりとり ----
+const tell=m=>$('game').contentWindow.postMessage(m,location.origin);
+const sendRows=()=>rows.map((r,i)=>({...r,__row:i+1}));
+const play=i=>{if(defs){say('試し見：画面を押すと次のセリフ');tell({type:'whichlive:play',rows:sendRows(),from:i+1})}};
+// 素材をひとつだけ試す：選んでいる行の人（なければ1人目）にその素材を使わせる
+function tryOne(over,text){if(defs){now=-1;tell({type:'whichlive:play',rows:[{'話す人':over['話す人']||speaker(),'セリフ':text,...over,__row:-1}],from:-1})}}
+const speaker=()=>rows[sel]?.['話す人']||defs.chars[0].name;
+addEventListener('message',e=>{
+  if(e.origin!==location.origin||e.source!==$('game').contentWindow)return;const m=e.data||{};
+  if(m.type==='whichlive:defs'){defs=m;$('playall').disabled=$('stop').disabled=false;draw();drawTabs();check();say('準備ができました')}
+  else if(m.type==='whichlive:issues'){if(checking===0)return;checking--;issues={};for(const x of m.issues)if(x.row>0)(issues[x.row-1]||(issues[x.row-1]=[])).push(x.msg);drawIssues()}
+  else if(m.type==='whichlive:line'){now=m.row-1;mark(true)}
+  else if(m.type==='whichlive:end'){now=-1;mark();say('最後まで流れました')}
+});
+let checking=0;
+function check(){clearTimeout(checkT);checkT=setTimeout(()=>{if(defs){checking++;tell({type:'whichlive:check',rows:sendRows()})}},250)}
+function changed(){dirty=true;try{localStorage.setItem(KEEP+key,JSON.stringify({cols,rows}))}catch{}check()}
+
+new ResizeObserver(()=>{$('game').style.transform=`scale(${$('screen').clientWidth/1000})`}).observe($('screen'));
+
+// ---- 台本 ----
+const names=(type,r)=>!defs?[]:({'話す人':()=>defs.chars.map(c=>c.name),'表情':()=>defs.chars.find(c=>c.name===r['話す人'])?.faces||[],'動き':()=>defs.motions,'文字サイズ':()=>defs.sizes,'フォント':()=>defs.fonts,'文字の色':()=>defs.colors,'ボード':()=>defs.boards,'エフェクト':()=>defs.effects,'BGM':()=>defs.bgms,'SE':()=>defs.ses}[type]||(()=>[]))();
+function pick(r,col,blank){
+  const v=r[col]||'',list=names(col,r),s=el('select',{onchange(){r[col]=s.value;if(col==='話す人'&&r['表情']&&!names('表情',r).includes(r['表情']))r['表情']='';changed();draw()}});
+  s.append(el('option',{value:'',textContent:blank}));
+  for(const n of list)s.append(el('option',{value:n,textContent:n}));
+  if(v&&!list.includes(v))s.append(el('option',{value:v,textContent:v}));   // 表にない名前・パス・重ねがけも消さずに残す
+  s.value=v;s.setAttribute('aria-label',col);return s;
+}
+const field=(r,col,blank)=>el('label',{className:'f'+(r[col]?' on':'')},col,pick(r,col,blank));
+const text=(r,col)=>{const i=el('input',{value:r[col]||'',oninput(){r[col]=i.value;l.classList.toggle('on',!!i.value);changed()}}),l=el('label',{className:'f'+(r[col]?' on':'')},col,i);return l};
+function insert(i){rows.splice(i,0,{'話す人':nextWho(i)});sel=i;changed();draw();$('rows').children[i]?.querySelector('textarea').focus()}
+// 次のセリフは、ひとつ前と違うほうの人にする
+function nextWho(i){const w=[...new Set(rows.map(r=>r['話す人']).filter(Boolean))],p=rows[i-1]?.['話す人'];return w.find(x=>x!==p)||defs?.chars.find(c=>c.name!==p)?.name||''}
+function moveRow(i,d){const j=i+d;if(j<0||j>=rows.length)return;[rows[i],rows[j]]=[rows[j],rows[i]];sel=j;changed();draw()}
+function draw(){
+  $('rows').replaceChildren(...rows.map((r,i)=>{
+    const c=defs?.chars.find(c=>c.name===r['話す人']);
+    const ta=el('textarea',{value:r['セリフ']||'',placeholder:'セリフ',oninput(){r['セリフ']=ta.value;changed()},onkeydown(e){if(e.key==='Enter'&&e.ctrlKey){e.preventDefault();e.shiftKey?insert(i+1):play(i)}}});ta.setAttribute('aria-label',(i+1)+'行目のセリフ');
+    const op=(t,title,fn,off)=>el('button',{textContent:t,title,'aria-label':(i+1)+'行目：'+title,onclick:fn,disabled:!!off});
+    return el('div',{className:'row',style:`--c:${c?.color||'#bbb'}`,onfocusin(){select(i)},onclick(){select(i)}},
+      el('div',{className:'r1'},el('span',{className:'no',textContent:i+1}),pick(r,'話す人','話す人'),pick(r,'表情','表情（前のまま）'),pick(r,'動き','動き（なし）'),
+        el('span',{className:'ops'},op('▶','ここから流す',()=>play(i),!defs),op('↑','上へ',()=>moveRow(i,-1),!i),op('↓','下へ',()=>moveRow(i,1),i===rows.length-1),op('＋','下に足す',()=>insert(i+1)),
+          op('削除','この行を消す',e=>{e.stopPropagation();if(r['セリフ']&&!confirm(`${i+1}行目を消しますか？\n${r['セリフ']}`))return;rows.splice(i,1);sel=Math.max(0,Math.min(sel,rows.length-1));changed();draw()}))),
+      ta,
+      el('div',{className:'r3'},field(r,'エフェクト','なし'),field(r,'SE','なし'),field(r,'BGM','そのまま'),field(r,'ボード','そのまま'),text(r,'ボードの文字')),
+      el('details',{open:['文字サイズ','フォント','文字の色','Claudeへの依頼','メモ'].some(k=>r[k])||!!r._open,ontoggle(e){Object.defineProperty(r,'_open',{value:e.target.open,enumerable:false,configurable:true,writable:true})}},el('summary',{textContent:'文字の見た目・依頼・メモ'}),
+        el('div',{},field(r,'文字サイズ','ふつう'),field(r,'フォント','ふつう'),field(r,'文字の色','ふつう'),text(r,'Claudeへの依頼'),text(r,'メモ'))),
+      el('div',{className:'errs'}));
+  }));
+  drawIssues();mark();
+}
+function drawIssues(){[...$('rows').children].forEach((d,i)=>d.querySelector('.errs').replaceChildren(...(issues[i]||[]).map(t=>el('p',{className:'err',textContent:t}))))}
+function mark(scroll){[...$('rows').children].forEach((d,i)=>{d.classList.toggle('sel',i===sel);d.classList.toggle('now',i===now);if(scroll&&i===now)d.scrollIntoView({block:'nearest'})})}
+function select(i){if(sel===i)return;const w=rows[sel]?.['話す人'];sel=i;mark();if(tab==='表情'&&w!==rows[i]['話す人'])drawMats()}
+
+// ---- 素材 ----
+const TABS=['表情','動き','エフェクト','SE','BGM','ボード','キャラ'];
+const COLOF={'キャラ':'話す人'};
+const info=(type,name)=>mats.find(m=>m['種類']===type&&m['名前']===name);
+function drawTabs(){$('tabs').replaceChildren(...TABS.map(t=>{const b=el('button',{textContent:t,role:'tab',onclick(){tab=t;drawTabs()}});b.setAttribute('aria-selected',t===tab);return b}));drawMats()}
+function use(col,name){
+  const r=rows[sel];if(!r)return;
+  if(col==='エフェクト'&&name!=='なし'&&r[col]&&r[col]!=='なし'){const a=r[col].split(/[・、,，\s]+/);if(!a.includes(name))r[col]=[...a,name].join('、')}   // エフェクトは重ねられる
+  else r[col]=name;
+  if(col==='話す人'&&!names('表情',r).includes(r['表情']))r['表情']='';
+  changed();draw();say(`${sel+1}行目の「${col}」を「${r[col]}」にしました`);
+}
+function tryMat(type,name){
+  if(type==='SE')tell({type:'whichlive:se',name});
+  else if(type==='キャラ')tryOne({'話す人':name,'動き':'ジャンプ'},`${name}です。`);
+  else tryOne({[type]:name},`「${name}」の見本です。`);
+}
+function drawMats(){
+  if(!defs)return;
+  const col=COLOF[tab]||tab,who=speaker(),list=names(col,{'話す人':who}).filter(n=>n!=='なし');
+  const box=$('mats');box.replaceChildren();
+  if(tab==='表情')box.append(el('p',{className:'note',textContent:`${who}の表情（選んでいる行の話す人に合わせて変わります）`}));
+  for(const n of list){const m=info(tab,n);
+    box.append(el('div',{className:'m'},el('button',{textContent:'試す','aria-label':n+'を試す',onclick:()=>tryMat(tab,n)}),
+      el('div',{},el('b',{textContent:n}),...(tab==='表情'?[]:[el('small',{textContent:m?.['使いどころ']||'台帳に説明がありません',className:m?'':'warn'})]),...(m?.['メモ']?[el('small',{textContent:m['メモ']})]:[]),...((tab==='SE'||tab==='BGM')&&m?.['ファイル']?[el('small',{textContent:'出典：'+(m['出典']||'未記入')+(m['利用条件']?'／'+m['利用条件']:'')})]:[])),
+      el('button',{textContent:'行に入れる','aria-label':n+'を選んでいる行に入れる',onclick:()=>use(col,n)})))}
+  for(const m of mats.filter(m=>m['種類']===tab&&!list.includes(m['名前'])))
+    box.append(el('div',{className:'m no'},el('span'),el('div',{},el('b',{textContent:m['名前']}),el('small',{textContent:`まだ使えません（状態：${m['状態']||'未記入'}）。${m['使いどころ']}`})),el('span')));
+}
+
+// ---- 開く・保存 ----
+async function open(k){
+  key=k;sel=0;now=-1;issues={};
+  let kept=null;try{kept=JSON.parse(localStorage.getItem(KEEP+k))}catch{}
+  if(kept?.rows){cols=kept.cols;rows=kept.rows;dirty=true;say('このブラウザに残っていた書きかけを開きました')}
+  else{dirty=false;rows=[];cols=[...COLS];
+    if(k!=='_new')try{const c=await getCSV(k+'.csv');if(key!==k)return;load(c)}catch{say('掛け合いのファイルがまだないので、白紙から始めます')}}
+  if(!rows.length)rows=[{'話す人':'ちえり'},{'話す人':'すず'}];
+  draw();drawMats();check();
+}
+function load(c){cols=[...c.head,...COLS.filter(x=>!c.head.includes(x))];rows=c.rows}
+$('topic').onchange=e=>open(e.target.value);
+$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  const c=parseCSV(await f.text());if(!c.head.includes('話す人')||!c.head.includes('セリフ')){say('掛け合いの CSV ではないようです（「話す人」「セリフ」の列がありません）');return}
+  if(dirty&&!confirm('いま開いている台本の書きかけは消えます。開きますか？'))return;
+  load(c);sel=0;changed();draw();drawMats();say(f.name+' を開きました')};
+$('save').onclick=()=>{const a=el('a',{href:URL.createObjectURL(new Blob([toCSV()],{type:'text/csv'})),download:(key==='_new'?'new':key)+'.csv'});a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  const n=Object.keys(issues).length;say(n?`保存しました。書き間違いのある行が ${n} つあります`:'保存しました')};
+$('playall').onclick=()=>play(0);
+$('stop').onclick=()=>{tell({type:'whichlive:stop'});now=-1;mark();say('止めました')};
+$('addend').onclick=()=>insert(rows.length);
+const reset=el('button',{textContent:'公開中の内容に戻す',onclick(){if(!confirm('書きかけを消して、公開中の内容に戻しますか？'))return;localStorage.removeItem(KEEP+key);open(key).then(()=>say('公開中の内容に戻しました'))}});
+$('save').after(reset);
+(async()=>{
+  const [t,m]=await Promise.all([getCSV('topics.csv'),getCSV('materials.csv')]);mats=m.rows;
+  $('topic').append(...t.rows.map(r=>el('option',{value:r['議題キー'],textContent:r['タイトル']+(r['公開']==='×'?'（準備中）':'')})),el('option',{value:'intro',textContent:'どんなゲーム？'}),el('option',{value:'_new',textContent:'白紙'}));
+  await open(t.rows[0]['議題キー']);if(defs){drawTabs();say('準備ができました')}
+})().catch(e=>say('読み込めませんでした：'+e.message));
+</script>
+</body>
+</html>
