@@ -307,6 +307,10 @@
     let blinkAt = 1.5, blinkT = -1, mouthT = 0, mouthI = 0, yawGoal = 0, yawAt = 2, nodKick = 0;
     // 身振りの入れ替え（beat）・体の弾み（bob）・目を閉じて笑う（smileUntil）
     let beatAt = 0, beat = null, smileUntil = 0, wasTalking = false;
+    // 目を閉じて笑う（^^）とまばたきを重ねない：まばたきの途中・直後（0.5 秒）と、前の笑いから 2 秒は笑わない
+    let smileNext = 0, blinkEnd = -1, eyeWant = null, viaT = 0;
+    const SHUT = /closed|smile|wink/;
+    const smileFor = d => { if (blinkT >= 0 || t < blinkEnd + 0.5 || t < smileNext) return; smileUntil = t + d; smileNext = smileUntil + 2; };
     // 目の切り替え（12/11）：前の目の上に新しい目を薄く重ねていき、パッと替わらないようにする。
     // eA：前の目、eB：新しい目、eK：重ねる濃さ（0→1）、eS：1までの秒数（まばたきは短く、表情の切り替えは長め）
     let eA = null, eB = null, eK = 1, eS = 0.04;
@@ -382,7 +386,7 @@
         beatAt = t + 1.0 + Math.random() * 0.9;
         if (CH.lively.has(st.face) && CH.GESTURES.length) { const g = CH.GESTURES.filter(x => x !== beat); beat = g[Math.floor(Math.random() * g.length)]; }
         kick(-150 - Math.random() * 90); yawGoal = (Math.random() - 0.5) * 2.4; yawAt = t + 1 + Math.random();
-        if (Math.random() < 0.4) smileUntil = t + 0.6 + Math.random() * 0.5;
+        if (Math.random() < 0.4) smileFor(0.6 + Math.random() * 0.5);
       }
       if (t > yawAt) { yawGoal = (Math.random() - 0.5) * (live ? 2.4 : 1.6); yawAt = t + (live ? 0.9 + Math.random() * 1.2 : 2.5 + Math.random() * 3); }
       if (st.talking && Math.random() < dt * 0.8) nodKick = 1;
@@ -411,10 +415,20 @@
         spring(a.ul, tg.ul || 1, dt, 90, 13); spring(a.fl, tg.fl || 1, dt, 70, 10); }
       // まばたき・口
       let ex = EXPRS[st.expr] || Object.values(EXPRS)[0];
-      if (t < smileUntil && ex.eye && ex.eye !== 'eye_surprise' && ex.eye !== 'eye_trouble') ex = { ...ex, ...CH.SMILE, blink: false };
-      if (t > blinkAt) { blinkT = 0; blinkAt = t + 2.2 + Math.random() * 3.5 + (Math.random() < 0.15 ? -1.8 : 0); }
+      if (t < smileUntil && ex.blink && ex.eye !== 'eye_surprise' && ex.eye !== 'eye_trouble') ex = { ...ex, ...CH.SMILE, blink: false };
+      // 目の順番：開く ⇄ 閉じて笑う・閉じる は、必ず半目を通す（開いた目と閉じた目の線が重なって見えた）。
+      // 閉じている間と、開いてから 1 秒はまばたきしない（^^ → まばたきの閉じ目 → 開く、と二度閉じになった）
+      const shut = SHUT.test(ex.eye || '');
+      if (ex.eye !== eyeWant) {
+        if (ex.eye && eyeWant && (shut || SHUT.test(eyeWant))) { viaT = 0.06; blinkT = -1; }
+        if (!shut) blinkAt = Math.max(blinkAt, t + 1);
+        eyeWant = ex.eye;
+      }
+      if (shut) { blinkT = -1; blinkAt = Math.max(blinkAt, t + 1); }
+      else if (t > blinkAt) { blinkT = 0; blinkAt = t + 2.2 + Math.random() * 3.5 + (Math.random() < 0.15 ? -1.8 : 0); }
       let eye = ex.eye;
-      if (blinkT >= 0) { blinkT += dt; if (ex.blink) eye = blinkT < 0.05 ? 'eye_half' : blinkT < 0.12 ? 'eye_closed' : blinkT < 0.17 ? 'eye_half' : eye; if (blinkT > 0.17) blinkT = -1; }
+      if (viaT > 0) { viaT -= dt; if (eye) eye = 'eye_half'; }
+      else if (blinkT >= 0) { blinkT += dt; if (ex.blink) eye = blinkT < 0.05 ? 'eye_half' : blinkT < 0.12 ? 'eye_closed' : blinkT < 0.17 ? 'eye_half' : eye; if (blinkT > 0.17) { blinkT = -1; blinkEnd = t; } }
       if (eye !== eB) {
         const blinky = /half|closed/.test(eye + '|' + eB);
         eA = eK < 0.5 ? eA : eB; eB = eye; eK = eA ? 0 : 1; eS = blinky ? 0.035 : 0.12;
@@ -476,7 +490,7 @@
         if (o.face && FACES[o.face]) { if (o.face !== st.face) beat = null; Object.assign(st, { chin: 0, motion: 'idle' }, FACES[o.face]); st.face = o.face; }
         const { face, ...rest } = o; Object.assign(st, rest); if (o.talking) { nodKick = 1; if (st.lively) kick(-120); } return api; },
       // 聞き手の反応：うなずく。ときどき目を閉じて笑う
-      react() { if (!raf) return api; kick(st.lively ? -80 : 0); if (st.lively && Math.random() < 0.45) smileUntil = t + 0.7 + Math.random() * 0.5; return api; },
+      react() { if (!raf) return api; kick(st.lively ? -80 : 0); if (st.lively && Math.random() < 0.45) smileFor(0.7 + Math.random() * 0.5); return api; },
       start() { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } return api; },
       stop() { cancelAnimationFrame(raf); raf = 0; return api; },
     };
