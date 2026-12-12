@@ -204,7 +204,7 @@
     rikumu: { ...MILILI, MOTIONS: armMoves(22), GESTURES: ARM_GESTURES, SMILE: { eye: 'eye_smile', brow: 'base' }, lively: ARM_LIVELY, armsBehind: true, yawBack: 2, yawFront: 3.5,
       hair: { gain: 0.22, damp: 2.4 } },
     // ルルン（12/12）：眼帯なし。耳は後ろの髪の層（頭と同じ 2）。しっぽがある（tail：振る中心＝付け根）。腕は動く（めめめと同じ）
-    rurun: { ...MEMEME, MOTIONS: armMoves(70), GESTURES: ARM_GESTURES, SMILE: { eye: 'eye_smile', brow: 'base' }, lively: ARM_LIVELY, armsBehind: true, yawBack: 2, yawFront: 3.5, tail: [480, 905],
+    rurun: { ...MEMEME, MOTIONS: armMoves(70), GESTURES: ARM_GESTURES, SMILE: { eye: 'eye_smile', brow: 'base' }, lively: ARM_LIVELY, armsBehind: true, sleeveBehind: true, yawBack: 2, yawFront: 3.5, tail: [480, 905],
       hair: { gain: 0.22, damp: 2.4 } },
   };
   const TALK = ['mouth_a', 'mouth_i', 'mouth_u', 'mouth_e', 'mouth_o', 'mouth_a', 'mouth_n'];
@@ -214,14 +214,14 @@
     const CH = CHARS[R.char] || CHARS.chieri, { MOTIONS, EXPRS, FACES, BY_FILE } = CH;
     const bv = opt.view || R.view || [-88, 0, 1200, 800];   // 胸から上の範囲。ちえり：腕を横に伸ばした手まで入る幅（中心 512）
     const view = [bv[0], bv[1], bv[2], R.size[1] - bv[1]];  // 描くのは足元まで（ゲームでは胸から下は枠の外。跳ねても切れ目が見えない）
-    const gl = canvas.getContext('webgl', { premultipliedAlpha: true, antialias: true, alpha: true, preserveDrawingBuffer: !!opt.keep });
+    const gl = canvas.getContext('webgl', { premultipliedAlpha: true, antialias: true, alpha: true, stencil: true, preserveDrawingBuffer: !!opt.keep });
     if (!gl) throw new Error('WebGL が使えません');
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
     const prog = gl.createProgram();
     gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec2 p;attribute vec2 uv;uniform vec4 vw;varying vec2 v;void main(){v=uv;gl_Position=vec4((p.x-vw.x)/vw.z*2.0-1.0,1.0-(p.y-vw.y)/vw.w*2.0,0.0,1.0);}'));
-    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, 'precision mediump float;varying vec2 v;uniform sampler2D t;uniform float a;void main(){gl_FragColor=texture2D(t,v)*a;}'));
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, 'precision mediump float;varying vec2 v;uniform sampler2D t;uniform float a;uniform float cut;void main(){vec4 c=texture2D(t,v);if(c.a<cut)discard;gl_FragColor=c*a;}'));
     gl.linkProgram(prog);
-    const LP = gl.getAttribLocation(prog, 'p'), LU = gl.getAttribLocation(prog, 'uv'), UV = gl.getUniformLocation(prog, 'vw'), UA = gl.getUniformLocation(prog, 'a');
+    const LP = gl.getAttribLocation(prog, 'p'), LU = gl.getAttribLocation(prog, 'uv'), UV = gl.getUniformLocation(prog, 'vw'), UA = gl.getUniformLocation(prog, 'a'), UC = gl.getUniformLocation(prog, 'cut');
     // 瞳（12/11）：瞳の絵を少しずらして読み、白目の形（mask）の中だけに描く。頂点は白目だけの目（gaze.base）と同じ
     const progI = gl.createProgram();
     gl.attachShader(progI, sh(gl.VERTEX_SHADER, 'attribute vec2 p;attribute vec2 uv;uniform vec4 vw;varying vec2 v;void main(){v=uv;gl_Position=vec4((p.x-vw.x)/vw.z*2.0-1.0,1.0-(p.y-vw.y)/vw.w*2.0,0.0,1.0);}'));
@@ -505,16 +505,23 @@
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.useProgram(prog); gl.uniform4f(UV, ...view);
       // 腕：下ろしている腕は髪の後ろ、体の前へ出した腕（over）は髪の前に描く
       const hands = { L: hL, R: hR };
-      const arms = sides => { for (const s of sides) draw(arm[s].P, 0, arm[s].front);
+      // sleeveBehind（ルルン）：腕を前に出しても、袖（ひじまで）は体の後ろ。肩ひもが袖に隠れないよう、体のある所には袖を描かない（stencil）
+      const sleeves = sides => { for (const s of sides) draw(arm[s].P, 0, arm[s].front); };
+      const outsideBody = fn => {
+        gl.enable(gl.STENCIL_TEST); gl.clear(gl.STENCIL_BUFFER_BIT); gl.colorMask(false, false, false, false);
+        gl.stencilFunc(gl.ALWAYS, 1, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE); gl.uniform1f(UC, 0.5); draw(L.body); gl.uniform1f(UC, 0);
+        gl.colorMask(true, true, true, true); gl.stencilFunc(gl.EQUAL, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP); fn(); gl.disable(gl.STENCIL_TEST);
+      };
+      const arms = (sides, front) => { if (front && CH.sleeveBehind && sides.length) outsideBody(() => sleeves(sides)); else sleeves(sides);
         for (const s of sides) { const h = hands[s], top = arm[s].handTop;   // handTop：手を袖口の上に描く（手の絵にも袖口がある）
           if (h && !top) draw(h); draw(arm[s].P, arm[s].front, arm[s].P.count); if (h && top) draw(h); } };
       const under = ['L', 'R'].filter(s => !arm[s].over), over = ['L', 'R'].filter(s => arm[s].over);
       if (L.tail) draw(L.tail);
-      if (CH.armsBehind) { draw(L.hair_back); arms(under); draw(L.body); } else { draw(L.hair_back); draw(L.body); arms(under); }
+      if (CH.armsBehind) { draw(L.hair_back); arms(under); if (CH.sleeveBehind) sleeves(over); draw(L.body); } else { draw(L.hair_back); draw(L.body); arms(under); }
       // 目：前の目をそのまま描き、その上に新しい目を eK の濃さで重ねる
       const ek = Fe0 ? eK * eK * (3 - 2 * eK) : 1;
       draw(L.head); if (Fp) draw(Fp); if (Fe0) drawEye(Fe0); if (Fe) drawEye(Fe, ek); if (Fm) draw(Fm); if (Bw && CH.browUnder) draw(Bw);
-      draw(L.hair_side); draw(L.hair_front); if (Te0) draw(Te0, 0, Te0.count, 1 - ek); if (Te) draw(Te, 0, Te.count, Te0 ? ek : 1); if (Bw && !CH.browUnder) draw(Bw); if (GL) draw(GL); arms(over);
+      draw(L.hair_side); draw(L.hair_front); if (Te0) draw(Te0, 0, Te0.count, 1 - ek); if (Te) draw(Te, 0, Te.count, Te0 ? ek : 1); if (Bw && !CH.browUnder) draw(Bw); if (GL) draw(GL); arms(over, true);
       raf = requestAnimationFrame(frame);
     }
     const api = {
