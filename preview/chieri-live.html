@@ -16,14 +16,14 @@ figcaption{background:#000a;padding:2px 8px;border-radius:6px;display:inline-blo
   <figure><img class="old" id="old" src="../img/chieri/niko.webp" alt=""><figcaption>今（まばたき・口パクの画像）</figcaption></figure>
   <figure><div class="cvbox" id="cvbox"><canvas id="cv"></canvas></div><figcaption>試作（部品を動かす）</figcaption></figure>
 </div>
-<div class="ctl" id="chars"><a href="?c=chieri" style="color:inherit">ちえり</a>／<a href="?c=iori" style="color:inherit">イオリ</a>／<a href="?c=pino" style="color:inherit">ピノ</a>／<a href="?c=suzu" style="color:inherit">すず</a>／<a href="?c=milili" style="color:inherit">みりり</a></div>
+<div class="ctl" id="chars"><a href="?c=chieri" style="color:inherit">ちえり</a>／<a href="?c=iori" style="color:inherit">イオリ</a>／<a href="?c=pino" style="color:inherit">ピノ</a>／<a href="?c=suzu" style="color:inherit">すず</a>／<a href="?c=milili" style="color:inherit">みりり</a>／<a href="?c=mememe" style="color:inherit">めめめ</a></div>
 <div class="ctl" id="faces"></div>
 <div class="ctl"><button id="talk">口パク：切</button><button id="wind">髪のなびき：弱</button><button id="full">全身：切</button></div>
-<script src="../chieri-live.js?v=23"></script>
+<script src="../chieri-live.js?v=24"></script>
 <script>
-const NAMES={chieri:'ちえり',iori:'イオリ',pino:'ピノ',suzu:'すず',milili:'みりり'},q=new URLSearchParams(location.search).get('c'),C=q in NAMES?q:'chieri';
+const NAMES={chieri:'ちえり',iori:'イオリ',pino:'ピノ',suzu:'すず',milili:'みりり',mememe:'めめめ'},q=new URLSearchParams(location.search).get('c'),C=q in NAMES?q:'chieri';
 // ピノは今の画像が笑顔の1枚だけなので、比べる絵は替えない
-const OLD1=C==='pino'||C==='milili';   // 古い画像が1枚（笑顔）だけのキャラ
+const OLD1=C==='pino'||C==='milili'||C==='mememe';   // 古い画像が1枚（笑顔）だけのキャラ
 (async()=>{
   const cv=document.getElementById('cv'),live=await ChieriLive.create(cv,`../img/${C}-rig/`);
   // 今の画像と同じ大きさ・立ち位置に並べる（canvas は描く範囲の広さ。前の画像より広いぶん左右にはみ出させる）

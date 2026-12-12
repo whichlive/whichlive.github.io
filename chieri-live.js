@@ -159,6 +159,8 @@
     BY_FILE: { base: 'ふつう', niko: '笑顔', talk: '話す', surprise: '驚く', trouble: '困る', doya: 'ドヤ', jito: 'ジト目' },
     start: { expr: 'base', tilt: -1 },
   };
+  // めめめ（12/12）：表情の形はみりりと同じ。腕は動く（イオリ・ピノと同じ）
+  const MEMEME = { ...MILILI, MOTIONS: IORI.MOTIONS, FACES: { ...MILILI.FACES, '驚く': { motion: 'open', expr: 'surprise', tilt: 0 } } };
   // GESTURES：話している間に入れ替える身振り（1行の中で 2〜3 回）。顔の表にない表情（考える・困るなど）では腕は変えない
   // SMILE：ときどき目を閉じて笑う時の目と眉
   const CHARS = {
@@ -179,6 +181,9 @@
     // yawBack：後ろの髪の横ずれ（ほかは頭と逆に -4）。みりりはリボンとツインテールの根元が後ろの髪の層にあり、頭の層の髪とずれないよう頭と同じ 2
     milili: { ...MILILI, GESTURES: [], SMILE: { eye: 'eye_smile', brow: 'base' }, lively: new Set(), yawBack: 2,
       hair: { gain: 0.3, damp: 2.4 } },
+    // めめめ：袖の上は上着の襟の下に入るので、腕は体の後ろ。麿眉は前髪の下に半分隠れる
+    mememe: { ...MEMEME, GESTURES: [], SMILE: { eye: 'eye_smile', brow: 'base' }, lively: new Set(), armsBehind: true, browUnder: true, yawBack: 0,
+      hair: { gain: 0.22, damp: 2.4 } },
   };
   const TALK = ['mouth_a', 'mouth_i', 'mouth_u', 'mouth_e', 'mouth_o', 'mouth_a', 'mouth_n'];
 
