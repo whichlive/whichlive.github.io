@@ -17,22 +17,28 @@
     i.onerror = () => n ? setTimeout(() => img(src + (src.includes('?') ? '&' : '?') + 'r=' + n, n - 1).then(ok, ng), 400) : ng(new Error(src)); i.src = src; });
   function spring(s, target, dt, k, damp) { const a = k * (target - s.x) - damp * s.v; s.v += a * dt; s.x += s.v * dt; }
 
-  // 腕の動き（S:\_Vector-Avator\sprite\armrig.js と同じ値）。u 上腕・f 前腕・h 手首（度）、hand 手の形
-  const idleArm = (t, R, k = 0) => ({ u: R.u - 6 + 1.5 * Math.sin(t * 2 + k), f: R.f - 8 + 3 * Math.sin(t * 2 - 0.6 + k), h: 0 });
+  // 腕の動き。u 上腕・f 前腕・h 手首（度）、hand 手の形。t はその身振りを始めてからの秒、T は通しの時間。
+  // ベクターアバターの作法（S:\_Vector-Avator の motion-rules R10〜R14）：形を作って止め、話の拍に小さく振り下ろす。揺れ続けない。
+  const drift = (T, k = 0) => Math.sin(T * 1.1 + k) * 0.6 + Math.sin(T * 0.53 + k * 2) * 0.6;       // 止めている間のわずかな動き
+  const beatAtSec = [0.75, 1.65, 2.45, 3.5, 4.3, 5.4], hit = (t, k = 0) => { let v = 0;                // 拍：すっと下げて、ゆっくり戻る（1 秒に 1 回くらい）
+    for (const b of beatAtSec) { const d = t - b - k; if (d > 0 && d < 0.7) v = Math.max(v, d < 0.14 ? smooth(0, 0.14, d) : 1 - smooth(0.14, 0.7, d)); } return v; };
+  const idleArm = (T, R, k = 0) => ({ u: R.u - 6 + 1.2 * Math.sin(T * 1.6 + k), f: R.f - 8 + 2.2 * Math.sin(T * 1.6 - 0.6 + k), h: 0, hand: 'relax' });
+  // 手をふる：3 往復して止め、少し間をおいてまた振る
+  const waveSwing = t => { const c = t % 3.4; return c < 2.1 ? Math.sin(c * 9) * smooth(0, 0.3, c) * (1 - smooth(1.7, 2.1, c)) : 0; };
   const MOTIONS = {
-    idle: { L: (t, R) => idleArm(t, R), R: (t, R) => idleArm(t, R, 1.3) },
-    wave: { L: (t, R) => idleArm(t, R), R: t => ({ u: 50, f: 150 + 16 * Math.sin(t * 8), h: 8 * Math.sin(t * 8 - 0.8), hand: 'open', over: 1 }) },
+    idle: { L: (t, R, T) => idleArm(T, R), R: (t, R, T) => idleArm(T, R, 1.3) },
+    wave: { L: (t, R, T) => idleArm(T, R), R: t => ({ u: 50, f: 150 + 15 * waveSwing(t), h: 7 * waveSwing(t - 0.08), hand: 'open' }) },
     // 指さし：元の絵と同じく、腕を斜め上へ伸ばして指さす。ドヤっぽく指先を小さく弾ませる
-    point: { L: (t, R) => idleArm(t, R), R: t => ({ u: 100 + 2.5 * Math.sin(t * 3.2), f: 108 + 2 * Math.sin(t * 3.2 - 0.5), h: 10, hand: 'point', over: 1 }) },
-    explain: { L: (t, R) => idleArm(t, R), R: t => ({ u: 34 + 4 * Math.sin(t * 3), f: 105 + 12 * Math.sin(t * 3 - 0.7), h: 10 * Math.sin(t * 3 - 1.2), hand: 'open', over: 1 }) },
+    point: { L: (t, R, T) => idleArm(T, R), R: (t, R, T) => ({ u: 100 + drift(T), f: 108 - 5 * hit(t), h: 10, hand: 'point' }) },
+    explain: { L: (t, R, T) => idleArm(T, R), R: (t, R, T) => ({ u: 34 + drift(T) - 3 * hit(t), f: 112 + drift(T, 1) - 14 * hit(t), h: 4 - 10 * hit(t, 0.05), hand: 'palm_up' }) },
+    fist: { L: (t, R, T) => idleArm(T, R), R: (t, R, T) => ({ u: 36 + drift(T), f: 150 - 13 * hit(t), h: 0, hand: 'fist' }) },
     // 考える：元の絵と同じく、画面の右の手をあごに寄せ、人さし指を立ててあごに当てる。左の手はお腹の前（over：髪の前に描く、handTop：手を袖口の上に描く、ul・fl：手前に出した腕を短く見せる）
-    think: { L: () => ({ u: 14, f: -70, h: 0, over: 1 }), R: t => ({ u: 20 + Math.sin(t * 1.3), f: -150 + 1.5 * Math.sin(t * 1.5), h: 340, ul: 0.75, fl: 0.8, hand: 'point', over: 1, handTop: 1 }) },
+    think: { L: () => ({ u: 14, f: -70, h: 0, over: 1 }), R: t => ({ u: 20 + Math.sin(t * 1.3), f: -150 + 1.5 * Math.sin(t * 1.5), h: -20, ul: 0.75, fl: 0.8, hand: 'point', over: 1, handTop: 1 }) },
     // 両手でびっくり：元の絵と同じく、両手をにぎってあごの下で合わせる（腕は手前に出すので短く見せる）
     hands: { L: t => ({ u: 22 + 1.5 * Math.sin(t * 3), f: -136, h: 5, ul: 0.6, fl: 0.8, hand: 'fist', over: 1, handTop: 1 }), R: t => ({ u: 22 + 1.5 * Math.sin(t * 3 + 0.5), f: -136, h: 5, ul: 0.6, fl: 0.8, hand: 'fist', over: 1, handTop: 1 }) },
     // 頬に両手：両手を開いて頬の横に寄せる（うれしい・かわいい）
-    cheeks: { L: t => ({ u: 30 + 2 * Math.sin(t * 4), f: -150, h: 330, hand: 'open', over: 1, handTop: 1 }), R: t => ({ u: 30 + 2 * Math.sin(t * 4 + 0.5), f: -150, h: 330, hand: 'open', over: 1, handTop: 1 }) },
-    cheer: { L: t => ({ u: 118 + 5 * Math.sin(t * 6), f: 160 + 8 * Math.sin(t * 6 - 0.6), h: 0, hand: 'open', over: 1 }),
-      R: t => ({ u: 118 + 5 * Math.sin(t * 6 + 0.4), f: 160 + 8 * Math.sin(t * 6 - 0.2), h: 0, hand: 'open', over: 1 }) },
+    cheeks: { L: t => ({ u: 30 + 2 * Math.sin(t * 4), f: -150, h: -30, hand: 'open', over: 1, handTop: 1 }), R: t => ({ u: 30 + 2 * Math.sin(t * 4 + 0.5), f: -150, h: -30, hand: 'open', over: 1, handTop: 1 }) },
+    cheer: { L: (t, R, T) => ({ u: 116 + drift(T), f: 160 - 12 * hit(t), h: 0, hand: 'open' }), R: (t, R, T) => ({ u: 120 + drift(T, 1), f: 163 - 12 * hit(t, 0.06), h: 0, hand: 'open' }) },
   };
   // 表情：目・閉じた口・眉（patch：目・口をまとめた絵、イオリの特別な表情）
   const EXPRS = {
@@ -61,25 +67,33 @@
   // 立ち絵の画像名（img/chieri/<名前>.webp）→ 表情名
   const BY_FILE = { wave_niko: '手をふる', think: '考える', point_doya: '指さしドヤ', hands_surprise: '両手でびっくり', think_wink: '考えてウインク',
     wave_oowarai: '手をふって大笑い', niko: '笑顔', talk: '話す', trouble: '困る', surprise: '驚く' };
-  // 手の絵が1種（開いた手）のキャラの身振り（12/12 ユーザー「ちえりしか腕が動いてないから、全キャラで」）。
-  // up：腕を高めに上げる角度。絵の枠の下の端が肩に近いキャラは、上げないと手が枠の外に隠れる
-  const armMoves = (up = 0) => {
-    const w = (t, v, k = 0) => Math.sin(t * v + k), rest = (t, R) => idleArm(t, R), U = up, F = up * 0.5;
-    const two = f => ({ L: t => f(t, 0), R: t => f(t, 0.4) });
-    return { idle: MOTIONS.idle,
-      // 片手を前に出して話す・手をふる・両手を広げて話す・胸に手を当てる・両手を上げる・驚いて両手が上がる
-      talk1: { L: rest, R: t => ({ u: 30 + U + 4 * w(t, 3), f: 112 + F + 12 * w(t, 3, -0.7), h: 8 * w(t, 3, -1.2), over: 1 }) },
-      wave: { L: rest, R: t => ({ u: 46 + U + 1.5 * w(t, 2), f: 148 + F * 0.4 + 14 * w(t, 7), h: 8 * w(t, 7, -0.8), over: 1 }) },
-      both: two((t, k) => ({ u: 26 + U + 4 * w(t, 3, k), f: 104 + F + 10 * w(t, 3, k - 0.6), h: 0, over: 1 })),
-      chest: { L: rest, R: t => ({ u: 24 + 2 * w(t, 2), f: -105 - F * 1.5 + 4 * w(t, 2, -0.5), h: 3 * w(t, 2, -1), over: 1 }) },
-      cheer: two((t, k) => ({ u: 100 + U * 0.5 + 5 * w(t, 5, k), f: 155 + 8 * w(t, 5, k - 0.6), h: 0, over: 1 })),
-      startle: two((t, k) => ({ u: 40 + U + 2 * w(t, 6, k), f: 138 + F * 0.6 + 3 * w(t, 6, k - 0.5), h: 0, over: 1 })) };
+  // ちえり以外の身振り（12/12）。up：腕を高めに上げる角度。絵の枠の下の端が肩に近いキャラは、上げないと手が枠の外に隠れる
+  // lean：立てた前腕を外へ倒す角度（髪が大きく、手が髪の後ろに隠れるキャラ）
+  // high：両手を上げる時の二の腕の角度（イオリは高く上げると、脇の下に元の絵の腕の跡が見える）
+  // 手の形：relax 力を抜いた手・palm 差し出す手・point 指さし・fist グー・base 開いた手（元の絵）
+  const armMoves = (up = 0, lean = 0, chest = false, high = 98) => {
+    const rest = (t, R, T) => idleArm(T, R), U = up, F = up * 0.5;
+    const M = { idle: MOTIONS.idle,
+      // 片手を差し出して話す
+      talk1: { L: rest, R: (t, R, T) => ({ u: 30 + U + drift(T) - 3 * hit(t), f: 116 + F + drift(T, 1) - 14 * hit(t), h: 4 - 9 * hit(t, 0.05), hand: 'palm' }) },
+      // 指を1本立てて「ここ」と強調する
+      point: { L: rest, R: (t, R, T) => ({ u: 36 + U + drift(T), f: 152 + F * 0.4 - lean - 12 * hit(t), h: -4 * hit(t, 0.05), hand: 'point' }) },
+      // こぶしを軽くにぎって力を込める
+      fist: { L: rest, R: (t, R, T) => ({ u: 34 + U + drift(T), f: 148 + F * 0.4 - lean - 15 * hit(t), h: 0, hand: 'fist' }) },
+      wave: { L: rest, R: t => ({ u: 46 + U, f: 150 + F * 0.4 - lean + 14 * waveSwing(t), h: 7 * waveSwing(t - 0.08), hand: 'open' }) },
+      // 両手を差し出す（左右で高さと拍をずらす）
+      both: { L: (t, R, T) => ({ u: 24 + U + drift(T), f: 98 + F - 9 * hit(t, 0.1), h: 3, hand: 'palm' }), R: (t, R, T) => ({ u: 29 + U + drift(T, 2), f: 110 + F - 12 * hit(t), h: 4, hand: 'palm' }) },
+      // 胸に手：袖が細いキャラ（イオリ・ピノ）だけ。ほかは二の腕が襟や胸の飾りに重なるので、こぶしの身振りにする
+      ...(chest && { chest: { L: rest, R: (t, R, T) => ({ u: 24 + drift(T) * 0.6, f: -105 - F * 1.5 + 4 * hit(t), h: 0, hand: 'relax', mid: 1 }) } }),
+      cheer: { L: (t, R, T) => ({ u: high + U * 0.5 + drift(T), f: 152 - lean * 0.4 - 12 * hit(t), h: 0, hand: 'fist' }), R: (t, R, T) => ({ u: high + 4 + U * 0.5 + drift(T, 1), f: 157 - lean * 0.4 - 12 * hit(t, 0.06), h: 0, hand: 'fist' }) },
+      startle: { L: (t, R, T) => ({ u: 38 + U + drift(T), f: 134 + F * 0.6 - lean, h: 4, hand: 'open' }), R: (t, R, T) => ({ u: 42 + U + drift(T, 1), f: 141 + F * 0.6 - lean, h: 4, hand: 'open' }) } };
+    M.chest = M.chest || M.fist; return M;
   };
   // FACES の say：話し始めたらすぐする身振り（話し終わると motion に戻る。短いセリフでも腕が動く）
   // 話している間に入れ替える身振りと、入れ替えてよい表情
-  const ARM_GESTURES = ['talk1', 'both', 'wave', 'talk1', 'chest', 'cheer', 'idle'], ARM_LIVELY = new Set(['ふつう', '笑顔', '話す', 'いたずら', 'いたずら口閉じ', 'てへぺろ', '大笑い']);
+  const ARM_GESTURES = ['talk1', 'point', 'both', 'idle', 'fist', 'chest', 'idle'], ARM_LIVELY = new Set(['ふつう', '笑顔', '話す', 'いたずら', 'いたずら口閉じ', 'てへぺろ', '大笑い']);
   const IORI = {
-    MOTIONS: armMoves(),
+    MOTIONS: armMoves(0, 0, true),
     EXPRS: {
       base: { eye: 'eye_open', mouth: 'mouth_n', brow: 'base', blink: true },
       niko: { eye: 'eye_smile', mouth: 'mouth_smile', brow: 'smile' },   // 笑った目には二重まぶたの線だけ。水色の眉は brow_smile（12/10 眉が消えていた）
@@ -92,7 +106,7 @@
       '笑顔': { motion: 'idle', say: 'both', expr: 'niko', tilt: -3 },
       '驚く': { motion: 'startle', expr: 'surprise', tilt: 0 },
       '困る': { motion: 'idle', expr: 'trouble', tilt: 5 },
-      'ドヤ': { motion: 'chest', expr: 'doya', tilt: -6, chin: -5 },
+      'ドヤ': { motion: 'point', expr: 'doya', tilt: -6, chin: -5 },
       'いたずら': { motion: 'talk1', expr: 'itazura', tilt: 4 },
       'いたずら口閉じ': { motion: 'idle', expr: 'itazura_close', tilt: 4 },
       'にやり': { motion: 'chest', expr: 'niyari', tilt: -4, chin: -3 },
@@ -120,7 +134,7 @@
       '話す': { motion: 'talk1', expr: 'talk', tilt: -1 },
       '驚く': { motion: 'startle', expr: 'surprise', tilt: 0 },
       '困る': { motion: 'idle', expr: 'trouble', tilt: 5 },
-      'ドヤ': { motion: 'chest', expr: 'doya', tilt: -6 },
+      'ドヤ': { motion: 'point', expr: 'doya', tilt: -6 },
       'ジト目': { motion: 'idle', expr: 'jito', tilt: 3 },
     },
     BY_FILE: { base: 'ふつう', niko: '笑顔', talk: '話す', surprise: '驚く', trouble: '困る', doya: 'ドヤ', jito: 'ジト目' },
@@ -145,7 +159,7 @@
       '話す': { motion: 'talk1', expr: 'talk', tilt: -1 },
       '驚く': { motion: 'startle', expr: 'surprise', tilt: 0 },
       '困る': { motion: 'idle', expr: 'trouble', tilt: 5 },
-      'ドヤ': { motion: 'chest', expr: 'doya', tilt: -6, chin: -4 },
+      'ドヤ': { motion: 'point', expr: 'doya', tilt: -6, chin: -4 },
       '大笑い': { motion: 'cheer', expr: 'oowarai', tilt: -5 },
     },
     BY_FILE: { base: 'ふつう', niko: '笑顔', talk: '話す', surprise: '驚く', trouble: '困る', doya: 'ドヤ', oowarai: '大笑い' },
@@ -169,7 +183,7 @@
       '話す': { motion: 'talk1', expr: 'talk', tilt: -1 },
       '驚く': { motion: 'startle', expr: 'surprise', tilt: 0 },
       '困る': { motion: 'idle', expr: 'trouble', tilt: 4 },
-      'ドヤ': { motion: 'chest', expr: 'doya', tilt: -5, chin: -4 },
+      'ドヤ': { motion: 'point', expr: 'doya', tilt: -5, chin: -4 },
       'ジト目': { motion: 'idle', expr: 'jito', tilt: 3 },
     },
     BY_FILE: { base: 'ふつう', niko: '笑顔', talk: '話す', surprise: '驚く', trouble: '困る', doya: 'ドヤ', jito: 'ジト目' },
@@ -181,13 +195,13 @@
   // SMILE：ときどき目を閉じて笑う時の目と眉
   const CHARS = {
     chieri: { MOTIONS, EXPRS, FACES, BY_FILE, start: { expr: 'niko', tilt: -2 },
-      GESTURES: ['explain', 'cheeks', 'cheer', 'wave', 'idle', 'explain'], SMILE: { eye: 'eye_smile', brow: 'base' },
+      GESTURES: ['explain', 'fist', 'idle', 'wave', 'cheeks', 'idle'], SMILE: { eye: 'eye_smile', brow: 'base' },
       lively: new Set(['手をふる', '指さしドヤ', '手をふって大笑い', '笑顔', '話す']),
       // 髪：話している間の頭の振れで大きく揺れすぎた（12/10 ユーザー「髪の動きが激しすぎる」→ 0.45・1.8、続けて「もっと弱めて」→ 今の値）。
       // 揺れていると分かる程度に小さく、すぐ収める
       hair: { gain: 0.22, damp: 2.4 } },
     // browUnder：眉を肌の上・髪の下に描く（イオリの眉は髪と同じ水色で、端が前髪の下に入る）
-    iori: { ...IORI, GESTURES: ARM_GESTURES, SMILE: { eye: 'eye_smile', brow: 'smile' }, lively: ARM_LIVELY, browUnder: true,
+    iori: { ...IORI, MOTIONS: armMoves(0, 0, true, 60), GESTURES: ARM_GESTURES, SMILE: { eye: 'eye_smile', brow: 'smile' }, lively: ARM_LIVELY, browUnder: true,
       hair: { gain: 0.22, damp: 2.4 } },   // 髪の揺れはちえりと同じ弱さ（12/11 ユーザー「イオリの髪の毛が揺れすぎ」）
     // ピノ：腕の絵に肩の肌まで入っていて、腕が回ると肩が角ばった（12/11「ピノの肩がおかしい」）→ 肩の肌は胴に移す（export_rig.py の pino_shoulders）。髪の揺れはちえりと同じ弱さ（「ピノの髪が揺れすぎ」）
     pino: { ...PINO, GESTURES: ARM_GESTURES, SMILE: { eye: 'eye_smile', brow: 'base' }, lively: ARM_LIVELY, hair: { gain: 0.22, damp: 2.4 } },
@@ -195,16 +209,16 @@
     suzu: { ...SUZU, MOTIONS: armMoves(26), GESTURES: ARM_GESTURES, SMILE: { eye: 'eye_closed', brow: 'base' }, lively: ARM_LIVELY, armsBehind: true,
       hair: { gain: 0.22, damp: 2.4, braid: true } },   // 髪の揺れはちえりと同じ弱さ（12/10 ユーザー「すずの髪の揺れが強過ぎる」）
     // yawBack：後ろの髪の横ずれ（ほかは頭と逆に -4）。みりりはリボンとツインテールの根元が後ろの髪の層にあり、頭の層の髪とずれないよう頭と同じ 2。yawFront：前の髪の横ずれ（ほかは 5）。みりりは三つ編みが前の髪のすぐ脇にあるので、ずれを小さく 3.5
-    milili: { ...MILILI, GESTURES: ARM_GESTURES, SMILE: { eye: 'eye_smile', brow: 'base' }, lively: ARM_LIVELY, armsBehind: true, yawBack: 2, yawFront: 3.5,
+    milili: { ...MILILI, MOTIONS: armMoves(), GESTURES: ARM_GESTURES, SMILE: { eye: 'eye_smile', brow: 'base' }, lively: ARM_LIVELY, armsBehind: true, yawBack: 2, yawFront: 3.5,
       hair: { gain: 0.22, damp: 2.4 } },
     // めめめ：袖の上は上着の襟の下に入るので、腕は体の後ろ。麿眉は前髪の下に半分隠れる
-    mememe: { ...MEMEME, GESTURES: ARM_GESTURES, SMILE: { eye: 'eye_smile', brow: 'base' }, lively: ARM_LIVELY, armsBehind: true, browUnder: true, yawBack: 0,
+    mememe: { ...MEMEME, MOTIONS: armMoves(), GESTURES: ARM_GESTURES, SMILE: { eye: 'eye_smile', brow: 'base' }, lively: ARM_LIVELY, armsBehind: true, browUnder: true, yawBack: 0,
       hair: { gain: 0.22, damp: 2.4 } },
     // リクム（12/12）：形はみりりと同じ。ポニーテールの付け根（金の髪留め）が頭のすぐ後ろにあるので、後ろの髪は頭と同じ 2 だけずらす
     rikumu: { ...MILILI, MOTIONS: armMoves(22), GESTURES: ARM_GESTURES, SMILE: { eye: 'eye_smile', brow: 'base' }, lively: ARM_LIVELY, armsBehind: true, yawBack: 2, yawFront: 3.5,
       hair: { gain: 0.22, damp: 2.4 } },
     // ルルン（12/12）：眼帯なし。耳は後ろの髪の層（頭と同じ 2）。しっぽがある（tail：振る中心＝付け根）。腕は動く（めめめと同じ）
-    rurun: { ...MEMEME, MOTIONS: armMoves(70), GESTURES: ARM_GESTURES, SMILE: { eye: 'eye_smile', brow: 'base' }, lively: ARM_LIVELY, armsBehind: true, sleeveBehind: true, yawBack: 2, yawFront: 3.5, tail: [480, 905],
+    rurun: { ...MEMEME, MOTIONS: armMoves(70, 34, true), GESTURES: ARM_GESTURES, SMILE: { eye: 'eye_smile', brow: 'base' }, lively: ARM_LIVELY, armsBehind: true, sleeveBehind: true, yawBack: 2, yawFront: 3.5, tail: [480, 905],
       hair: { gain: 0.22, damp: 2.4 } },
   };
   const TALK = ['mouth_a', 'mouth_i', 'mouth_u', 'mouth_e', 'mouth_o', 'mouth_a', 'mouth_n'];
@@ -212,6 +226,8 @@
   async function create(canvas, base = 'img/chieri-rig/', opt = {}) {
     const R = await (await fetch(base + 'rig.json' + VER)).json();
     const CH = CHARS[R.char] || CHARS.chieri, { MOTIONS, EXPRS, FACES, BY_FILE } = CH;
+    // 手の形の読み替え（ちえり以外）：relax は軽くにぎった手。open は、元の絵が横向きの平たい手のキャラでは手のひらの絵を使う
+    const HANDMAP = !R.char || R.char === 'chieri' ? {} : { relax: 'fist', open: ['milili', 'rikumu', 'rurun'].includes(R.char) ? 'base' : 'palm' };
     const bv = opt.view || R.view || [-88, 0, 1200, 800];   // 胸から上の範囲。ちえり：腕を横に伸ばした手まで入る幅（中心 512）
     const view = [bv[0], bv[1], bv[2], R.size[1] - bv[1]];  // 描くのは足元まで（ゲームでは胸から下は枠の外。跳ねても切れ目が見えない）
     const gl = canvas.getContext('webgl', { premultipliedAlpha: true, antialias: true, alpha: true, stencil: true, preserveDrawingBuffer: !!opt.keep });
@@ -371,43 +387,50 @@
       }
     }
     const dirOf = (a, deg) => [a.out * Math.sin(deg * DEG), Math.cos(deg * DEG)];
-    const scr = (a, deg) => { const d = dirOf(a, deg); return Math.atan2(d[1], d[0]); };
     function poseArm(a, br) {
       const sy = bodyDy(a.S[1], br), S = [a.S[0], a.S[1] + sy];
-      const ru = scr(a, a.u.x) - scr(a, a.u0), rf = scr(a, a.f.x) - scr(a, a.f0), rh = rf - a.out * a.h.x * DEG;
+      // 画面上の回転（ひじを何度曲げても続いた値になるよう、atan2 を使わず角度の差から出す）
+      const ru = -a.out * (a.u.x - a.u0) * DEG, rf = -a.out * (a.f.x - a.f0) * DEG, rh = rf - a.out * a.h.x * DEG;
       const du = dirOf(a, a.u.x), df = dirOf(a, a.f.x);
       // ul・fl：上腕・前腕の見かけの長さ（1 未満＝手前へ出した腕。骨の向きにだけ縮める）
       const lu = a.lu * a.ul.x, lf = a.lf * a.fl.x;
       const E = [S[0] + du[0] * lu, S[1] + du[1] * lu], W = [E[0] + df[0] * lf, E[1] + df[1] * lf];
-      const T = [null, [a.S, S, ru, a.axU, a.ul.x], [a.E0, E, rf, a.axF, a.fl.x], [a.W0, W, rh, null, 1]];
-      const P = a.P, r = P.rest, o = P.out;
+      const P = a.P, r = P.rest, o = P.out, su = a.ul.x - 1, sf = a.fl.x - 1;
+      // 関節のまわりは「位置」ではなく「角度」を混ぜる。位置を混ぜると、曲げるほどひじが細くつぶれる（12/12 ユーザー「太さが細くなりすぎ」。
+      // ベクターアバターの仕様も、腕はどの角度でも同じ太さの筒）。ひじ（E）・手首（W）を中心に、骨の間を少しずつ回す
       for (let i = 0; i < P.n; i++) {
-        const x = r[2 * i], y = r[2 * i + 1], w = a.w[i];
-        let X = w[0] * x, Y = w[0] * (y + bodyDy(y, br));
-        for (let k = 1; k < 4; k++) { if (!w[k]) continue;
-          const [c0, c1, rr, ax, sc] = T[k], cs = Math.cos(rr), sn = Math.sin(rr); let dx = x - c0[0], dy = y - c0[1];
-          if (ax && sc !== 1) { const al = (dx * ax[0] + dy * ax[1]) * (sc - 1); dx += al * ax[0]; dy += al * ax[1]; }
-          X += w[k] * (c1[0] + cs * dx - sn * dy); Y += w[k] * (c1[1] + sn * dx + cs * dy); }
+        const x = r[2 * i], y = r[2 * i + 1], w = a.w[i], w123 = w[1] + w[2] + w[3];
+        let X = x, Y = y + bodyDy(y, br);
+        if (w123 > 0.001) {
+          const e = (w[2] + w[3]) / w123, g = w[3] / w123;
+          const turn = (c0, c1, rr, au, af) => { let dx = x - c0[0], dy = y - c0[1];
+            if (su && au) { const al = (dx * a.axU[0] + dy * a.axU[1]) * su * au; dx += al * a.axU[0]; dy += al * a.axU[1]; }
+            if (sf && af) { const al = (dx * a.axF[0] + dy * a.axF[1]) * sf * af; dx += al * a.axF[0]; dy += al * a.axF[1]; }
+            const cs = Math.cos(rr), sn = Math.sin(rr); return [c1[0] + cs * dx - sn * dy, c1[1] + sn * dx + cs * dy]; };
+          let q = turn(a.E0, E, ru + (rf - ru) * e, 1 - e, e);
+          if (g > 0.02) { const q2 = turn(a.W0, W, rf + (rh - rf) * g, 0, 1 - g), m = Math.min(1, g * 3); q = [q[0] + (q2[0] - q[0]) * m, q[1] + (q2[1] - q[1]) * m]; }
+          X = w[0] * X + w123 * q[0]; Y = w[0] * Y + w123 * q[1];
+        }
         o[2 * i] = X; o[2 * i + 1] = Y;
       }
       const hd = a.hands[a.hand] || a.hands.base;
-      if (hd) { const [c0, c1, rr] = T[3], cs = Math.cos(rr), sn = Math.sin(rr), q = hd.rest, o2 = hd.out;
+      if (hd) { const c0 = a.W0, c1 = W, rr = rh, cs = Math.cos(rr), sn = Math.sin(rr), q = hd.rest, o2 = hd.out;
         for (let i = 0; i < 4; i++) { const dx = q[2 * i] - c0[0], dy = q[2 * i + 1] - c0[1]; o2[2 * i] = c1[0] + cs * dx - sn * dy; o2[2 * i + 1] = c1[1] + sn * dx + cs * dy; } }
       return hd;
     }
 
-    let t = 0, last = 0, raf = 0;
+    let t = 0, last = 0, raf = 0, gestAt = 0, moNow = '', moAt = 0;
     function frame(now) {
       const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016); last = now; t += dt;
       // 頭：傾き＋ゆっくりしたゆれ、ときどき左右を向く（擬似的な奥行き）、うなずき
       const live = st.talking && st.lively;
       // 話している間：ときどき身振りを替え、そのたびに体が弾んで頭が振れる。目を閉じて笑うことも
-      if (st.talking && !wasTalking) beatAt = t + 0.8 + Math.random() * 0.5;
+      if (st.talking && !wasTalking) { beatAt = t + 0.8 + Math.random() * 0.5; gestAt = t + 2 + Math.random(); }
       if (!st.talking) beat = null;
       wasTalking = st.talking;
       if (live && t > beatAt) {
         beatAt = t + 1.0 + Math.random() * 0.9;
-        if (CH.lively.has(st.face) && CH.GESTURES.length) { const g = CH.GESTURES.filter(x => x !== beat); beat = g[Math.floor(Math.random() * g.length)]; }
+        if (CH.lively.has(st.face) && CH.GESTURES.length && t > gestAt) { gestAt = t + 2.2 + Math.random() * 1.4; const g = CH.GESTURES.filter(x => x !== beat); beat = g[Math.floor(Math.random() * g.length)]; }
         kick(-150 - Math.random() * 90); yawGoal = (Math.random() - 0.5) * 2.4; yawAt = t + 1 + Math.random();
         if (Math.random() < 0.4) smileFor(0.6 + Math.random() * 0.5);
       }
@@ -432,10 +455,12 @@
       const th = sp.tilt.x * DEG, H = { c: Math.cos(th), s: Math.sin(th), tx: 0, ty: bodyDy(NY, br) + sp.nod.x * 0.4 };
       const yw = sp.yaw.x;                                                  // -1〜1：顔の部品ほど大きくずらす
       // 腕
-      const mo = MOTIONS[beat || (st.talking && st.say) || st.motion] || MOTIONS.idle;
+      const moName = beat || (st.talking && st.say) || st.motion, mo = MOTIONS[moName] || MOTIONS.idle;
+      if (moName !== moNow) { moNow = moName; moAt = t; }
       // side：'R'（舞台の右に立つ）なら左右を入れ替え、片手の身振りを舞台の中央側の手でする（外側の手は枠の外に出る）
       const flip = st.side === 'R';
-      for (const s of ['L', 'R']) { const tg = mo[flip ? (s === 'L' ? 'R' : 'L') : s](t, REST[s]), a = arm[s]; a.hand = tg.hand || 'base'; a.over = !!tg.over || (a.over && (Math.abs(a.u.x - tg.u) > 9 || Math.abs(a.f.x - tg.f) > 12)); a.handTop = !!tg.handTop;
+      for (const s of ['L', 'R']) { const tg = mo[flip ? (s === 'L' ? 'R' : 'L') : s](t - moAt, REST[s], t), a = arm[s]; const want = HANDMAP[tg.hand] || tg.hand, hw = a.hands[want] ? want : 'base'; if (hw !== a.hand && (Math.abs(a.f.v) > 60 || Math.abs(a.f.x - tg.f) < 25)) a.hand = hw; a.mid = !!tg.mid || (a.mid && (Math.abs(a.u.x - tg.u) > 9 || Math.abs(a.f.x - tg.f) > 12));
+        a.over = !!tg.over || (a.over && (Math.abs(a.u.x - tg.u) > 9 || Math.abs(a.f.x - tg.f) > 12)); a.handTop = !!tg.handTop;
         spring(a.u, tg.u, dt, 90, 13); spring(a.f, tg.f, dt, 70, 10); spring(a.h, tg.h, dt, 120, 14);
         spring(a.ul, tg.ul || 1, dt, 90, 13); spring(a.fl, tg.fl || 1, dt, 70, 10); }
       // まばたき・口
@@ -503,7 +528,8 @@
       if (canvas.width !== W || canvas.height !== Hh) { canvas.width = W; canvas.height = Hh; }
       gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.useProgram(prog); gl.uniform4f(UV, ...view);
-      // 腕：下ろしている腕は髪の後ろ、体の前へ出した腕（over）は髪の前に描く
+      // 腕：下ろした腕・横や上へ上げた腕は、髪と顔の後ろ（12/12 ユーザー「手を上げると髪の毛の上に表示される」。仕様 motion-rules R10 も肩の後ろ）。
+      // 胸の前に出した腕（mid）は体の前・髪の後ろ。あごに手を当てる時だけ（over）顔の前に描く
       const hands = { L: hL, R: hR };
       // sleeveBehind（ルルン）：腕を前に出しても、袖（ひじまで）は体の後ろ。肩ひもが袖に隠れないよう、体のある所には袖を描かない（stencil）
       const sleeves = sides => { for (const s of sides) draw(arm[s].P, 0, arm[s].front); };
@@ -515,9 +541,9 @@
       const arms = (sides, front) => { if (front && CH.sleeveBehind && sides.length) outsideBody(() => sleeves(sides)); else sleeves(sides);
         for (const s of sides) { const h = hands[s], top = arm[s].handTop;   // handTop：手を袖口の上に描く（手の絵にも袖口がある）
           if (h && !top) draw(h); draw(arm[s].P, arm[s].front, arm[s].P.count); if (h && top) draw(h); } };
-      const under = ['L', 'R'].filter(s => !arm[s].over), over = ['L', 'R'].filter(s => arm[s].over);
+      const low = ['L', 'R'].filter(s => !arm[s].over), under = CH.armsBehind ? low.filter(s => !arm[s].mid) : low, mid = CH.armsBehind ? low.filter(s => arm[s].mid) : [], over = ['L', 'R'].filter(s => arm[s].over);
       if (L.tail) draw(L.tail);
-      if (CH.armsBehind) { draw(L.hair_back); arms(under); if (CH.sleeveBehind) sleeves(over); draw(L.body); } else { draw(L.hair_back); draw(L.body); arms(under); }
+      if (CH.armsBehind) { draw(L.hair_back); arms(under); if (CH.sleeveBehind) sleeves([...mid, ...over]); draw(L.body); arms(mid, true); } else { draw(L.hair_back); draw(L.body); arms(under); }
       // 目：前の目をそのまま描き、その上に新しい目を eK の濃さで重ねる
       const ek = Fe0 ? eK * eK * (3 - 2 * eK) : 1;
       draw(L.head); if (Fp) draw(Fp); if (Fe0) drawEye(Fe0); if (Fe) drawEye(Fe, ek); if (Fm) draw(Fm); if (Bw && CH.browUnder) draw(Bw);
