@@ -61,10 +61,25 @@
   // 立ち絵の画像名（img/chieri/<名前>.webp）→ 表情名
   const BY_FILE = { wave_niko: '手をふる', think: '考える', point_doya: '指さしドヤ', hands_surprise: '両手でびっくり', think_wink: '考えてウインク',
     wave_oowarai: '手をふって大笑い', niko: '笑顔', talk: '話す', trouble: '困る', surprise: '驚く' };
-  // イオリ：手の絵は1種（正面の A ポーズ）なので、腕は下ろしたまま。驚くだけ腕を少し開く
+  // 手の絵が1種（開いた手）のキャラの身振り（12/12 ユーザー「ちえりしか腕が動いてないから、全キャラで」）。
+  // up：腕を高めに上げる角度。絵の枠の下の端が肩に近いキャラは、上げないと手が枠の外に隠れる
+  const armMoves = (up = 0) => {
+    const w = (t, v, k = 0) => Math.sin(t * v + k), rest = (t, R) => idleArm(t, R), U = up, F = up * 0.5;
+    const two = f => ({ L: t => f(t, 0), R: t => f(t, 0.4) });
+    return { idle: MOTIONS.idle,
+      // 片手を前に出して話す・手をふる・両手を広げて話す・胸に手を当てる・両手を上げる・驚いて両手が上がる
+      talk1: { L: rest, R: t => ({ u: 30 + U + 4 * w(t, 3), f: 112 + F + 12 * w(t, 3, -0.7), h: 8 * w(t, 3, -1.2), over: 1 }) },
+      wave: { L: rest, R: t => ({ u: 46 + U + 1.5 * w(t, 2), f: 148 + F * 0.4 + 14 * w(t, 7), h: 8 * w(t, 7, -0.8), over: 1 }) },
+      both: two((t, k) => ({ u: 26 + U + 4 * w(t, 3, k), f: 104 + F + 10 * w(t, 3, k - 0.6), h: 0, over: 1 })),
+      chest: { L: rest, R: t => ({ u: 24 + 2 * w(t, 2), f: -105 - F * 1.5 + 4 * w(t, 2, -0.5), h: 3 * w(t, 2, -1), over: 1 }) },
+      cheer: two((t, k) => ({ u: 100 + U * 0.5 + 5 * w(t, 5, k), f: 155 + 8 * w(t, 5, k - 0.6), h: 0, over: 1 })),
+      startle: two((t, k) => ({ u: 40 + U + 2 * w(t, 6, k), f: 138 + F * 0.6 + 3 * w(t, 6, k - 0.5), h: 0, over: 1 })) };
+  };
+  // FACES の say：話し始めたらすぐする身振り（話し終わると motion に戻る。短いセリフでも腕が動く）
+  // 話している間に入れ替える身振りと、入れ替えてよい表情
+  const ARM_GESTURES = ['talk1', 'both', 'wave', 'talk1', 'chest', 'cheer', 'idle'], ARM_LIVELY = new Set(['ふつう', '笑顔', '話す', 'いたずら', 'いたずら口閉じ', 'てへぺろ', '大笑い']);
   const IORI = {
-    MOTIONS: { idle: MOTIONS.idle,
-      open: { L: (t, R) => ({ u: R.u + 14 + 2 * Math.sin(t * 5), f: R.f + 22, h: 6 }), R: (t, R) => ({ u: R.u + 14 + 2 * Math.sin(t * 5 + 0.6), f: R.f + 22, h: 6 }) } },
+    MOTIONS: armMoves(),
     EXPRS: {
       base: { eye: 'eye_open', mouth: 'mouth_n', brow: 'base', blink: true },
       niko: { eye: 'eye_smile', mouth: 'mouth_smile', brow: 'smile' },   // 笑った目には二重まぶたの線だけ。水色の眉は brow_smile（12/10 眉が消えていた）
@@ -73,20 +88,20 @@
       doya: { patch: 'doya' }, itazura: { patch: 'itazura' }, itazura_close: { patch: 'itazura_close' }, niyari: { patch: 'niyari' }, tehepero: { patch: 'tehepero' },
     },
     FACES: {
-      'ふつう': { motion: 'idle', expr: 'base', tilt: -1 },
-      '笑顔': { motion: 'idle', expr: 'niko', tilt: -3 },
-      '驚く': { motion: 'open', expr: 'surprise', tilt: 0 },
+      'ふつう': { motion: 'idle', say: 'talk1', expr: 'base', tilt: -1 },
+      '笑顔': { motion: 'idle', say: 'both', expr: 'niko', tilt: -3 },
+      '驚く': { motion: 'startle', expr: 'surprise', tilt: 0 },
       '困る': { motion: 'idle', expr: 'trouble', tilt: 5 },
-      'ドヤ': { motion: 'idle', expr: 'doya', tilt: -6, chin: -5 },
-      'いたずら': { motion: 'idle', expr: 'itazura', tilt: 4 },
+      'ドヤ': { motion: 'chest', expr: 'doya', tilt: -6, chin: -5 },
+      'いたずら': { motion: 'talk1', expr: 'itazura', tilt: 4 },
       'いたずら口閉じ': { motion: 'idle', expr: 'itazura_close', tilt: 4 },
-      'にやり': { motion: 'idle', expr: 'niyari', tilt: -4, chin: -3 },
-      'てへぺろ': { motion: 'idle', expr: 'tehepero', tilt: 8 },
+      'にやり': { motion: 'chest', expr: 'niyari', tilt: -4, chin: -3 },
+      'てへぺろ': { motion: 'wave', expr: 'tehepero', tilt: 8 },
     },
     BY_FILE: { base: 'ふつう', niko: '笑顔', surprise: '驚く', trouble: '困る', doya: 'ドヤ', itazura: 'いたずら', itazura_close: 'いたずら口閉じ', niyari: 'にやり', tehepero: 'てへぺろ' },
     start: { expr: 'base', tilt: -1 },
   };
-  // ピノ：手の絵は1種なので、イオリと同じく腕は下ろしたまま（驚くだけ少し開く）。眉は前髪の上に描く薄い紫の線（ちえりと同じ）。
+  // ピノ：手の絵は1種。身振りはイオリと同じ（armMoves）。眉は前髪の上に描く薄い紫の線（ちえりと同じ）。
   // 鼻は口の部品に入っている。帽子は前髪の層
   const PINO = {
     MOTIONS: IORI.MOTIONS,
@@ -100,12 +115,12 @@
       jito: { eye: 'eye_half', mouth: 'mouth_n', brow: 'base' },
     },
     FACES: {
-      'ふつう': { motion: 'idle', expr: 'base', tilt: -1 },
-      '笑顔': { motion: 'idle', expr: 'niko', tilt: -3 },
-      '話す': { motion: 'idle', expr: 'talk', tilt: -1 },
-      '驚く': { motion: 'open', expr: 'surprise', tilt: 0 },
+      'ふつう': { motion: 'idle', say: 'talk1', expr: 'base', tilt: -1 },
+      '笑顔': { motion: 'idle', say: 'both', expr: 'niko', tilt: -3 },
+      '話す': { motion: 'talk1', expr: 'talk', tilt: -1 },
+      '驚く': { motion: 'startle', expr: 'surprise', tilt: 0 },
       '困る': { motion: 'idle', expr: 'trouble', tilt: 5 },
-      'ドヤ': { motion: 'idle', expr: 'doya', tilt: -6 },
+      'ドヤ': { motion: 'chest', expr: 'doya', tilt: -6 },
       'ジト目': { motion: 'idle', expr: 'jito', tilt: 3 },
     },
     BY_FILE: { base: 'ふつう', niko: '笑顔', talk: '話す', surprise: '驚く', trouble: '困る', doya: 'ドヤ', jito: 'ジト目' },
@@ -125,13 +140,13 @@
       oowarai: { eye: 'eye_closed', mouth: 'mouth_a', brow: 'base' },
     },
     FACES: {
-      'ふつう': { motion: 'idle', expr: 'base', tilt: -1 },
-      '笑顔': { motion: 'idle', expr: 'niko', tilt: -3 },
-      '話す': { motion: 'idle', expr: 'talk', tilt: -1 },
-      '驚く': { motion: 'open', expr: 'surprise', tilt: 0 },
+      'ふつう': { motion: 'idle', say: 'talk1', expr: 'base', tilt: -1 },
+      '笑顔': { motion: 'idle', say: 'both', expr: 'niko', tilt: -3 },
+      '話す': { motion: 'talk1', expr: 'talk', tilt: -1 },
+      '驚く': { motion: 'startle', expr: 'surprise', tilt: 0 },
       '困る': { motion: 'idle', expr: 'trouble', tilt: 5 },
-      'ドヤ': { motion: 'idle', expr: 'doya', tilt: -6, chin: -4 },
-      '大笑い': { motion: 'open', expr: 'oowarai', tilt: -5 },
+      'ドヤ': { motion: 'chest', expr: 'doya', tilt: -6, chin: -4 },
+      '大笑い': { motion: 'cheer', expr: 'oowarai', tilt: -5 },
     },
     BY_FILE: { base: 'ふつう', niko: '笑顔', talk: '話す', surprise: '驚く', trouble: '困る', doya: 'ドヤ', oowarai: '大笑い' },
     start: { expr: 'base', tilt: -1 },
@@ -149,19 +164,19 @@
       jito: { eye: 'eye_half', mouth: 'mouth_n', brow: 'base' },
     },
     FACES: {
-      'ふつう': { motion: 'idle', expr: 'base', tilt: -1 },
-      '笑顔': { motion: 'idle', expr: 'niko', tilt: -3 },
-      '話す': { motion: 'idle', expr: 'talk', tilt: -1 },
-      '驚く': { motion: 'open', expr: 'surprise', tilt: 0 },
+      'ふつう': { motion: 'idle', say: 'talk1', expr: 'base', tilt: -1 },
+      '笑顔': { motion: 'idle', say: 'both', expr: 'niko', tilt: -3 },
+      '話す': { motion: 'talk1', expr: 'talk', tilt: -1 },
+      '驚く': { motion: 'startle', expr: 'surprise', tilt: 0 },
       '困る': { motion: 'idle', expr: 'trouble', tilt: 4 },
-      'ドヤ': { motion: 'idle', expr: 'doya', tilt: -5, chin: -4 },
+      'ドヤ': { motion: 'chest', expr: 'doya', tilt: -5, chin: -4 },
       'ジト目': { motion: 'idle', expr: 'jito', tilt: 3 },
     },
     BY_FILE: { base: 'ふつう', niko: '笑顔', talk: '話す', surprise: '驚く', trouble: '困る', doya: 'ドヤ', jito: 'ジト目' },
     start: { expr: 'base', tilt: -1 },
   };
   // めめめ（12/12）：表情の形はみりりと同じ。腕は動く（イオリ・ピノと同じ）
-  const MEMEME = { ...MILILI, MOTIONS: IORI.MOTIONS, FACES: { ...MILILI.FACES, '驚く': { motion: 'open', expr: 'surprise', tilt: 0 } } };
+  const MEMEME = { ...MILILI, MOTIONS: IORI.MOTIONS, FACES: { ...MILILI.FACES, '驚く': { motion: 'startle', expr: 'surprise', tilt: 0 } } };
   // GESTURES：話している間に入れ替える身振り（1行の中で 2〜3 回）。顔の表にない表情（考える・困るなど）では腕は変えない
   // SMILE：ときどき目を閉じて笑う時の目と眉
   const CHARS = {
@@ -172,24 +187,24 @@
       // 揺れていると分かる程度に小さく、すぐ収める
       hair: { gain: 0.22, damp: 2.4 } },
     // browUnder：眉を肌の上・髪の下に描く（イオリの眉は髪と同じ水色で、端が前髪の下に入る）
-    iori: { ...IORI, GESTURES: [], SMILE: { eye: 'eye_smile', brow: 'smile' }, lively: new Set(), browUnder: true,
+    iori: { ...IORI, GESTURES: ARM_GESTURES, SMILE: { eye: 'eye_smile', brow: 'smile' }, lively: ARM_LIVELY, browUnder: true,
       hair: { gain: 0.22, damp: 2.4 } },   // 髪の揺れはちえりと同じ弱さ（12/11 ユーザー「イオリの髪の毛が揺れすぎ」）
     // ピノ：腕の絵に肩の肌まで入っていて、腕が回ると肩が角ばった（12/11「ピノの肩がおかしい」）→ 肩の肌は胴に移す（export_rig.py の pino_shoulders）。髪の揺れはちえりと同じ弱さ（「ピノの髪が揺れすぎ」）
-    pino: { ...PINO, GESTURES: [], SMILE: { eye: 'eye_smile', brow: 'base' }, lively: new Set(), hair: { gain: 0.22, damp: 2.4 } },
+    pino: { ...PINO, GESTURES: ARM_GESTURES, SMILE: { eye: 'eye_smile', brow: 'base' }, lively: ARM_LIVELY, hair: { gain: 0.22, damp: 2.4 } },
     // armsBehind：下ろした腕を体の後ろに描く（すずの腕の絵は肩のふくらみまで入っていて、体の前に描くとケープの肩を隠した。12/10 ユーザー「肩の位置がおかしい」）
-    suzu: { ...SUZU, GESTURES: [], SMILE: { eye: 'eye_closed', brow: 'base' }, lively: new Set(), armsBehind: true,
+    suzu: { ...SUZU, MOTIONS: armMoves(26), GESTURES: ARM_GESTURES, SMILE: { eye: 'eye_closed', brow: 'base' }, lively: ARM_LIVELY, armsBehind: true,
       hair: { gain: 0.22, damp: 2.4, braid: true } },   // 髪の揺れはちえりと同じ弱さ（12/10 ユーザー「すずの髪の揺れが強過ぎる」）
     // yawBack：後ろの髪の横ずれ（ほかは頭と逆に -4）。みりりはリボンとツインテールの根元が後ろの髪の層にあり、頭の層の髪とずれないよう頭と同じ 2。yawFront：前の髪の横ずれ（ほかは 5）。みりりは三つ編みが前の髪のすぐ脇にあるので、ずれを小さく 3.5
-    milili: { ...MILILI, GESTURES: [], SMILE: { eye: 'eye_smile', brow: 'base' }, lively: new Set(), armsBehind: true, yawBack: 2, yawFront: 3.5,
+    milili: { ...MILILI, GESTURES: ARM_GESTURES, SMILE: { eye: 'eye_smile', brow: 'base' }, lively: ARM_LIVELY, armsBehind: true, yawBack: 2, yawFront: 3.5,
       hair: { gain: 0.22, damp: 2.4 } },
     // めめめ：袖の上は上着の襟の下に入るので、腕は体の後ろ。麿眉は前髪の下に半分隠れる
-    mememe: { ...MEMEME, GESTURES: [], SMILE: { eye: 'eye_smile', brow: 'base' }, lively: new Set(), armsBehind: true, browUnder: true, yawBack: 0,
+    mememe: { ...MEMEME, GESTURES: ARM_GESTURES, SMILE: { eye: 'eye_smile', brow: 'base' }, lively: ARM_LIVELY, armsBehind: true, browUnder: true, yawBack: 0,
       hair: { gain: 0.22, damp: 2.4 } },
     // リクム（12/12）：形はみりりと同じ。ポニーテールの付け根（金の髪留め）が頭のすぐ後ろにあるので、後ろの髪は頭と同じ 2 だけずらす
-    rikumu: { ...MILILI, GESTURES: [], SMILE: { eye: 'eye_smile', brow: 'base' }, lively: new Set(), armsBehind: true, yawBack: 2, yawFront: 3.5,
+    rikumu: { ...MILILI, MOTIONS: armMoves(22), GESTURES: ARM_GESTURES, SMILE: { eye: 'eye_smile', brow: 'base' }, lively: ARM_LIVELY, armsBehind: true, yawBack: 2, yawFront: 3.5,
       hair: { gain: 0.22, damp: 2.4 } },
     // ルルン（12/12）：眼帯なし。耳は後ろの髪の層（頭と同じ 2）。しっぽがある（tail：振る中心＝付け根）。腕は動く（めめめと同じ）
-    rurun: { ...MEMEME, GESTURES: [], SMILE: { eye: 'eye_smile', brow: 'base' }, lively: new Set(), armsBehind: true, yawBack: 2, yawFront: 3.5, tail: [480, 905],
+    rurun: { ...MEMEME, MOTIONS: armMoves(70), GESTURES: ARM_GESTURES, SMILE: { eye: 'eye_smile', brow: 'base' }, lively: ARM_LIVELY, armsBehind: true, yawBack: 2, yawFront: 3.5, tail: [480, 905],
       hair: { gain: 0.22, damp: 2.4 } },
   };
   const TALK = ['mouth_a', 'mouth_i', 'mouth_u', 'mouth_e', 'mouth_o', 'mouth_a', 'mouth_n'];
@@ -417,8 +432,10 @@
       const th = sp.tilt.x * DEG, H = { c: Math.cos(th), s: Math.sin(th), tx: 0, ty: bodyDy(NY, br) + sp.nod.x * 0.4 };
       const yw = sp.yaw.x;                                                  // -1〜1：顔の部品ほど大きくずらす
       // 腕
-      const mo = MOTIONS[beat || st.motion] || MOTIONS.idle;
-      for (const s of ['L', 'R']) { const tg = mo[s](t, REST[s]), a = arm[s]; a.hand = tg.hand || 'base'; a.over = !!tg.over; a.handTop = !!tg.handTop;
+      const mo = MOTIONS[beat || (st.talking && st.say) || st.motion] || MOTIONS.idle;
+      // side：'R'（舞台の右に立つ）なら左右を入れ替え、片手の身振りを舞台の中央側の手でする（外側の手は枠の外に出る）
+      const flip = st.side === 'R';
+      for (const s of ['L', 'R']) { const tg = mo[flip ? (s === 'L' ? 'R' : 'L') : s](t, REST[s]), a = arm[s]; a.hand = tg.hand || 'base'; a.over = !!tg.over || (a.over && (Math.abs(a.u.x - tg.u) > 9 || Math.abs(a.f.x - tg.f) > 12)); a.handTop = !!tg.handTop;
         spring(a.u, tg.u, dt, 90, 13); spring(a.f, tg.f, dt, 70, 10); spring(a.h, tg.h, dt, 120, 14);
         spring(a.ul, tg.ul || 1, dt, 90, 13); spring(a.fl, tg.fl || 1, dt, 70, 10); }
       // まばたき・口
@@ -504,7 +521,7 @@
       get eyeFade() { return { from: eA, to: eB, k: eK }; },          // 確かめる用（目の切り替えの途中か）
       char: R.char || 'chieri', imgW: R.img_w || 744, fullW: R.full_w || R.img_w || 744, bustH: bv[3], FACES, BY_FILE, view, MOTION_DEFS: MOTIONS, MOTIONS: Object.keys(MOTIONS), EXPRS: Object.keys(EXPRS), state: st,
       set(o) { if (o.file && BY_FILE[o.file]) o = { ...o, face: BY_FILE[o.file] }; delete o.file;
-        if (o.face && FACES[o.face]) { if (o.face !== st.face) beat = null; Object.assign(st, { chin: 0, motion: 'idle' }, FACES[o.face]); st.face = o.face; }
+        if (o.face && FACES[o.face]) { if (o.face !== st.face) beat = null; Object.assign(st, { chin: 0, motion: 'idle', say: '' }, FACES[o.face]); st.face = o.face; }
         const { face, ...rest } = o; Object.assign(st, rest); if (o.talking) { nodKick = 1; if (st.lively) kick(-120); } return api; },
       // 聞き手の反応：うなずく。ときどき目を閉じて笑う
       react() { if (!raf) return api; kick(st.lively ? -80 : 0); if (st.lively && Math.random() < 0.45) smileFor(0.7 + Math.random() * 0.5); return api; },
