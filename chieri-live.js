@@ -1,4 +1,4 @@
-// Live2D 風の立ち絵：部品（img/chieri-rig/・img/iori-rig/・img/pino-rig/・img/suzu-rig/・img/milili-rig/・img/mememe-rig/・img/rikumu-rig/）を WebGL のメッシュで動かす。キャラは rig.json の char で決まる（表情・動きの表は CHARS）。
+// Live2D 風の立ち絵：部品（img/chieri-rig/・img/iori-rig/・img/pino-rig/・img/suzu-rig/・img/milili-rig/・img/mememe-rig/・img/rikumu-rig/・img/rurun-rig/）を WebGL のメッシュで動かす。キャラは rig.json の char で決まる（表情・動きの表は CHARS）。
 // 呼吸（胸が上下）・頭のゆれと傾き・髪のなびき（頭の動きに遅れてついてくる）・腕の関節・まばたき・口パク。
 // 使い方：const live = await ChieriLive.create(canvas, 'img/chieri-rig/');
 //         live.set({ face:'笑顔' })            // WhichLive の表情名（FACES のキー）
@@ -186,6 +186,9 @@
     // リクム（12/12）：形はみりりと同じ。ポニーテールの付け根（金の髪留め）が頭のすぐ後ろにあるので、後ろの髪は頭と同じ 2 だけずらす
     rikumu: { ...MILILI, GESTURES: [], SMILE: { eye: 'eye_smile', brow: 'base' }, lively: new Set(), armsBehind: true, yawBack: 2, yawFront: 3.5,
       hair: { gain: 0.22, damp: 2.4 } },
+    // ルルン（12/12）：眼帯なし。耳は後ろの髪の層（頭と同じ 2）。しっぽがある（tail：振る中心＝付け根）。腕は動く（めめめと同じ）
+    rurun: { ...MEMEME, GESTURES: [], SMILE: { eye: 'eye_smile', brow: 'base' }, lively: new Set(), armsBehind: true, yawBack: 2, yawFront: 3.5, tail: [480, 905],
+      hair: { gain: 0.22, damp: 2.4 } },
   };
   const TALK = ['mouth_a', 'mouth_i', 'mouth_u', 'mouth_e', 'mouth_o', 'mouth_a', 'mouth_n'];
 
@@ -243,7 +246,7 @@
     }
     const quad = e => [[e.x, e.y], [e.x + e.w, e.y], [e.x + e.w, e.y + e.h], [e.x, e.y + e.h]];
     const L = {};
-    for (const k of ['hair_back', 'body', 'head', 'hair_side', 'hair_front']) L[k] = await part(R.layers[k]);
+    for (const k of ['hair_back', 'body', 'head', 'hair_side', 'hair_front', 'tail']) if (R.layers[k]) L[k] = await part(R.layers[k]);   // tail（しっぽ）はあるキャラだけ（ルルン）
     const F = {}; for (const [k, e] of Object.entries(R.face)) F[k] = await part(e, quad(e), [[0, 1, 2], [0, 2, 3]]);
     const BR = {}; for (const [k, e] of Object.entries(R.brows)) BR[k] = await part(e, quad(e), [[0, 1, 2], [0, 2, 3]]);
     // faceTop：目・顔の絵のうち、前髪の上にはみ出す線（まつ毛など）。前髪の後にもう一度描く（イオリ、12/10 まつ毛が前髪で消えていた）
@@ -452,6 +455,14 @@
       for (let i = 0; i < bp.n; i++) { o[2 * i] = r[2 * i]; o[2 * i + 1] = r[2 * i + 1] + bodyDy(r[2 * i + 1], br); }
       if (BRAID) hair(L.hair_back, H, t, br, 16, yw * 3, 2.1);              // 後ろ髪も横髪と同じ動き（別々に動くと後ろ髪の縁が二重に見えた）
       else hair(L.hair_back, H, t, br, 12, yw * (CH.yawBack ?? -4), 0.9);
+      if (L.tail) {                                                        // しっぽ：付け根を中心にゆっくり振る。先ほど大きく、少し遅れて動く
+        const P = L.tail, rr = P.rest, oo = P.out, [px, py] = CH.tail;
+        for (let i = 0; i < P.n; i++) {
+          const dx = rr[2 * i] - px, dy = rr[2 * i + 1] - py, k = Math.min(1, Math.hypot(dx, dy) / 480);
+          const a = (4.5 * Math.sin(t * 1.5 - k * 1.1) + 1.2 * Math.sin(t * 3.1 - k * 1.6) - sp.tilt.x * 0.25) * k * DEG, c = Math.cos(a), s = Math.sin(a);
+          oo[2 * i] = px + c * dx - s * dy; oo[2 * i + 1] = py + s * dx + c * dy;
+        }
+      }
       rigid(L.head, H, yw * 2, sp.nod.x * 0.2);
       if (GL) rigid(GL, H, yw * 7, sp.nod.x * 0.6);                        // メガネは目と同じ動き（驚く・困るの絵にもメガネが入っていて、ずれると二重に見える）
       hair(L.hair_side, H, t, br, 16, yw * 3, 2.1);
@@ -479,6 +490,7 @@
         for (const s of sides) { const h = hands[s], top = arm[s].handTop;   // handTop：手を袖口の上に描く（手の絵にも袖口がある）
           if (h && !top) draw(h); draw(arm[s].P, arm[s].front, arm[s].P.count); if (h && top) draw(h); } };
       const under = ['L', 'R'].filter(s => !arm[s].over), over = ['L', 'R'].filter(s => arm[s].over);
+      if (L.tail) draw(L.tail);
       if (CH.armsBehind) { draw(L.hair_back); arms(under); draw(L.body); } else { draw(L.hair_back); draw(L.body); arms(under); }
       // 目：前の目をそのまま描き、その上に新しい目を eK の濃さで重ねる
       const ek = Fe0 ? eK * eK * (3 - 2 * eK) : 1;

@@ -464,7 +464,7 @@ setTimeout(function(){var b=document.getElementById('boot');if(b&&!b.dataset.ok)
   <form method="dialog"><button class="btn ghost">とばす</button></form>
 </dialog>
 <script src="pop-motion.js?v=3" defer></script>
-<script src="chieri-live.js?v=28" defer></script>
+<script src="chieri-live.js?v=29" defer></script>
 <script type="module">
 {
 // ==== 登場人物 ====
@@ -481,7 +481,9 @@ const CH={
   // めめめも Live2D 風（img/mememe-rig/）だけで表情を出す。WebGL が使えない端末では笑顔の画像 1 枚（still）
   M:{name:'めめめ',dir:'mememe',color:'#e53945',faces:{'ふつう':'base','笑顔':'niko','話す':'talk','驚く':'surprise','困る':'trouble','ドヤ':'doya','ジト目':'jito'},talk:true,still:'niko'},
   // リクムも Live2D 風（img/rikumu-rig/）だけで表情を出す。WebGL が使えない端末では笑顔の画像 1 枚（still）
-  K:{name:'リクム',dir:'rikumu',color:'#3566d6',faces:{'ふつう':'base','笑顔':'niko','話す':'talk','驚く':'surprise','困る':'trouble','ドヤ':'doya','ジト目':'jito'},talk:true,still:'niko'}
+  K:{name:'リクム',dir:'rikumu',color:'#3566d6',faces:{'ふつう':'base','笑顔':'niko','話す':'talk','驚く':'surprise','困る':'trouble','ドヤ':'doya','ジト目':'jito'},talk:true,still:'niko'},
+  // ルルンも Live2D 風（img/rurun-rig/）だけで表情を出す。WebGL が使えない端末では笑顔の画像 1 枚（still）
+  L:{name:'ルルン',dir:'rurun',color:'#a23fd1',faces:{'ふつう':'base','笑顔':'niko','話す':'talk','驚く':'surprise','困る':'trouble','ドヤ':'doya','ジト目':'jito'},talk:true,still:'niko'}
 };
 // CSV の「動き」→ CSS の .mv-◯◯（話している人の立ち絵が1回動く）
 const MOTIONS={'なし':'','ジャンプ':'jump','ゆれる':'shake','うなずく':'nod','びっくり':'pop','全身':'full','バストアップ':'bust'};
@@ -981,9 +983,9 @@ function setCast(keys){
     const el=$('who'+sl);delete el.dataset.set;delete el.dataset.face;clearTimeout(talkTimers[k]);
   });
 }
-// ちえり・イオリ・ピノ・すず・みりり・めめめ・リクムは Live2D 風（chieri-live.js：部品をメッシュで動かす canvas）。読み込めたら、そのキャラのいる枠の img を canvas に入れ替える。
+// ちえり・イオリ・ピノ・すず・みりり・めめめ・リクム・ルルンは Live2D 風（chieri-live.js：部品をメッシュで動かす canvas）。読み込めたら、そのキャラのいる枠の img を canvas に入れ替える。
 // ほかの人がその枠に入る時は img に戻す。$('who'+枠) はどちらか今入っている方を返す
-const LIVE={C:{dir:'chieri'},I:{dir:'iori'},P:{dir:'pino'},S:{dir:'suzu'},R:{dir:'milili'},M:{dir:'mememe'},K:{dir:'rikumu'}},LIVE_IMG={};
+const LIVE={C:{dir:'chieri'},I:{dir:'iori'},P:{dir:'pino'},S:{dir:'suzu'},R:{dir:'milili'},M:{dir:'mememe'},K:{dir:'rikumu'},L:{dir:'rurun'}},LIVE_IMG={};
 function liveOff(sl){   // 枠に canvas が入っていたら img に戻す
   const cv=$('who'+sl),L=cv&&Object.values(LIVE).find(L=>L.cv===cv);if(!L)return cv;
   const im=LIVE_IMG[sl];im.className=cv.className.replace(/\blive\b/,'').trim();for(const d of ['face','set'])if(cv.dataset[d]!=null)im.dataset[d]=cv.dataset[d];else delete im.dataset[d];
