@@ -2,6 +2,12 @@
 
 > このファイルは GitHub Pages で公開されます（https://whichlive.github.io/HANDOFF.md）。秘密情報は書かないこと。
 
+## 2026-12-12 全員共通の11表情と、目の直し
+
+- 表情：ウインク・ほほえみ・大笑い・わくわく・得意げ・ぽかん・苦笑い・不安・しょんぼり・あきれ・にやけ。`chieri-live.js` の `moreExprs`・`moreFaces` が、今ある目・口・まゆの部品を組み合わせて全員に足す。名前は `index.html` と `preview/index.html` の `FACES_ALL`。画像はないので、WebGL が使えない端末では `FACE_ALT` の画像（笑顔・驚く・困る）を出す。
+- 視線：開いた目の絵1枚を、瞳のまわりだけなめらかにずらして動かす（`rig.json` の `gaze.warp`、重みの絵は `fp_eye_open_warp.webp`）。白目と瞳を重ねないので、継ぎ目が出ない。ルルンだけは前の重ねる方式（`base`・`iris`・`mask`）のまま。
+- 部品を書き出し直したら、`eye_fix.py` → `wink.py` → `gaze_warp.py` の順に動かす（手元の `design/rig-20261209/`）。
+
 ## 2026-12-12 素材台帳とシナリオ工房
 
 - `scenario/materials.csv`：素材台帳。SE・BGM・ボードは、ファイルを置いてここに1行足すだけで増える（`addMaterials`）。表情・動き・エフェクトは今までどおり `CH`・`MOTIONS`・`EFFECTS` に足し、台帳には説明の行を足す。

@@ -461,26 +461,30 @@ setTimeout(function(){var b=document.getElementById('boot');if(b&&!b.dataset.ok)
   <form method="dialog"><button class="btn ghost">とばす</button></form>
 </dialog>
 <script src="pop-motion.js?v=3" defer></script>
-<script src="chieri-live.js?v=34" defer></script>
+<script src="chieri-live.js?v=35" defer></script>
 <script type="module">
 {
 // ==== 登場人物 ====
 // faces：CSV の「表情」に書く名前 → 画像 img/<dir>/<ファイル名>.webp（tools/make_bust.py で書き出し）
 // 表情を増やすときは、画像を置いてここに1つ足す。CSV にはファイル名（niko など）を書いてもよい
+// 全員に共通の表情（12/12）。動く立ち絵（chieri-live.js の moreFaces）だけにあり、画像はない。WebGL が使えない端末では FACE_ALT の画像を出す
+const FACES_ALL={'ウインク':'wink','ほほえみ':'hohoemi','大笑い':'oowarai','わくわく':'wakuwaku','得意げ':'tokuige','ぽかん':'pokan','苦笑い':'nigawarai','不安':'fuan','しょんぼり':'shonbori','あきれ':'akire','にやけ':'niyake'};
+const FACE_ALT={wink:'niko',hohoemi:'niko',oowarai:'niko',wakuwaku:'niko',tokuige:'niko',pokan:'surprise',nigawarai:'trouble',fuan:'trouble',shonbori:'trouble',akire:'trouble',niyake:'niko'};
+const faceFile=(c,f)=>c.still||(c.own||[]).includes(f)?c.still||f:FACE_ALT[f]||f;
 const CH={
-  C:{name:'ちえり',dir:'chieri',color:'#f25c8a',faces:{'手をふる':'wave_niko','考える':'think','指さしドヤ':'point_doya','両手でびっくり':'hands_surprise','考えてウインク':'think_wink','手をふって大笑い':'wave_oowarai','笑顔':'niko','話す':'talk','困る':'trouble','驚く':'surprise'},talk:true},
-  S:{name:'すず',dir:'suzu',color:'#1fc08e',faces:{'ふつう':'base','笑顔':'niko','話す':'talk','驚く':'surprise','ドヤ':'doya','困る':'trouble','大笑い':'oowarai'},talk:true,stillTalk:true},   // stillTalk：口パクの画像（_talk）がない。口パクは Live2D 風の時だけ
-  I:{name:'イオリ',dir:'iori',color:'#4fb6ec',faces:{'ふつう':'base','話す':'base','笑顔':'niko','驚く':'surprise','困る':'trouble','ドヤ':'doya','いたずら':'itazura','いたずら口閉じ':'itazura_close','にやり':'niyari','てへぺろ':'tehepero'},talk:true},
+  C:{name:'ちえり',dir:'chieri',color:'#f25c8a',faces:{'手をふる':'wave_niko','考える':'think','指さしドヤ':'point_doya','両手でびっくり':'hands_surprise','考えてウインク':'think_wink','手をふって大笑い':'wave_oowarai','笑顔':'niko','話す':'talk','困る':'trouble','驚く':'surprise',...FACES_ALL},talk:true},
+  S:{name:'すず',dir:'suzu',color:'#1fc08e',faces:{'ふつう':'base','笑顔':'niko','話す':'talk','驚く':'surprise','ドヤ':'doya','困る':'trouble','大笑い':'oowarai',...FACES_ALL},talk:true,stillTalk:true,own:['oowarai']},   // stillTalk：口パクの画像（_talk）がない。口パクは Live2D 風の時だけ
+  I:{name:'イオリ',dir:'iori',color:'#4fb6ec',faces:{'ふつう':'base','話す':'base','笑顔':'niko','驚く':'surprise','困る':'trouble','ドヤ':'doya','いたずら':'itazura','いたずら口閉じ':'itazura_close','にやり':'niyari','てへぺろ':'tehepero',...FACES_ALL},talk:true},
   // ピノは Live2D 風（img/pino-rig/）だけで表情を出す。WebGL が使えない端末では、どの表情も笑顔の画像 1 枚（still）
-  P:{name:'ピノ',dir:'pino',color:'#c3a6f5',faces:{'ふつう':'base','笑顔':'niko','話す':'talk','驚く':'surprise','困る':'trouble','ドヤ':'doya','ジト目':'jito'},talk:true,still:'niko'},
+  P:{name:'ピノ',dir:'pino',color:'#c3a6f5',faces:{'ふつう':'base','笑顔':'niko','話す':'talk','驚く':'surprise','困る':'trouble','ドヤ':'doya','ジト目':'jito',...FACES_ALL},talk:true,still:'niko'},
   // みりりも Live2D 風（img/milili-rig/）だけで表情を出す。WebGL が使えない端末では笑顔の画像 1 枚（still）
-  R:{name:'みりり',dir:'milili',color:'#ff8c42',faces:{'ふつう':'base','笑顔':'niko','話す':'talk','驚く':'surprise','困る':'trouble','ドヤ':'doya','ジト目':'jito'},talk:true,still:'niko'},
+  R:{name:'みりり',dir:'milili',color:'#ff8c42',faces:{'ふつう':'base','笑顔':'niko','話す':'talk','驚く':'surprise','困る':'trouble','ドヤ':'doya','ジト目':'jito',...FACES_ALL},talk:true,still:'niko'},
   // めめめも Live2D 風（img/mememe-rig/）だけで表情を出す。WebGL が使えない端末では笑顔の画像 1 枚（still）
-  M:{name:'めめめ',dir:'mememe',color:'#e53945',faces:{'ふつう':'base','笑顔':'niko','話す':'talk','驚く':'surprise','困る':'trouble','ドヤ':'doya','ジト目':'jito'},talk:true,still:'niko'},
+  M:{name:'めめめ',dir:'mememe',color:'#e53945',faces:{'ふつう':'base','笑顔':'niko','話す':'talk','驚く':'surprise','困る':'trouble','ドヤ':'doya','ジト目':'jito',...FACES_ALL},talk:true,still:'niko'},
   // リクムも Live2D 風（img/rikumu-rig/）だけで表情を出す。WebGL が使えない端末では笑顔の画像 1 枚（still）
-  K:{name:'リクム',dir:'rikumu',color:'#3566d6',faces:{'ふつう':'base','笑顔':'niko','話す':'talk','驚く':'surprise','困る':'trouble','ドヤ':'doya','ジト目':'jito'},talk:true,still:'niko'},
+  K:{name:'リクム',dir:'rikumu',color:'#3566d6',faces:{'ふつう':'base','笑顔':'niko','話す':'talk','驚く':'surprise','困る':'trouble','ドヤ':'doya','ジト目':'jito',...FACES_ALL},talk:true,still:'niko'},
   // ルルンも Live2D 風（img/rurun-rig/）だけで表情を出す。WebGL が使えない端末では笑顔の画像 1 枚（still）
-  L:{name:'ルルン',dir:'rurun',color:'#a23fd1',faces:{'ふつう':'base','笑顔':'niko','話す':'talk','驚く':'surprise','困る':'trouble','ドヤ':'doya','ジト目':'jito'},talk:true,still:'niko'}
+  L:{name:'ルルン',dir:'rurun',color:'#a23fd1',faces:{'ふつう':'base','笑顔':'niko','話す':'talk','驚く':'surprise','困る':'trouble','ドヤ':'doya','ジト目':'jito',...FACES_ALL},talk:true,still:'niko'}
 };
 // CSV の「動き」→ CSS の .mv-◯◯（話している人の立ち絵が1回動く）
 const MOTIONS={'なし':'','ジャンプ':'jump','ゆれる':'shake','うなずく':'nod','びっくり':'pop','全身':'full','バストアップ':'bust'};
@@ -597,7 +601,7 @@ scenarioReady.then(()=>{
       +(scenarioRequests.length?`<b>Claudeへの依頼（ゲームには出ません）</b><ul>${scenarioRequests.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'');
     document.querySelector('.wrap').prepend(box);
   }
-  for(const k in CH)for(const f of CH[k].still?[CH[k].still]:Object.values(CH[k].faces)){const i=new Image();i.src=`img/${CH[k].dir}/${f}.webp`}
+  for(const k in CH)for(const f of CH[k].still?[CH[k].still]:new Set(Object.values(CH[k].faces).map(f=>faceFile(CH[k],f)))){const i=new Image();i.src=`img/${CH[k].dir}/${f}.webp`}
 });
 const COL={a:'var(--a)',b:'var(--b)'};
 const $=s=>document.getElementById(s);
@@ -1015,7 +1019,7 @@ function setFace(k,face,talking){
   if(el===LIVE[k]?.cv){LIVE[k].api.set({file:face,side:slotOf[k],talking:!!talking,lively:!settings.reduceMotion});return}
   if(c.still){const src=`img/${c.dir}/${c.still}.webp`;if(el.getAttribute('src')!==src)el.src=src;el.classList.remove('anim');return}
   el.classList.toggle('anim',!!c.talk&&!c.stillTalk);
-  const src=`img/${c.dir}/${face}${c.talk&&!c.stillTalk&&talking?'_talk':''}.webp`;
+  const src=`img/${c.dir}/${faceFile(c,face)}${c.talk&&!c.stillTalk&&talking?'_talk':''}.webp`;
   if(el.getAttribute('src')!==src)el.src=src;
 }
 function talkFor(k,text){
@@ -1034,7 +1038,7 @@ function talkFor(k,text){
 }
 function preloadTalk(lines){
   const seen=new Set();
-  for(const l of lines){const c=CH[l.who];if(c?.talk&&!c.still&&!c.stillTalk&&!LIVE[l.who]?.api&&l.face&&!seen.has(l.face)){seen.add(l.face);const i=new Image();i.src=`img/${c.dir}/${l.face}_talk.webp`}}
+  for(const l of lines){const c=CH[l.who];if(c?.talk&&!c.still&&!c.stillTalk&&!LIVE[l.who]?.api&&l.face&&!seen.has(l.face)){seen.add(l.face);const i=new Image();i.src=`img/${c.dir}/${faceFile(c,l.face)}_talk.webp`}}
 }
 function cast(speaker,face){
   for(const k of castKeys){
